@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const file = process.argv[2] || path.join(__dirname, "..", "site", "data", "events.json");
 
-const FIELDS = ["id", "title", "start", "end", "location", "audience", "cost", "note", "links"];
+const FIELDS = ["id", "title", "start", "end", "location", "audience", "cost", "note", "links", "councilSid", "hidden"];
 const errors = [];
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
 const isText = (s) => typeof s === "string" && s.trim() !== "";
@@ -32,7 +32,8 @@ data.events.forEach((e, i) => {
   if (!isDate(e.start)) errors.push(at + "start must be a real date written YYYY-MM-DD.");
   if (!isDate(e.end)) errors.push(at + "end must be a real date written YYYY-MM-DD.");
   if (isDate(e.start) && isDate(e.end) && e.end < e.start) errors.push(at + "end is before start.");
-  ["location", "audience", "cost", "note"].forEach((k) => { if (e[k] !== undefined && !isText(e[k])) errors.push(at + k + " must be text (or leave it out)."); });
+  ["location", "audience", "cost", "note", "councilSid"].forEach((k) => { if (e[k] !== undefined && !isText(e[k])) errors.push(at + k + " must be text (or leave it out)."); });
+  if (e.hidden !== undefined && typeof e.hidden !== "boolean") errors.push(at + "hidden must be true or false.");
   if (e.links !== undefined && !Array.isArray(e.links)) errors.push(at + "links must be a list.");
   else (e.links || []).forEach((l) => {
     if (!l || !isText(l.label) || typeof l.url !== "string" || !/^https:\/\/[^\s]+$/.test(l.url)) errors.push(at + "each link needs a label and an https:// url.");

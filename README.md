@@ -7,7 +7,13 @@ First-time Azure and GitHub setup is in [docs/SETUP.md](docs/SETUP.md).
 
 ## Add or update an event
 
-All events live in one file: [`site/data/events.json`](site/data/events.json). You do not need to touch any other file.
+Most events appear by themselves, without a pull request. The site reads the [council calendar](https://tampabayscouting.org/calendar) and the [Heartland District feed](https://heartland.goss.quest/data/events.json), keeps Flaming Arrow events, and refreshes about every 15 minutes.
+
+Use [`site/data/events.json`](site/data/events.json) to add an event neither feed has, or to add details (cost, note, links) to one they do.
+
+- To match a council event, set `councilSid` to its `SID` in the [council feed](https://scoutcal.com/18765.json). Without it, events match on `id`, or on the same dates and title.
+- Council dates win over dates in this file.
+- To remove an event from the site, add `"hidden": true` to its entry.
 
 The home page shows events starting in the next 30 days, puts later ones under **See more**, and hides events after their end date.
 
@@ -35,6 +41,8 @@ Copy an existing block, paste it inside the `"events"` list and change it. Block
 | `id` | yes | Unique; lowercase letters, numbers, dashes |
 | `title` | yes | Event name |
 | `start`, `end` | yes | `YYYY-MM-DD`. Same date for a one-day event |
+| `councilSid` | no | Links this entry to a council calendar event |
+| `hidden` | no | `true` removes the event from the site |
 | `location` | no | Defaults to Flaming Arrow Scout Reservation |
 | `audience`, `cost`, `note` | no | Short text; leave out if unknown |
 | `links` | no | `https://` only. The first one is the orange button |
@@ -77,8 +85,8 @@ These are **not** stored in the repo. Campmasters sign in with GitHub from the *
 | Path | What it is |
 | --- | --- |
 | `site/` | Pages, styles, scripts, event data, `staticwebapp.config.json` |
-| `site/assets/logo.svg` | Placeholder logo |
-| `api/` | Azure Functions: campmaster listings in Table Storage |
+| `site/assets/` | Camp logo and browser icon |
+| `api/` | Azure Functions: campmaster listings, event feeds, lightning alert |
 | `scripts/validate-events.js` | Event file check |
 | `.github/workflows/` | `pr-checks.yml` on pull requests, `azure-static-web-apps-*.yml` deploys `main` |
 

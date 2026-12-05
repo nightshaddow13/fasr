@@ -61,6 +61,5 @@ Rulesets are free on public repositories; private repositories need a paid GitHu
 Also under **Settings** > **Actions** > **General**, require approval for workflows from outside contributors.
 
 ## Still to do
-- Replace `site/assets/logo.svg` with the real logo. For a PNG, add it to `site/assets/` and update the `logo.svg` references in `site/*.html`.
 - Check the starter events against the council calendar.
 - The ranger's contact is written in `site/index.html` and `site/js/home.js`.

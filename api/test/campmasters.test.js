@@ -32,13 +32,22 @@ test("public list hides expired listings and private fields", async () => {
   await s.save(admin, entry({ name: "Today", expires: "2026-12-05" }));
   const r = await s.publicList();
   assert.deepStrictEqual(r.body.campmasters.map((c) => c.name), ["Pat Example", "Today"]);
-  assert.deepStrictEqual(Object.keys(r.body.campmasters[0]), ["name", "phone", "expires"]);
+  assert.deepStrictEqual(Object.keys(r.body.campmasters[0]), ["name", "phone", "starts", "expires"]);
   assert.strictEqual(r.body.campmasters[0].phone, "(863) 555-0101");
+});
+
+test("a listing shows only between its start and end dates", async () => {
+  const s = setup();
+  await s.save(admin, entry({ name: "Later", starts: "2026-12-06" }));
+  await s.save(admin, entry({ name: "Now", starts: "2026-12-05" }));
+  const saved = await s.save(admin, entry({ name: "Blank start" }));
+  assert.strictEqual(saved.body.campmasters.find((c) => c.name === "Blank start").starts, "2026-12-05");
+  assert.deepStrictEqual((await s.publicList()).body.campmasters.map((c) => c.name), ["Blank start", "Now"]);
 });
 
 test("bad input is refused", async () => {
   const s = setup();
-  for (const bad of [{ name: "" }, { phone: "123" }, { expires: "2026-12-04" }, { expires: "2027-02-30" }, { expires: "2099-01-01" }, { owner: "no spaces" }]) {
+  for (const bad of [{ name: "" }, { phone: "123" }, { expires: "2026-12-04" }, { expires: "2027-02-30" }, { expires: "2099-01-01" }, { owner: "no spaces" }, { starts: "soon" }, { starts: "2027-02-01" }]) {
     assert.strictEqual((await s.save(admin, entry(bad))).status, 400, JSON.stringify(bad));
   }
 });

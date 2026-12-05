@@ -1,5 +1,6 @@
 "use strict";
-// Campmaster listings. One record per campmaster: { id, name, phone, expires, owner, updated, updatedBy }.
+// Campmaster listings. One record per campmaster: { id, name, phone, starts, expires, owner, updated, updatedBy }.
+//   starts:  YYYY-MM-DD, the first day (Eastern) the listing shows. Older records may not have it.
 //   expires: YYYY-MM-DD, the last day (Eastern) the listing shows on the home page.
 //   owner:   GitHub username allowed to edit the record, or "".
 // Roles: "campadmin" manages everyone; "campmaster" manages only the record they own.
@@ -27,6 +28,8 @@ function staffUser(header) {
   }
 }
 
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+
 // Returns { value } or { error }.
 function clean(input, today) {
   const v = input && typeof input === "object" ? input : {};
@@ -36,14 +39,16 @@ function clean(input, today) {
   let digits = text(v.phone).replace(/\D/g, "");
   if (digits.length === 11 && digits[0] === "1") digits = digits.slice(1);
   if (digits.length !== 10) return { error: "Enter a 10-digit phone number." };
+  const starts = text(v.starts) || today;
+  if (!isDate(starts)) return { error: "Pick a start date." };
   const expires = text(v.expires);
-  const time = Date.parse(expires);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(expires) || Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== expires) return { error: "Pick an expiration date." };
-  if (expires < today) return { error: "The expiration date is in the past." };
-  if (Number(expires.slice(0, 4)) > Number(today.slice(0, 4)) + 2) return { error: "The expiration date is too far ahead." };
+  if (!isDate(expires)) return { error: "Pick an end date." };
+  if (expires < starts) return { error: "The end date is before the start date." };
+  if (expires < today) return { error: "The end date is in the past." };
+  if (Number(expires.slice(0, 4)) > Number(today.slice(0, 4)) + 2) return { error: "The end date is too far ahead." };
   const owner = text(v.owner).replace(/^@/, "").toLowerCase();
   if (owner && !/^[a-z0-9-]{1,39}$/.test(owner)) return { error: "That GitHub username is not valid." };
-  return { value: { name, phone: "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6), expires, owner } };
+  return { value: { name, phone: "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6), starts, expires, owner } };
 }
 
 function createCampmasters(store, now = () => new Date()) {
@@ -56,11 +61,11 @@ function createCampmasters(store, now = () => new Date()) {
   const ownerTaken = (list, owner, id) => owner && list.some((c) => c.owner === owner && c.id !== id);
 
   return {
-    // Public: only listings that have not expired, and only the fields the home page shows.
+    // Public: only listings that are current today, and only the fields the home page shows.
     async publicList() {
       const today = todayEastern(now());
-      const list = (await all()).filter((c) => c.expires >= today);
-      return reply(200, { campmasters: list.map(({ name, phone, expires }) => ({ name, phone, expires })) });
+      const list = (await all()).filter((c) => (c.starts || "") <= today && c.expires >= today);
+      return reply(200, { campmasters: list.map(({ name, phone, starts, expires }) => ({ name, phone, starts, expires })) });
     },
 
     list: view,
