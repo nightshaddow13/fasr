@@ -24,12 +24,12 @@ async function run(context, work) {
   }
 }
 
-// GET /api/campmasters   anyone: current listings
+// GET /api/campmasters?camp=fasr|shsr|cs|cojb   anyone: a camp's current listings
 app.http("campmasters", {
   methods: ["GET"],
   authLevel: "anonymous",
   route: "campmasters",
-  handler: (request, context) => run(context, (s) => s.publicList()),
+  handler: (request, context) => run(context, (s) => s.publicList(request.query.get("camp") || "fasr")),
 });
 
 // GET/POST /api/staff/campmasters, POST .../bulk, POST .../delete   campmaster or campadmin

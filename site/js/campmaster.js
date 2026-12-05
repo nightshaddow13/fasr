@@ -1,6 +1,17 @@
 "use strict";
 // The server decides what you may do; this page only reflects it.
 let me = { user: "", admin: false }, records = [], editing = null;
+// The camp being worked on, from ?camp= or the picker.
+const asked = new URLSearchParams(location.search).get("camp");
+if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
+const camp = () => $("fCamp").value;
+function showCamp() {
+  document.body.dataset.camp = camp();
+  $("campLogo").src = camp() === "fasr" ? "/assets/logo.png" : "/assets/camps/" + camp() + ".png";
+  $("campName").textContent = $("fCamp").selectedOptions[0].text;
+  $("back").href = "/" + camp() + "/";
+}
+const here = () => records.filter((c) => c.camp === camp());
 
 function say(id, text, ok) { const m = $(id); m.textContent = text; m.className = "msg" + (ok ? " ok" : ""); }
 
@@ -31,9 +42,15 @@ function draw(data) {
   $("cancel").hidden = !me.admin;
   $("listTitle").textContent = me.admin ? "Everyone on file" : "On file for you";
   $("desk").hidden = false;
-  fill(me.admin ? null : records[0]);
-  $("list").replaceChildren(...records.map(card));
-  if (!records.length) $("list").append(el("p", "", "Nothing on file yet."));
+  drawCamp();
+}
+
+function drawCamp() {
+  showCamp();
+  const list = here();
+  fill(me.admin ? null : list[0]);
+  $("list").replaceChildren(...list.map(card));
+  if (!list.length) $("list").append(el("p", "", "Nothing on file for this camp yet."));
 }
 
 function card(c) {
@@ -72,7 +89,7 @@ $("save").onclick = async () => {
   $("save").disabled = true;
   try {
     const name = $("fName").value.trim();
-    draw(await call("", { id: editing, name, phone: $("fPhone").value, starts: $("fStart").value, expires: $("fExp").value, owner: $("fOwner").value.trim() }));
+    draw(await call("", { id: editing, camp: camp(), name, phone: $("fPhone").value, starts: $("fStart").value, expires: $("fExp").value, owner: $("fOwner").value.trim() }));
     say("formMsg", "Saved " + name + ".", true);
   } catch (e) { say("formMsg", e.message); }
   $("save").disabled = false;
@@ -81,7 +98,7 @@ $("bulkAdd").onclick = async () => {
   const fallbackStart = $("bulkStart").value, fallbackEnd = $("bulkExp").value;
   const entries = $("bulk").value.split("\n").map((s) => s.trim()).filter(Boolean).map((line) => {
     const [name = "", phone = "", starts = "", expires = "", owner = ""] = line.split(",").map((s) => s.trim());
-    return { name, phone, starts: starts || fallbackStart, expires: expires || fallbackEnd, owner };
+    return { camp: camp(), name, phone, starts: starts || fallbackStart, expires: expires || fallbackEnd, owner };
   });
   $("bulkAdd").disabled = true;
   try {
@@ -92,4 +109,6 @@ $("bulkAdd").onclick = async () => {
   $("bulkAdd").disabled = false;
 };
 
+$("fCamp").onchange = () => { drawCamp(); say("formMsg", ""); say("bulkMsg", ""); };
+showCamp();
 call("").then((d) => { draw(d); }).catch((e) => { $("who").textContent = ""; say("loadMsg", e.message); });

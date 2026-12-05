@@ -31,7 +31,7 @@ Static Web App > **Settings** > **Role management** > **Invite**. Provider **Git
 | Role | Can do |
 | --- | --- |
 | `campadmin` | Add, update and remove any listing; add a list |
-| `campmaster` | Create, update and remove only their own listing |
+| `campmaster` | Create, update and remove only their own listings (one per camp, any camp) |
 
 Invite yourself as `campadmin` first. Send each person their link; it expires, and they must open it to accept. The Free plan allows 25 invited users.
 

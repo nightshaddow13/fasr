@@ -78,7 +78,7 @@ Then open the pull request from the link Git prints.
 
 ## Campmaster listings
 
-These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
+Each camp has its own list. These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
 
 ## Working on the site
 

@@ -2,7 +2,7 @@
 const WINDOW_DAYS = 30;
 const CAMP_ID = document.body.dataset.camp;
 const CAMP = document.body.dataset.name;
-const RANGER = { name: "Mason Knowlton", phone: "(863) 632-0389" };
+const RANGER = { name: document.body.dataset.ranger, phone: document.body.dataset.rangerPhone };
 
 /* ---------- Campmasters ---------- */
 function drawCampmasters(list) {
@@ -18,13 +18,10 @@ function drawCampmasters(list) {
   }
   $("cmList").replaceChildren(...cards);
 }
-// Only Flaming Arrow lists campmasters.
-if ($("cmList")) {
-  fetch("/api/campmasters", { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((d) => drawCampmasters(d.campmasters))
-    .catch(() => drawCampmasters([]));
-}
+fetch("/api/campmasters?camp=" + CAMP_ID, { cache: "no-store" })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => drawCampmasters(d.campmasters))
+  .catch(() => drawCampmasters([]));
 
 /* ---------- Events: council feed; Flaming Arrow adds Heartland and site/data/events.json ---------- */
 function range(a, b) {

@@ -83,3 +83,16 @@ test("staff routing checks sign-in and content type", async () => {
   assert.strictEqual((await staffRequest(s, { ...base, action: "nope" })).status, 404);
   assert.strictEqual((await staffRequest(s, base)).status, 200);
 });
+
+test("each camp has its own list, and older records count as Flaming Arrow", async () => {
+  const s = setup();
+  await s.save(admin, entry({ name: "Arrow", owner: "pat" })); // no camp given
+  await s.save(pat, entry({ name: "Soule", camp: "cs" }));
+  assert.deepStrictEqual((await s.publicList()).body.campmasters.map((c) => c.name), ["Arrow"]);
+  assert.deepStrictEqual((await s.publicList("cs")).body.campmasters.map((c) => c.name), ["Soule"]);
+  assert.strictEqual((await s.publicList("shsr")).body.campmasters.length, 0);
+  assert.strictEqual((await s.list(pat)).body.campmasters.length, 2);
+  assert.strictEqual((await s.save(admin, entry({ camp: "cs", owner: "pat" }))).status, 400);
+  assert.strictEqual((await s.save(admin, entry({ camp: "nowhere" }))).status, 400);
+  assert.strictEqual((await s.publicList("nowhere")).status, 404);
+});
