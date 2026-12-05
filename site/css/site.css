@@ -66,3 +66,14 @@ footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 @keyframes logo-in{from{opacity:0;transform:scale(.8)}}
 @keyframes rise{from{transform:scaleY(0)}}
 @keyframes flicker{from{transform:scaleY(1) scaleX(1)}to{transform:scaleY(1.14) scaleX(1.02)}}
+/* Emergency info */
+.sos{display:inline-block;margin:14px 4px 0;padding:6px 16px;border:2px solid var(--sun);border-radius:999px;color:#fff;font-weight:700;text-decoration:none}
+#emergency{scroll-margin-top:16px}
+.call911{background:#b3160f;color:#fff;padding:14px 18px;border-radius:10px;font-size:1.1rem}
+.call911 a{color:#fff;font-weight:700;white-space:nowrap}
+.phones,.signals{margin:0 0 1em;padding:0;list-style:none}
+.phones li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:8px 0;border-top:1px solid #e6d9c4}
+.phones li>span{font-weight:700}
+.phones .small{display:block;font-weight:400}
+.phones a{font-weight:700;white-space:nowrap}
+.signals li{margin-bottom:8px}
