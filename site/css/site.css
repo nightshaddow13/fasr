@@ -53,3 +53,16 @@ footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 .lightning strong{font-size:1.1rem}
 .lightning .clock{font:700 2rem var(--head);font-variant-numeric:tabular-nums}
 .lightning a{color:#fff;font-weight:700}
+/* Opening animation (js/intro.js). The lightning banner stays above it. */
+.lightning{z-index:100}
+.intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.intro-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2a7390 0,var(--panel) 40%,var(--panel2) 100%)}
+.intro-logo{position:relative;width:min(460px,82vw,50vh);height:auto;filter:drop-shadow(0 0 26px rgba(252,184,28,.6));animation:logo-in .8s ease-out backwards}
+.intro-fire{position:absolute;left:min(0px,50% - 600px);bottom:0;width:max(100%,1200px);height:26vh}
+.intro-fire path{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s ease-out backwards,flicker .5s ease-in-out .9s infinite alternate}
+.intro-fire .f2{animation-delay:.15s,1.05s;animation-duration:.9s,.37s}
+.intro-fire .f3{animation-delay:.3s,1.2s;animation-duration:.9s,.29s}
+.intro-on .hero .logo{visibility:hidden}
+@keyframes logo-in{from{opacity:0;transform:scale(.8)}}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes flicker{from{transform:scaleY(1) scaleX(1)}to{transform:scaleY(1.14) scaleX(1.02)}}
