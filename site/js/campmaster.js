@@ -9,7 +9,7 @@ function showCamp() {
   document.body.dataset.camp = camp();
   $("campLogo").src = camp() === "fasr" ? "/assets/logo.png" : "/assets/camps/" + camp() + ".png";
   $("campName").textContent = $("fCamp").selectedOptions[0].text;
-  $("back").href = "/" + camp() + "/";
+  $("back").href = "/" + { fasr: "flamingarrow", shsr: "sandhill", cs: "soule", cojb: "brorein" }[camp()] + "/";
 }
 const here = () => records.filter((c) => c.camp === camp());
 

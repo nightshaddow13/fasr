@@ -17,4 +17,4 @@ body[data-camp="cojb"] .intro-fire path{animation-name:rise,breeze;animation-dur
 @keyframes breeze{from{transform:scale(1,1)}to{transform:scale(1.015,1.04)}}
 .intro-bit{position:absolute;left:0;top:0;pointer-events:none}
 /* Camp chooser tiles */
-.camp[href="/shsr/"]{border-color:#9c1006}.camp[href="/cs/"]{border-color:#028f45}.camp[href="/cojb/"]{border-color:#00502f}
+.camp[href="/sandhill/"]{border-color:#9c1006}.camp[href="/soule/"]{border-color:#028f45}.camp[href="/brorein/"]{border-color:#00502f}
