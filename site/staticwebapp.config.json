@@ -1,0 +1,23 @@
+{
+  "routes": [
+    { "route": "/.auth/login/aad", "statusCode": 404 },
+    { "route": "/campmaster", "allowedRoles": ["campmaster", "campadmin"], "rewrite": "/campmaster.html" },
+    {
+      "route": "/campmaster.html",
+      "allowedRoles": ["campmaster", "campadmin"],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
+    { "route": "/api/staff/*", "allowedRoles": ["campmaster", "campadmin"] }
+  ],
+  "responseOverrides": {
+    "401": { "redirect": "/.auth/login/github?post_login_redirect_uri=.referrer", "statusCode": 302 },
+    "403": { "rewrite": "/access-denied.html", "statusCode": 403 },
+    "404": { "rewrite": "/404.html", "statusCode": 404 }
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'"
+  },
+  "platform": { "apiRuntime": "node:22" }
+}

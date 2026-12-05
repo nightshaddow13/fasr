@@ -1,2 +1,97 @@
 # fasr
-Flaming Arrow Scout Reservation Web Portal
+
+Flaming Arrow Scout Reservation web portal: current campmasters and upcoming events.
+Plain HTML, CSS and JavaScript (no build step) on Azure Static Web Apps, with a small API for campmaster listings.
+
+First-time Azure and GitHub setup is in [docs/SETUP.md](docs/SETUP.md).
+
+## Add or update an event
+
+All events live in one file: [`site/data/events.json`](site/data/events.json). You do not need to touch any other file.
+
+The home page shows events starting in the next 30 days, puts later ones under **See more**, and hides events after their end date.
+
+### The format
+
+Copy an existing block, paste it inside the `"events"` list and change it. Blocks are separated by commas, with no comma after the last one.
+
+```json
+{
+  "id": "spook-o-ree-2027",
+  "title": "Spook-O-Ree",
+  "start": "2027-10-08",
+  "end": "2027-10-10",
+  "audience": "Cub Scouts",
+  "cost": "Youth $00 · Adults $00",
+  "note": "One or two short sentences.",
+  "links": [{ "label": "Details & register", "url": "https://scoutingevent.com/..." }]
+}
+```
+
+(The values above only show the shape. Use the real details.)
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `id` | yes | Unique; lowercase letters, numbers, dashes |
+| `title` | yes | Event name |
+| `start`, `end` | yes | `YYYY-MM-DD`. Same date for a one-day event |
+| `location` | no | Defaults to Flaming Arrow Scout Reservation |
+| `audience`, `cost`, `note` | no | Short text; leave out if unknown |
+| `links` | no | `https://` only. The first one is the orange button |
+
+Find events on the [council calendar](https://tampabayscouting.org/calendar) and link to the event's own page.
+
+### Open a pull request in the browser (easiest)
+
+1. Sign in to GitHub and open `site/data/events.json`.
+2. Click the pencil icon (**Edit this file**). If you do not have write access, GitHub makes a fork for you.
+3. Make your change, then click **Commit changes**.
+4. Choose **Create a new branch** (name it something like `event/spook-o-ree-2027`) and **Propose changes**.
+5. Fill in the description, including a link to your source, and click **Create pull request**.
+6. Wait for the **validate** check. If it fails, open it to see which event and field to fix, then edit the file again on the same branch.
+7. A maintainer reviews and merges. The site updates a few minutes later.
+
+### Open a pull request from your computer
+
+Without write access, fork the repo first and clone your fork.
+
+```bash
+git clone https://github.com/nightshaddow13/fasr
+cd fasr
+git switch -c event/spook-o-ree-2027
+# edit site/data/events.json
+node scripts/validate-events.js
+git add site/data/events.json
+git commit -m "Add Spook-O-Ree 2027"
+git push -u origin event/spook-o-ree-2027
+```
+
+Then open the pull request from the link Git prints.
+
+## Campmaster listings
+
+These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
+
+## Working on the site
+
+| Path | What it is |
+| --- | --- |
+| `site/` | Pages, styles, scripts, event data, `staticwebapp.config.json` |
+| `site/assets/logo.svg` | Placeholder logo |
+| `api/` | Azure Functions: campmaster listings in Table Storage |
+| `scripts/validate-events.js` | Event file check |
+| `.github/workflows/` | `pr-checks.yml` on pull requests, `deploy.yml` on `main` |
+
+Preview events and layout (campmasters show the ranger fallback, since there is no API):
+
+```bash
+npx serve site
+```
+
+API tests: `cd api && npm ci && npm test`
+
+Full local run with the API and a pretend sign-in (needs Node 22; storage needs [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) or a real connection string in `api/local.settings.json`):
+
+```bash
+npx @azure/static-web-apps-cli start site --api-location api
+```

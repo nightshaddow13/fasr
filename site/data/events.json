@@ -1,0 +1,69 @@
+{
+  "events": [
+    {
+      "id": "winter-camp-2026",
+      "title": "Winter Camp",
+      "start": "2026-12-27",
+      "end": "2026-12-30",
+      "audience": "Scouts BSA, Venturing, Sea Scouts",
+      "cost": "Youth $248 · Provisional $278 · Adults $105",
+      "note": "Merit badges and campfires. Final payment due Dec 12; registration closes Dec 20.",
+      "links": [{ "label": "Details & register", "url": "https://scoutingevent.com/089-111522" }]
+    },
+    {
+      "id": "cope-2027",
+      "title": "COPE Weekend",
+      "start": "2027-01-22",
+      "end": "2027-01-24",
+      "audience": "Scouts BSA and Venturing",
+      "note": "Low COPE, High COPE and a night zipline. Hosted by Heartland District.",
+      "links": [
+        { "label": "Event details", "url": "https://heartland.goss.quest/cope/" },
+        { "label": "Register", "url": "https://scoutingevent.com/089-122082-276329" }
+      ]
+    },
+    {
+      "id": "rescueree-2027",
+      "title": "Rescueree",
+      "start": "2027-02-19",
+      "end": "2027-02-21",
+      "cost": "Youth $10 · Adults $7 · Meal plan $20",
+      "note": "Details coming soon.",
+      "links": [{ "label": "Register", "url": "https://scoutingevent.com/089-119039" }]
+    },
+    {
+      "id": "arrows-axles-altitude-2027",
+      "title": "Arrows, Axles & Altitude",
+      "start": "2027-03-13",
+      "end": "2027-03-13",
+      "audience": "Cubs and Scouts BSA",
+      "note": "Target sports, climbing and Pinewood Derby. Registration opens soon.",
+      "links": [{ "label": "Heartland events", "url": "https://heartland.goss.quest" }]
+    },
+    {
+      "id": "climbing-1-april-2027",
+      "title": "Climbing Training Level 1",
+      "start": "2027-04-23",
+      "end": "2027-04-25",
+      "cost": "$37 ($32 early bird, paid by Mar 27); out of council +$20",
+      "links": [{ "label": "Details & register", "url": "https://scoutingevent.com/089-113523" }]
+    },
+    {
+      "id": "wilderness-first-aid-april-2027",
+      "title": "Wilderness First Aid Training",
+      "start": "2027-04-23",
+      "end": "2027-04-25",
+      "cost": "Adults $195 · Scouts 14+ $180 · Chaperone $45; out of council +$30",
+      "note": "Registration closes Apr 9.",
+      "links": [{ "label": "Details & register", "url": "https://scoutingevent.com/089-113525" }]
+    },
+    {
+      "id": "climbing-1-november-2027",
+      "title": "Climbing Training Level 1",
+      "start": "2027-11-05",
+      "end": "2027-11-07",
+      "cost": "$40; out of council +$15",
+      "links": [{ "label": "Details & register", "url": "https://scoutingevent.com/089-113524" }]
+    }
+  ]
+}

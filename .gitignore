@@ -1,0 +1,8 @@
+.vs/
+.vscode/
+node_modules/
+.swa/
+local.settings.json
+*.env
+.DS_Store
+Thumbs.db

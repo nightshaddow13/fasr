@@ -1,0 +1,69 @@
+"use strict";
+const WINDOW_DAYS = 30;
+const CAMP = "Flaming Arrow Scout Reservation";
+const RANGER = { name: "Mason Knowlton", phone: "(863) 632-0389" };
+
+/* ---------- Campmasters ---------- */
+function drawCampmasters(list) {
+  const cards = list.map((c) => {
+    const card = el("div", "torn cm");
+    card.append(el("div", "name", c.name), telLink(c.phone), el("div", "small", "Listed through " + nice(c.expires)));
+    return card;
+  });
+  if (!cards.length) {
+    const card = el("div", "torn cm");
+    card.append(el("div", "name", "No campmaster listed right now"), el("div", "small", "Call the camp ranger, " + RANGER.name + ":"), telLink(RANGER.phone));
+    cards.push(card);
+  }
+  $("cmList").replaceChildren(...cards);
+}
+fetch("/api/campmasters", { cache: "no-store" })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => drawCampmasters(d.campmasters))
+  .catch(() => drawCampmasters([]));
+
+/* ---------- Events (edit site/data/events.json, not this file) ---------- */
+function range(a, b) {
+  if (a === b) return nice(a);
+  if (a.slice(0, 7) === b.slice(0, 7)) return fmt(a, { month: "short", day: "numeric" }) + "–" + Number(b.slice(8)) + ", " + a.slice(0, 4);
+  return nice(a) + " – " + nice(b);
+}
+function eventCard(e) {
+  const c = el("article", "torn");
+  c.append(el("div", "date", range(e.start, e.end)), el("h3", "", e.title), el("div", "small", e.location || CAMP));
+  if (e.audience) c.append(el("div", "small", "For " + e.audience));
+  if (e.cost) c.append(el("div", "small", e.cost));
+  c.append(el("p", "", e.note || ""));
+  const actions = el("div", "actions");
+  (e.links || []).forEach((link, i) => {
+    const a = el("a", i ? "btn ghost" : "btn", link.label);
+    a.href = link.url; a.target = "_blank"; a.rel = "noopener";
+    actions.append(a);
+  });
+  c.append(actions);
+  return c;
+}
+let laterCount = 0, open = false;
+function drawMore() {
+  $("more").hidden = !laterCount;
+  $("more").textContent = open ? "See less" : "See more (" + laterCount + " later " + (laterCount === 1 ? "event" : "events") + ")";
+  $("more").setAttribute("aria-expanded", open);
+  $("evLater").hidden = !open;
+}
+function drawEvents(events) {
+  const now = today(), cut = addDays(now, WINDOW_DAYS);
+  const upcoming = events.filter((e) => e.end >= now).sort((a, b) => a.start.localeCompare(b.start));
+  const soon = upcoming.filter((e) => e.start <= cut), later = upcoming.filter((e) => e.start > cut);
+  $("range").textContent = "Next " + WINDOW_DAYS + " days: " + nice(now) + " to " + nice(cut);
+  $("evSoon").replaceChildren(...soon.map(eventCard));
+  if (!soon.length) $("evSoon").append(el("p", "", "Nothing in the next " + WINDOW_DAYS + " days."));
+  $("evLater").replaceChildren(...later.map(eventCard));
+  laterCount = later.length;
+  drawMore();
+}
+$("more").hidden = true;
+$("more").onclick = () => { open = !open; drawMore(); };
+fetch("/data/events.json", { cache: "no-cache" })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => drawEvents(d.events))
+  .catch(() => { $("range").textContent = "Events could not be loaded. Please use the council calendar linked below."; });

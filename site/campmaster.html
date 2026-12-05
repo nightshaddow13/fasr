@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Campmaster desk | Flaming Arrow</title>
+<link rel="icon" href="/assets/logo.svg">
+<link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="/assets/logo.svg" alt="Flaming Arrow Scout Reservation logo">
+    <div class="kicker">Greater Tampa Bay Area Council</div>
+    <h1>Flaming Arrow Scout Reservation</h1>
+    <p>677 acres and three spring-fed lakes in Lake Wales, Florida.</p>
+  </div>
+  <svg class="trees" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 L0 52 L12.5 8 L25 52 L25 52 L37.5 26 L50 52 L50 52 L62.5 16 L75 52 L75 52 L87.5 34 L100 52 L100 52 L112.5 2 L125 52 L125 52 L137.5 22 L150 52 L150 52 L162.5 8 L175 52 L175 52 L187.5 26 L200 52 L200 52 L212.5 16 L225 52 L225 52 L237.5 34 L250 52 L250 52 L262.5 2 L275 52 L275 52 L287.5 22 L300 52 L300 52 L312.5 8 L325 52 L325 52 L337.5 26 L350 52 L350 52 L362.5 16 L375 52 L375 52 L387.5 34 L400 52 L400 52 L412.5 2 L425 52 L425 52 L437.5 22 L450 52 L450 52 L462.5 8 L475 52 L475 52 L487.5 26 L500 52 L500 52 L512.5 16 L525 52 L525 52 L537.5 34 L550 52 L550 52 L562.5 2 L575 52 L575 52 L587.5 22 L600 52 L600 52 L612.5 8 L625 52 L625 52 L637.5 26 L650 52 L650 52 L662.5 16 L675 52 L675 52 L687.5 34 L700 52 L700 52 L712.5 2 L725 52 L725 52 L737.5 22 L750 52 L750 52 L762.5 8 L775 52 L775 52 L787.5 26 L800 52 L800 52 L812.5 16 L825 52 L825 52 L837.5 34 L850 52 L850 52 L862.5 2 L875 52 L875 52 L887.5 22 L900 52 L900 52 L912.5 8 L925 52 L925 52 L937.5 26 L950 52 L950 52 L962.5 16 L975 52 L975 52 L987.5 34 L1000 52 L1000 60 Z"/></svg>
+</header>
+<main class="wrap">
+  <h2>Campmaster desk</h2>
+  <p id="who" class="small">Loading…</p>
+  <p class="actions"><a class="btn ghost" href="/">Back to home</a><a class="btn ghost" href="/.auth/logout?post_logout_redirect_uri=/">Sign out</a></p>
+  <p class="msg" id="loadMsg" role="alert"></p>
+
+  <div id="desk" hidden>
+    <div class="torn">
+      <h3 id="formTitle">Your listing</h3>
+      <label for="fName">Name</label><input id="fName" maxlength="60">
+      <label for="fPhone">Phone (shown on the public home page)</label><input id="fPhone" type="tel" maxlength="20" placeholder="(863) 555-0100">
+      <label for="fExp">Show until (expiration date)</label><input id="fExp" type="date">
+      <div id="ownerField" hidden><label for="fOwner">GitHub username (optional, lets them update this listing)</label><input id="fOwner" maxlength="39" autocapitalize="off"></div>
+      <div class="row"><button class="btn" id="save">Save</button><button class="btn ghost" id="cancel">Clear</button></div>
+      <p class="msg" id="formMsg" role="status"></p>
+    </div>
+
+    <section id="bulkSection" hidden>
+      <h2>Add a list</h2>
+      <div class="torn">
+        <label for="bulk">One per line: Name, Phone, Expiration (YYYY-MM-DD, optional), GitHub username (optional)</label>
+        <textarea id="bulk" rows="6"></textarea>
+        <label for="bulkExp">Expiration for lines without one</label><input id="bulkExp" type="date">
+        <div class="row"><button class="btn" id="bulkAdd">Add list</button></div>
+        <p class="msg" id="bulkMsg" role="status"></p>
+      </div>
+    </section>
+
+    <h2 id="listTitle">On file</h2>
+    <div class="grid" id="list"></div>
+  </div>
+</main>
+<footer><div class="wrap">
+  <a target="_blank" rel="noopener" href="https://tampabayscouting.org/camps/flaming-arrow-scout-reservation">Council camp page</a> &middot;
+  <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a> &middot;
+  <a target="_blank" rel="noopener" href="https://www.facebook.com/OfficialFASR">Facebook</a>
+  <div><a class="staff" href="/campmaster.html">Campmaster sign-in</a></div>
+</div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/campmaster.js"></script>
+</body>
+</html>
