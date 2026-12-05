@@ -1,0 +1,20 @@
+/* One theme per camp, taken from its logo. Flaming Arrow uses the colors in site.css. */
+body[data-camp="shsr"]{--panel:#7a1a10;--panel2:#2a0a06;--glow:#d9641f;--ember:#9c1006;--flame:#f28c28;--flame-dark:#9c3a06;--sun:#ffd23f;--lake:#7a1a10;--paper:#fdf1dd;--card:#fffaf0}
+body[data-camp="cs"]{--panel:#00587c;--panel2:#023047;--glow:#3f97cc;--ember:#017a3b;--flame:#8fd05c;--flame-dark:#016b34;--sun:#ffe04d;--lake:#00587c;--paper:#e8f3ff;--card:#fbfdff}
+body[data-camp="cojb"]{--panel:#00502f;--panel2:#10231a;--glow:#33764f;--ember:#454336;--flame:#e9812f;--flame-dark:#8a4300;--sun:#fdb813;--lake:#00502f;--paper:#f2f0e2;--card:#fffdf4}
+/* Edge artwork: marsh and water, waves and shore, oak canopy */
+body[data-camp="shsr"] .f1{fill:#c4400f}body[data-camp="shsr"] .f2{fill:#1c0d08}body[data-camp="shsr"] .f3{fill:#0b5f9e}
+body[data-camp="cs"] .f1{fill:#0072a0}body[data-camp="cs"] .f2{fill:#b5e065}body[data-camp="cs"] .f3{fill:#028f45}
+body[data-camp="cojb"] .f1{fill:#fdb813}body[data-camp="cojb"] .f2{fill:#e86d1f}body[data-camp="cojb"] .f3{fill:#0a3a25}
+/* Opening animation movement */
+body[data-camp="shsr"] .intro-fire path{animation-name:rise,sway;animation-duration:.9s,1.4s}
+body[data-camp="shsr"] .intro-fire .f1,body[data-camp="shsr"] .intro-fire .f3{animation-name:rise,drift}
+body[data-camp="cs"] .intro-fire path{animation-name:rise,drift;animation-duration:.9s,1.3s}
+body[data-camp="cs"] .intro-fire .f2{animation-duration:.9s,1s}
+body[data-camp="cojb"] .intro-fire path{animation-name:rise,breeze;animation-duration:.9s,1.8s}
+@keyframes sway{from{transform:skewX(-3deg)}to{transform:skewX(3deg)}}
+@keyframes drift{from{transform:translateX(-30px) scaleY(.92)}to{transform:translateX(30px) scaleY(1.08)}}
+@keyframes breeze{from{transform:scale(1,1)}to{transform:scale(1.015,1.04)}}
+.intro-bit{position:absolute;left:0;top:0;pointer-events:none}
+/* Camp chooser tiles */
+.camp[href="/shsr/"]{border-color:#9c1006}.camp[href="/cs/"]{border-color:#028f45}.camp[href="/cojb/"]{border-color:#00502f}

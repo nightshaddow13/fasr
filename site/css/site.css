@@ -10,7 +10,7 @@
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55}
 a{color:var(--lake)}
 .wrap{max-width:1000px;margin:0 auto;padding:0 20px}
-header.hero{background:radial-gradient(ellipse at 50% 35%,#2a7390 0,var(--panel) 40%,var(--panel2) 100%);color:var(--cream);text-align:center;padding:24px 0 0;border-bottom:6px solid var(--ember)}
+header.hero{background:radial-gradient(ellipse at 50% 35%,var(--glow,#2a7390) 0,var(--panel) 40%,var(--panel2) 100%);color:var(--cream);text-align:center;padding:24px 0 0;border-bottom:6px solid var(--ember)}
 .logo{display:block;width:min(340px,78vw);height:auto;margin:0 auto 10px;filter:drop-shadow(0 0 18px rgba(252,184,28,.45))}
 .compact .logo{width:150px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -56,7 +56,7 @@ footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 /* Opening animation (js/intro.js). The lightning banner stays above it. */
 .lightning{z-index:100}
 .intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
-.intro-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#2a7390 0,var(--panel) 40%,var(--panel2) 100%)}
+.intro-sky{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,var(--glow,#2a7390) 0,var(--panel) 40%,var(--panel2) 100%)}
 .intro-logo{position:relative;width:min(460px,82vw,50vh);height:auto;filter:drop-shadow(0 0 26px rgba(252,184,28,.6));animation:logo-in .8s ease-out backwards}
 .intro-fire{position:absolute;left:min(0px,50% - 600px);bottom:0;width:max(100%,1200px);height:26vh}
 .intro-fire path{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s ease-out backwards,flicker .5s ease-in-out .9s infinite alternate}
@@ -87,3 +87,9 @@ footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 .fold[open] summary{margin-bottom:14px}
 .fold summary:focus-visible{outline:3px solid var(--lake);outline-offset:2px}
 @media (max-width:440px){.fold h2{font-size:1.1rem;gap:10px}.fold h2 span{padding:6px 12px}}
+/* Camp chooser */
+header h1:not(.sr-only){font:700 2rem var(--head);margin:8px 0}
+.camps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-top:28px}
+.camp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 12px;background:var(--card);border:3px solid var(--flame);border-radius:16px;text-decoration:none;color:var(--muted);font-size:.9rem;box-shadow:0 4px 8px rgba(35,31,32,.2)}
+.camp strong{font:700 1.5rem var(--head);color:var(--panel)}
+.camp img{width:120px;height:120px;object-fit:contain}

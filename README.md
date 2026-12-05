@@ -86,6 +86,8 @@ These are **not** stored in the repo. Campmasters sign in with GitHub from the *
 | --- | --- |
 | `site/` | Pages, styles, scripts, event data, `staticwebapp.config.json` |
 | `site/assets/` | Camp logo and browser icon |
+| `site/index.html` | Camp chooser |
+| `site/fasr/`, `site/shsr/`, `site/cs/`, `site/cojb/` | One page per camp |
 | `api/` | Azure Functions: campmaster listings, event feeds, lightning alert |
 | `scripts/validate-events.js` | Event file check |
 | `.github/workflows/` | `pr-checks.yml` on pull requests, `azure-static-web-apps-*.yml` deploys `main` |
