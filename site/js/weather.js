@@ -38,7 +38,8 @@
     }));
   }
 
-  window.campWeather.then(draw);
+  // The camp's opening animation plays first; weather appears when it is done.
+  Promise.all([window.campWeather, window.introDone]).then(([data]) => draw(data));
   setInterval(() => getWeather().then(draw), 10 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) getWeather().then(draw); });
 })();

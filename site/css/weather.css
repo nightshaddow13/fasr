@@ -20,8 +20,6 @@ header.hero>.wrap,header.hero>.flames{position:relative;z-index:1}
 .wx-badge{display:inline-flex;align-items:center;gap:8px;margin:4px auto;padding:2px 14px 2px 8px;border-radius:40px;background:rgba(0,0,0,.45);color:#fff;font-weight:700}
 .wx-badge .wx-icon{width:44px;height:44px}
 .wx-now{margin:8px 0}
-.intro .wx-scene{background:none}
-.intro .wx-badge{position:absolute;top:8vh;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw}
 .storm{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 16px;background:#ffd23f;color:#2b1a00;border-bottom:4px solid #b36b00}
 .storm[hidden]{display:none}
 .wx-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
@@ -29,3 +27,5 @@ header.hero>.wrap,header.hero>.flames{position:relative;z-index:1}
 .wx-day .wx-icon{width:64px;height:64px;padding:4px;border-radius:50%;background:#25566b}
 .wx-day p{margin:4px 0}
 .wx-temps{font-weight:700}
+.wx-scene,.wx-badge{animation:wx-in 1s ease-in}
+@keyframes wx-in{from{opacity:0}}
