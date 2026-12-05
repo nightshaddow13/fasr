@@ -21,7 +21,10 @@ function parse(text) {
 function status(widget) {
   const alert = widget && widget.lxAlert;
   if (!alert || typeof alert.hasAlerts !== "boolean") return { state: "unknown" };
-  if (!alert.hasAlerts && alert.underManualAlert !== true) return { state: widget.hasConnection === "Up" ? "inactive" : "unknown" };
+  if (!alert.hasAlerts && alert.underManualAlert !== true) {
+    // Flaming Arrow reports "Up"; the other camps' widgets report "Not Set".
+    return { state: ["Up", "Not Set"].includes(widget.hasConnection) ? "inactive" : "unknown" };
+  }
   const c = widget.closestFlash || alert;
   const seconds = (Number(c.countdownhours) || 0) * 3600 + (Number(c.countdownmins) || 0) * 60 + (Number(c.countdownsecs) || 0);
   return { state: "active", secondsLeft: seconds > 0 && seconds < 13 * 3600 ? seconds : null };

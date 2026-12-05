@@ -44,6 +44,7 @@ const quiet = { hasConnection: "Up", lxAlert: { hasAlerts: false }, closestFlash
 test("lightning states", () => {
   assert.deepStrictEqual(status(parse(wrap(quiet))), { state: "inactive" });
   assert.deepStrictEqual(status({ ...quiet, hasConnection: "Down" }), { state: "unknown" });
+  assert.deepStrictEqual(status({ ...quiet, hasConnection: "Not Set" }), { state: "inactive" }); // other camps
   assert.deepStrictEqual(status({}), { state: "unknown" });
   assert.deepStrictEqual(status({ hasConnection: "Up", lxAlert: { hasAlerts: true }, closestFlash: { countdownmins: 29, countdownsecs: 5 } }), { state: "active", secondsLeft: 1745 });
 });
