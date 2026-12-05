@@ -57,6 +57,17 @@
     intro.insertBefore(bridge, logo);
   }
 
+  // Today's weather at this camp, if it arrives while the animation is still showing.
+  if (window.campWeather) window.campWeather.then((w) => {
+    if (w.state !== "ok" || !intro.isConnected) return;
+    const layer = wx.scene(w.current);
+    const badge = wx.badge(w.current);
+    badge.classList.add("intro-wx");
+    layer.classList.add("intro-wx");
+    intro.insertBefore(layer, logo);
+    intro.append(badge);
+  });
+
   const bits = BITS[camp];
   for (let i = 0; bits && i < bits.count; i++) {
     const NS = "http://www.w3.org/2000/svg";
@@ -108,7 +119,7 @@
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
     const dy = to.top + to.height / 2 - (from.top + from.height / 2);
     const timing = { duration: MOVE, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" };
-    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge, .intro-wx").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
     logo.animate([{ transform: "none" }, { transform: `translate(${dx}px,${dy}px) scale(${to.width / from.width})` }], timing).onfinish = finish;
   }
 

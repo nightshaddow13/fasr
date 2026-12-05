@@ -88,7 +88,7 @@ Each camp has its own list. These are **not** stored in the repo. Campmasters si
 | `site/assets/` | Camp logo and browser icon |
 | `site/index.html` | Camp chooser |
 | `site/flamingarrow/`, `site/sandhill/`, `site/soule/`, `site/brorein/` | One page per camp |
-| `api/` | Azure Functions: campmaster listings, event feeds, lightning alert |
+| `api/` | Azure Functions: campmaster listings, event feeds, lightning alert, weather forecast |
 | `scripts/validate-events.js` | Event file check |
 | `.github/workflows/` | `pr-checks.yml` on pull requests, `azure-static-web-apps-*.yml` deploys `main` |
 
