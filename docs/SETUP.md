@@ -10,15 +10,13 @@ Azure portal > **Create a resource** > **Static Web App**.
 - Resource group: new, for example `rg-fasr`
 - Name: `fasr`
 - Plan: **Free**
-- Deployment source: **Other** (this repo already has its own workflow; choosing GitHub would add a second one)
+- Deployment source: **GitHub**, repo `nightshaddow13/fasr`, branch `main`
+- Build preset: **Custom**. App location `site`, API location `api`, output location blank
 
-## 2. Connect deployment
-1. In the new app: **Overview** > **Manage deployment token** > copy it.
-2. GitHub repo > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**.
-   Name `AZURE_STATIC_WEB_APPS_API_TOKEN`, value = the token.
-3. GitHub > **Actions** > **Deploy** > **Run workflow** on `main`.
+## 2. Check deployment
+Azure adds the deploy token as a repository secret and commits a workflow to `.github/workflows/`. This repo's copy has been edited so that checks run before every deploy and pull requests get no preview deployment. If you ever recreate the app, Azure writes a new file: keep one workflow, and carry those two changes over.
 
-Treat the token like a password. Never commit it.
+GitHub > **Actions**: the latest **Azure Static Web Apps CI/CD** run should be green. Never commit the token.
 
 ## 3. Create storage for campmaster listings
 1. Azure portal > **Storage account** > create (same resource group; Standard, LRS).

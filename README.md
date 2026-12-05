@@ -80,7 +80,7 @@ These are **not** stored in the repo. Campmasters sign in with GitHub from the *
 | `site/assets/logo.svg` | Placeholder logo |
 | `api/` | Azure Functions: campmaster listings in Table Storage |
 | `scripts/validate-events.js` | Event file check |
-| `.github/workflows/` | `pr-checks.yml` on pull requests, `deploy.yml` on `main` |
+| `.github/workflows/` | `pr-checks.yml` on pull requests, `azure-static-web-apps-*.yml` deploys `main` |
 
 Preview events and layout (campmasters show the ranger fallback, since there is no API):
 
