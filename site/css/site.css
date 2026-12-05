@@ -49,3 +49,7 @@ footer a{color:var(--sun)}
 footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 .filters{position:absolute}
 .spaced{margin-top:24px}
+.lightning{position:sticky;top:0;z-index:10;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 16px;background:#b3160f;color:#fff;border-bottom:4px solid var(--sun)}
+.lightning strong{font-size:1.1rem}
+.lightning .clock{font:700 2rem var(--head);font-variant-numeric:tabular-nums}
+.lightning a{color:#fff;font-weight:700}

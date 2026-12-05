@@ -22,7 +22,7 @@ fetch("/api/campmasters", { cache: "no-store" })
   .then((d) => drawCampmasters(d.campmasters))
   .catch(() => drawCampmasters([]));
 
-/* ---------- Events (edit site/data/events.json, not this file) ---------- */
+/* ---------- Events: council and Heartland feeds, plus site/data/events.json ---------- */
 function range(a, b) {
   if (a === b) return nice(a);
   if (a.slice(0, 7) === b.slice(0, 7)) return fmt(a, { month: "short", day: "numeric" }) + "–" + Number(b.slice(8)) + ", " + a.slice(0, 4);
@@ -63,7 +63,12 @@ function drawEvents(events) {
 }
 $("more").hidden = true;
 $("more").onclick = () => { open = !open; drawMore(); };
-fetch("/data/events.json", { cache: "no-cache" })
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => drawEvents(d.events))
-  .catch(() => { $("range").textContent = "Events could not be loaded. Please use the council calendar linked below."; });
+const getJson = (url) => fetch(url, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+// If the feeds cannot be reached, events.json is still shown.
+Promise.all([getJson("/data/events.json").catch(() => null), getJson("/api/events").catch(() => null)]).then(([file, feeds]) => {
+  if (!file && !feeds) {
+    $("range").textContent = "Events could not be loaded. Please use the council calendar linked below.";
+    return;
+  }
+  drawEvents(mergeEvents(file && file.events, feeds && feeds.heartland, feeds && feeds.council));
+});

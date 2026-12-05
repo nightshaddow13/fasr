@@ -13,6 +13,12 @@
 <filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
 </defs></svg>
+<div id="lightning" class="lightning" role="alert" hidden>
+  <strong id="lxTitle"></strong>
+  <span id="lxClock" class="clock" aria-live="off"></span>
+  <span id="lxText" aria-live="off"></span>
+  <a target="_blank" rel="noopener" href="https://oas.earthnetworks.com/widget/ResOASWidget.html?widgetId=918b77c3-66fe-45ac-9455-5cd7794d6669">Open the official timer</a>
+</div>
 <header class="hero">
   <div class="wrap">
     <img class="logo" src="/assets/logo.png" width="640" height="671" alt="Flaming Arrow Scout Reservation, Greater Tampa Bay Area Council">
@@ -39,6 +45,7 @@
     <div class="grid">
       <div class="torn"><h3>Find us</h3><p>1201 Boy Scout Camp Rd<br>Lake Wales, FL 33898</p><div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://tampabayscouting.org/wp-content/uploads/2026/08/2026-Camp-Map-Flaming-Arrow-Scout-reservation.pdf">Camp map</a></div></div>
       <div class="torn"><h3>Reserve a site</h3><p>Campsites and facilities are booked through the council's reservation system.</p><div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://campreservation.com/089/Camps/142">Reservations</a></div></div>
+      <div class="torn"><h3>Lightning timer</h3><p>Follow camp sirens and staff. No banner on this page does not mean it is safe.</p><div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://oas.earthnetworks.com/widget/ResOASWidget.html?widgetId=918b77c3-66fe-45ac-9455-5cd7794d6669">Flaming Arrow timer</a><a class="btn ghost" target="_blank" rel="noopener" href="https://tampabayscouting.org/camp-lightning-countdown-timers">All camps</a></div></div>
       <div class="torn"><h3>Camp ranger</h3><p>Mason Knowlton<br><a href="tel:+18636320389">(863) 632-0389</a><br><a href="mailto:Mason.Knowlton@scouting.org">Mason.Knowlton@scouting.org</a></p></div>
     </div>
   </section>
@@ -52,6 +59,8 @@
   <div><a class="staff" href="/campmaster.html">Campmaster sign-in</a></div>
 </div></footer>
 <script src="/js/common.js"></script>
+<script src="/js/merge.js"></script>
 <script src="/js/home.js"></script>
+<script src="/js/lightning.js"></script>
 </body>
 </html>
