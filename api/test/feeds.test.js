@@ -52,3 +52,12 @@ test("lightning failures are unknown, and only the state is passed on", async ()
   assert.deepStrictEqual(await createLightning(async () => { throw new Error("offline"); })(), { state: "unknown" });
   assert.deepStrictEqual(await createLightning(async () => ({ ok: true, text: async () => wrap(quiet) }))(), { state: "inactive" });
 });
+
+test("each camp gets only its own events, and no Heartland events outside Flaming Arrow", async () => {
+  const get = createFeeds(async (url) => ({ ok: true, json: async () => (url.includes("scoutcal") ? council : heartland) }));
+  const soule = await get("cs");
+  assert.deepStrictEqual(soule.council.map((e) => e.title), ["Elsewhere"]);
+  assert.deepStrictEqual(soule.heartland, []);
+  assert.strictEqual((await get("shsr")).council.length, 0);
+  assert.strictEqual((await get()).council.length, 1);
+});

@@ -1,8 +1,9 @@
 "use strict";
-// Reads the same public feed as the council's Flaming Arrow lightning timer widget (Earth Networks).
+// Reads the same public feed as the council's camp lightning timer widgets (Earth Networks).
 // It is not a documented API and may change. The answer is "active", "inactive" or "unknown", never "safe".
 // Only the alert state and countdown are passed on; the feed's other fields are dropped.
-const URL = "https://cdn-oas.api.earthnetworks.com/OASWidget.ashx?widgetId=918b77c3-66fe-45ac-9455-5cd7794d6669&firstCall=1&callback=cb&todo=jsonp";
+const CAMPS = require("./camps");
+const feedUrl = (widget) => `https://cdn-oas.api.earthnetworks.com/OASWidget.ashx?widgetId=${widget}&firstCall=1&callback=cb&todo=jsonp`;
 
 // The feed looks like: cb('[{ ..., "widgetData": { "hasConnection": "Up", "lxAlert": {...} } }]')
 function parse(text) {
@@ -26,13 +27,13 @@ function status(widget) {
   return { state: "active", secondsLeft: seconds > 0 && seconds < 13 * 3600 ? seconds : null };
 }
 
-function createLightning(fetcher = fetch, now = Date.now) {
+function createLightning(fetcher = fetch, now = Date.now, camp = "fasr") {
   let cached = null;
   return async function () {
     if (cached && now() - cached.at < 20000) return withAge(cached, now());
     let value;
     try {
-      const r = await fetcher(URL, { signal: AbortSignal.timeout(8000) });
+      const r = await fetcher(feedUrl(CAMPS[camp].widget), { signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       value = status(parse(await r.text()));
     } catch (e) {
@@ -48,4 +49,4 @@ function withAge({ at, value }, time) {
   return { ...value, secondsLeft: Math.max(0, value.secondsLeft - Math.round((time - at) / 1000)) };
 }
 
-module.exports = { parse, status, createLightning, URL };
+module.exports = { parse, status, createLightning, feedUrl };

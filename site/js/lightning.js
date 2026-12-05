@@ -14,7 +14,7 @@
   async function check() {
     let data;
     try {
-      const r = await fetch("/api/lightning", { cache: "no-store" });
+      const r = await fetch("/api/lightning?camp=" + document.body.dataset.camp, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
       data = await r.json();
     } catch (e) {

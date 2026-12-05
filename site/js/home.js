@@ -1,6 +1,7 @@
 "use strict";
 const WINDOW_DAYS = 30;
-const CAMP = "Flaming Arrow Scout Reservation";
+const CAMP_ID = document.body.dataset.camp;
+const CAMP = document.body.dataset.name;
 const RANGER = { name: "Mason Knowlton", phone: "(863) 632-0389" };
 
 /* ---------- Campmasters ---------- */
@@ -17,12 +18,15 @@ function drawCampmasters(list) {
   }
   $("cmList").replaceChildren(...cards);
 }
-fetch("/api/campmasters", { cache: "no-store" })
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => drawCampmasters(d.campmasters))
-  .catch(() => drawCampmasters([]));
+// Only Flaming Arrow lists campmasters.
+if ($("cmList")) {
+  fetch("/api/campmasters", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => drawCampmasters(d.campmasters))
+    .catch(() => drawCampmasters([]));
+}
 
-/* ---------- Events: council and Heartland feeds, plus site/data/events.json ---------- */
+/* ---------- Events: council feed; Flaming Arrow adds Heartland and site/data/events.json ---------- */
 function range(a, b) {
   if (a === b) return nice(a);
   if (a.slice(0, 7) === b.slice(0, 7)) return fmt(a, { month: "short", day: "numeric" }) + "–" + Number(b.slice(8)) + ", " + a.slice(0, 4);
@@ -64,9 +68,10 @@ function drawEvents(events) {
 $("more").hidden = true;
 $("more").onclick = () => { open = !open; drawMore(); };
 const getJson = (url) => fetch(url, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-// If the feeds cannot be reached, events.json is still shown.
-Promise.all([getJson("/data/events.json").catch(() => null), getJson("/api/events").catch(() => null)]).then(([file, feeds]) => {
-  if (!file && !feeds) {
+// If the feeds cannot be reached, Flaming Arrow still shows events.json.
+const manual = CAMP_ID === "fasr" ? getJson("/data/events.json").catch(() => null) : Promise.resolve(null);
+Promise.all([manual, getJson("/api/events?camp=" + CAMP_ID).catch(() => null)]).then(([file, feeds]) => {
+  if (!file && (!feeds || (!feeds.ok.council && !feeds.council.length))) {
     $("range").textContent = "Events could not be loaded. Please use the council calendar linked below.";
     return;
   }

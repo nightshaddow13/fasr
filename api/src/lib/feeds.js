@@ -1,6 +1,7 @@
 "use strict";
-// Flaming Arrow events from the council calendar and the Heartland District site.
+// Camp events from the council calendar, plus Flaming Arrow events from the Heartland District site.
 // Only the fields listed here are passed on. The council feed also holds contact names, phones and emails.
+const CAMPS = require("./camps");
 const COUNCIL = "https://scoutcal.com/18765.json";
 const HEARTLAND = "https://heartland.goss.quest/data/events.json";
 const MINUTES = 15;
@@ -20,11 +21,11 @@ function withoutSession(url) {
   }
 }
 
-function fromCouncil(data) {
+function fromCouncil(data, camp = "fasr") {
   if (!Array.isArray(data)) throw new Error("Unexpected council feed");
   const day = (s) => String(s || "").replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
   return data
-    .filter((e) => /flaming arrow/i.test(e.LOCATION_NAME || ""))
+    .filter((e) => CAMPS[camp].match.test(e.LOCATION_NAME || ""))
     .map((e) => {
       const url = withoutSession(String(e.URL || ""));
       return compact({
@@ -62,11 +63,11 @@ function fromHeartland(data) {
 
 // Cached per source. If a source fails, its last good answer is kept.
 function createFeeds(fetcher = fetch, now = Date.now) {
-  const sources = { council: [COUNCIL, fromCouncil], heartland: [HEARTLAND, fromHeartland] };
+  const sources = { council: [COUNCIL, (data) => Object.fromEntries(Object.keys(CAMPS).map((id) => [id, fromCouncil(data, id)]))], heartland: [HEARTLAND, fromHeartland] };
   const cache = {};
   async function load(name) {
     const [url, read] = sources[name];
-    const c = cache[name] || (cache[name] = { at: -Infinity, events: [], ok: false });
+    const c = cache[name] || (cache[name] = { at: -Infinity, events: null, ok: false });
     if (now() - c.at < MINUTES * 60000) return c;
     try {
       const r = await fetcher(url, { signal: AbortSignal.timeout(10000) });
@@ -78,9 +79,11 @@ function createFeeds(fetcher = fetch, now = Date.now) {
     c.at = now();
     return c;
   }
-  return async function () {
+  return async function (camp = "fasr") {
     const [council, heartland] = await Promise.all([load("council"), load("heartland")]);
-    return { council: council.events, heartland: heartland.events, ok: { council: council.ok, heartland: heartland.ok } };
+    return {
+      council: (council.events && council.events[camp]) || [],
+      heartland: camp === "fasr" ? heartland.events || [] : [], ok: { council: council.ok, heartland: heartland.ok } };
   };
 }
 

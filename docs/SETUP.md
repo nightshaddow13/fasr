@@ -62,4 +62,4 @@ Also under **Settings** > **Actions** > **General**, require approval for workfl
 
 ## Still to do
 - Check the starter events against the council calendar.
-- The ranger's contact is written in `site/index.html` and `site/js/home.js`.
+- The ranger's contact is written in `site/fasr/index.html` and `site/js/home.js`.

@@ -87,3 +87,12 @@ footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 .fold[open] summary{margin-bottom:14px}
 .fold summary:focus-visible{outline:3px solid var(--lake);outline-offset:2px}
 @media (max-width:440px){.fold h2{font-size:1.1rem;gap:10px}.fold h2 span{padding:6px 12px}}
+/* Camp chooser and camp badges (badges stand in until a camp has a logo image) */
+header h1{font:700 2rem var(--head);margin:8px 0}
+header h1.sr-only{font-size:1px;margin:-1px}
+.camps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-top:28px}
+.camp{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 12px;background:var(--card);border:3px solid var(--flame);border-radius:16px;text-decoration:none;color:var(--muted);font-size:.9rem;box-shadow:0 4px 8px rgba(35,31,32,.2)}
+.camp strong{font:700 1.5rem var(--head);color:var(--panel)}
+.camp img{width:120px;height:120px;object-fit:contain}
+.badge{width:120px;height:120px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,var(--panel) 55%,var(--panel2));border:6px solid var(--flame);color:#fff;font:700 1.8rem var(--head)}
+.badge.big{width:170px;height:170px;margin:0 auto;font-size:2.4rem}
