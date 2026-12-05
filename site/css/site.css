@@ -77,3 +77,13 @@ footer .staff{display:inline-block;margin-top:12px;color:#d5e6ea}
 .phones .small{display:block;font-weight:400}
 .phones a{font-weight:700;white-space:nowrap}
 .signals li{margin-bottom:8px}
+.torn .timers{margin:0 0 1em}
+/* Collapsible sections */
+.fold summary{list-style:none;cursor:pointer;margin-top:24px}
+.fold summary::-webkit-details-marker{display:none}
+.fold h2{margin:0;padding:6px 0}
+.fold h2::after{content:"+";order:2;width:34px;height:34px;flex:none;display:grid;place-items:center;border:2px solid var(--lake);border-radius:50%;color:var(--lake);font:700 1.4rem var(--body)}
+.fold[open] h2::after{content:"\2212"}
+.fold[open] summary{margin-bottom:14px}
+.fold summary:focus-visible{outline:3px solid var(--lake);outline-offset:2px}
+@media (max-width:440px){.fold h2{font-size:1.1rem;gap:10px}.fold h2 span{padding:6px 12px}}

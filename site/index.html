@@ -32,19 +32,19 @@
 </header>
 <noscript><p class="wrap"><b>Turn on JavaScript to see campmasters and events.</b></p></noscript>
 <main class="wrap" id="home">
-  <section>
-    <h2><span>Your campmasters are</span></h2>
+  <details class="fold">
+    <summary><h2><span>Your campmasters are</span></h2></summary>
     <div class="grid" id="cmList"></div>
-  </section>
-  <section>
-    <h2><span>Upcoming events</span></h2>
+  </details>
+  <details class="fold">
+    <summary><h2><span>Upcoming events</span></h2></summary>
     <p class="small" id="range"></p>
     <div class="grid" id="evSoon"></div>
     <div class="grid spaced" id="evLater" hidden></div>
     <div class="center"><button class="btn ghost" id="more" aria-expanded="false"></button></div>
-  </section>
-  <section id="emergency">
-    <h2><span>Emergency info</span></h2>
+  </details>
+  <details class="fold" id="emergency">
+    <summary><h2><span>Emergency info</span></h2></summary>
     <p class="call911"><strong>In an emergency, <a href="tel:911">call 911</a> first.</strong> Then call Ranger Mason Knowlton at <a href="tel:+18636320389">(863) 632-0389</a>.</p>
     <div class="grid">
       <div class="torn"><h3>Local numbers</h3><p class="small">Office lines, not for emergencies.</p>
@@ -60,20 +60,21 @@
           <li><strong>One long siren blast:</strong> lightning within 10 miles</li>
           <li><strong>Three short blasts:</strong> lightning all clear</li>
         </ul>
+        <p>Follow camp sirens and staff. No banner on this page does not mean it is safe.</p>
+        <div class="actions timers"><a class="btn" target="_blank" rel="noopener" href="https://oas.earthnetworks.com/widget/ResOASWidget.html?widgetId=918b77c3-66fe-45ac-9455-5cd7794d6669">Lightning timer</a><a class="btn ghost" target="_blank" rel="noopener" href="https://tampabayscouting.org/camp-lightning-countdown-timers">All camp timers</a></div>
         <p>Weather forecasts and alerts are at <a target="_blank" rel="noopener" href="https://www.weather.gov">weather.gov</a>.</p>
         <div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://tampabayscouting.org/council-emergency-procedures">Emergency procedures</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.scouting.org/health-and-safety/incident-report/">Report an incident</a></div>
       </div>
     </div>
-  </section>
-  <section>
-    <h2><span>Plan your visit</span></h2>
+  </details>
+  <details class="fold">
+    <summary><h2><span>Plan your visit</span></h2></summary>
     <div class="grid">
       <div class="torn"><h3>Find us</h3><p>1201 Boy Scout Camp Rd<br>Lake Wales, FL 33898</p><div class="actions"><a class="btn ghost" target="_blank" rel="noopener" href="https://tampabayscouting.org/wp-content/uploads/2026/08/2026-Camp-Map-Flaming-Arrow-Scout-reservation.pdf">Camp map</a></div></div>
       <div class="torn"><h3>Reserve a site</h3><p>Campsites and facilities are booked through the council's reservation system.</p><div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://campreservation.com/089/Camps/142">Reservations</a></div></div>
-      <div class="torn"><h3>Lightning timer</h3><p>Follow camp sirens and staff. No banner on this page does not mean it is safe.</p><div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://oas.earthnetworks.com/widget/ResOASWidget.html?widgetId=918b77c3-66fe-45ac-9455-5cd7794d6669">Flaming Arrow timer</a><a class="btn ghost" target="_blank" rel="noopener" href="https://tampabayscouting.org/camp-lightning-countdown-timers">All camps</a></div></div>
       <div class="torn"><h3>Camp ranger</h3><p>Mason Knowlton<br><a href="tel:+18636320389">(863) 632-0389</a><br><a href="mailto:Mason.Knowlton@scouting.org">Mason.Knowlton@scouting.org</a></p></div>
     </div>
-  </section>
+  </details>
 </main>
 
 <footer><div class="wrap">
@@ -86,6 +87,7 @@
 <script src="/js/common.js"></script>
 <script src="/js/merge.js"></script>
 <script src="/js/home.js"></script>
+<script src="/js/sections.js"></script>
 <script src="/js/lightning.js"></script>
 </body>
 </html>
