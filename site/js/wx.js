@@ -1,5 +1,5 @@
 "use strict";
-// Weather artwork shared by the opening animation and the page. Loaded before intro.js.
+// Weather artwork for the camp pages. Loaded early so the forecast is requested right away.
 const wx = (function () {
   const NS = "http://www.w3.org/2000/svg";
   const camp = document.body.dataset.camp;

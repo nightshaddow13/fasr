@@ -1,14 +1,10 @@
 "use strict";
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
-// then glides to its place in the header. Plays once per camp per browser session. A tap or key press skips it. Off for visitors who ask for reduced motion.
+// then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap or key press skips it. Off for visitors who ask for reduced motion.
 (function () {
   const HOLD = 1500, MOVE = 1800;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+  if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
-  try {
-    if (sessionStorage.getItem("introSeen-" + camp)) return;
-    sessionStorage.setItem("introSeen-" + camp, "1");
-  } catch (e) { /* storage blocked: just play it */ }
 
   const intro = document.createElement("div");
   intro.className = "intro";
@@ -57,17 +53,6 @@
     intro.insertBefore(bridge, logo);
   }
 
-  // Today's weather at this camp, if it arrives while the animation is still showing.
-  if (window.campWeather) window.campWeather.then((w) => {
-    if (w.state !== "ok" || !intro.isConnected) return;
-    const layer = wx.scene(w.current);
-    const badge = wx.badge(w.current);
-    badge.classList.add("intro-wx");
-    layer.classList.add("intro-wx");
-    intro.insertBefore(layer, logo);
-    intro.append(badge);
-  });
-
   const bits = BITS[camp];
   for (let i = 0; bits && i < bits.count; i++) {
     const NS = "http://www.w3.org/2000/svg";
@@ -98,7 +83,8 @@
     }
   }
 
-  let done = false;
+  let done = false, announce;
+  window.introDone = new Promise((resolve) => { announce = resolve; }); // the weather waits for this
   function finish() {
     if (done) return;
     done = true;
@@ -106,6 +92,7 @@
     intro.remove();
     removeEventListener("keydown", finish);
     removeEventListener("wheel", finish);
+    announce();
   }
   intro.addEventListener("pointerdown", finish);
   addEventListener("keydown", finish);
@@ -119,7 +106,7 @@
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
     const dy = to.top + to.height / 2 - (from.top + from.height / 2);
     const timing = { duration: MOVE, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" };
-    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge, .intro-wx").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
     logo.animate([{ transform: "none" }, { transform: `translate(${dx}px,${dy}px) scale(${to.width / from.width})` }], timing).onfinish = finish;
   }
 
