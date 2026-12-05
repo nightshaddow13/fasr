@@ -8,8 +8,10 @@
 <link rel="icon" href="/assets/icon.png">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/themes.css">
+<link rel="stylesheet" href="/css/weather.css">
 </head>
 <body data-camp="cojb" data-ranger="Scott Peck" data-ranger-phone="(813) 920-3415" data-name="Camp Owen J. Brorein">
+<script src="/js/wx.js"></script>
 <script src="/js/intro.js"></script>
 <svg width="0" height="0" class="filters" aria-hidden="true"><defs>
 <filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
@@ -21,11 +23,16 @@
   <span id="lxText" aria-live="off"></span>
   <a target="_blank" rel="noopener" href="https://oas.earthnetworks.com/widget/ResOASWidget.html?widgetId=4c2c38d5-75fa-4452-861c-d371adabfbfc">Open the official timer</a>
 </div>
+<div id="storm" class="storm" role="status" hidden>
+  <strong>Thunderstorms in the forecast at camp</strong>
+  <span id="stormWhen"></span>
+</div>
 <header class="hero">
   <div class="wrap">
     <img class="logo" src="/assets/camps/cojb.png" width="550" height="640" alt="">
     <h1 class="sr-only">Camp Owen J. Brorein</h1>
     <p>More than 80 acres and two lakes in Odessa, Florida.</p>
+    <p id="wxNow" class="wx-now" hidden></p>
     <a class="sos" href="/">All camps</a>
     <a class="sos" href="#emergency">Emergency info</a>
     <a class="sos" target="_blank" rel="noopener" href="https://tampabayscouting.org/wp-content/uploads/2026/08/2026-Camp-Map-Camp-Brorein.pdf">Camp map</a>
@@ -37,6 +44,11 @@
   <details class="fold">
     <summary><h2><span>Your campmasters are</span></h2></summary>
     <div class="grid" id="cmList"></div>
+  </details>
+  <details class="fold" id="forecast">
+    <summary><h2><span>3-day forecast</span></h2></summary>
+    <div class="wx-days" id="wxDays"><p>The forecast is not available right now.</p></div>
+    <p class="small">Forecast from the <a target="_blank" rel="noopener" href="https://www.weather.gov">National Weather Service</a>. It can change, and no storm listed does not mean it is safe.</p>
   </details>
   <details class="fold">
     <summary><h2><span>Upcoming events</span></h2></summary>
@@ -73,5 +85,6 @@
 <script src="/js/home.js"></script>
 <script src="/js/sections.js"></script>
 <script src="/js/lightning.js"></script>
+<script src="/js/weather.js"></script>
 </body>
 </html>
