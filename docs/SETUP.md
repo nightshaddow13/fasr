@@ -31,7 +31,7 @@ Static Web App > **Settings** > **Role management** > **Invite**. Provider **Git
 | Role | Can do |
 | --- | --- |
 | `campadmin` | Add, update and remove any listing; add a list |
-| `campmaster` | Create, update and remove only their own listing |
+| `campmaster` | Create, update and remove only their own listings (one per camp, any camp) |
 
 Invite yourself as `campadmin` first. Send each person their link; it expires, and they must open it to accept. The Free plan allows 25 invited users.
 
@@ -62,4 +62,4 @@ Also under **Settings** > **Actions** > **General**, require approval for workfl
 
 ## Still to do
 - Check the starter events against the council calendar.
-- The ranger's contact is written in `site/fasr/index.html` and `site/js/home.js`.
+- The ranger's contact is written in `site/flamingarrow/index.html` and `site/js/home.js`.

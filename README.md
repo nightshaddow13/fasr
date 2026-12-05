@@ -78,7 +78,7 @@ Then open the pull request from the link Git prints.
 
 ## Campmaster listings
 
-These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
+Each camp has its own list. These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
 
 ## Working on the site
 
@@ -87,7 +87,7 @@ These are **not** stored in the repo. Campmasters sign in with GitHub from the *
 | `site/` | Pages, styles, scripts, event data, `staticwebapp.config.json` |
 | `site/assets/` | Camp logo and browser icon |
 | `site/index.html` | Camp chooser |
-| `site/fasr/`, `site/shsr/`, `site/cs/`, `site/cojb/` | One page per camp |
+| `site/flamingarrow/`, `site/sandhill/`, `site/soule/`, `site/brorein/` | One page per camp |
 | `api/` | Azure Functions: campmaster listings, event feeds, lightning alert |
 | `scripts/validate-events.js` | Event file check |
 | `.github/workflows/` | `pr-checks.yml` on pull requests, `azure-static-web-apps-*.yml` deploys `main` |

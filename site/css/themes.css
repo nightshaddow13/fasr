@@ -17,4 +17,13 @@ body[data-camp="cojb"] .intro-fire path{animation-name:rise,breeze;animation-dur
 @keyframes breeze{from{transform:scale(1,1)}to{transform:scale(1.015,1.04)}}
 .intro-bit{position:absolute;left:0;top:0;pointer-events:none}
 /* Camp chooser tiles */
-.camp[href="/shsr/"]{border-color:#9c1006}.camp[href="/cs/"]{border-color:#028f45}.camp[href="/cojb/"]{border-color:#00502f}
+.camp[href="/sandhill/"]{border-color:#9c1006}.camp[href="/soule/"]{border-color:#028f45}.camp[href="/brorein/"]{border-color:#00502f}
+/* Home page: colors and artwork from the council patch (sunset, bridge, bay, beach) */
+body[data-camp="council"]{--panel:#0b6674;--panel2:#08333c;--glow:#ffc33d;--ember:#cf2e1f;--flame:#f28a1e;--flame-dark:#a8400c;--sun:#ffd23f;--lake:#0b6674;--paper:#fbf0da;--card:#fffaf0}
+body[data-camp="council"] header.hero,body[data-camp="council"] .intro-sky{background:radial-gradient(circle at 50% 62%,#ffc33d 0,#f6881a 28%,#e4551a 58%,#b92318 100%)}
+body[data-camp="council"] header p,body[data-camp="council"] header h1{color:#fff;text-shadow:0 1px 4px #5a1408,0 0 12px #8a2410}
+body[data-camp="council"] header .logo{width:min(520px,92vw);filter:drop-shadow(0 6px 10px rgba(60,10,0,.45))}
+body[data-camp="council"] .intro-logo{width:min(600px,92vw);filter:drop-shadow(0 8px 14px rgba(60,10,0,.5))}
+body[data-camp="council"] .f1{fill:#12808c}body[data-camp="council"] .f2{fill:#a5ded3}body[data-camp="council"] .f3{fill:#d9a766}
+body[data-camp="council"] .intro-fire path{animation-name:rise,drift;animation-duration:.9s,1.4s}
+.intro-bridge{position:absolute;left:0;bottom:13vh;width:100%;height:min(28vh,300px)}

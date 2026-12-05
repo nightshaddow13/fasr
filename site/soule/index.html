@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/themes.css">
 </head>
-<body data-camp="cs" data-name="Camp Soule">
+<body data-camp="cs" data-ranger="Kevin Slater" data-ranger-phone="(727) 797-6307" data-name="Camp Soule">
 <script src="/js/intro.js"></script>
 <svg width="0" height="0" class="filters" aria-hidden="true"><defs>
 <filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
@@ -32,8 +32,12 @@
   </div>
   <svg class="flames" viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true"><path class="f1" d="M-120 70 L-120 30 Q-45.0 14 30 30 Q105.0 46 180 30 Q255.0 14 330 30 Q405.0 46 480 30 Q555.0 14 630 30 Q705.0 46 780 30 Q855.0 14 930 30 Q1005.0 46 1080 30 Q1155.0 14 1230 30 L1230 70 Z"/><path class="f2" d="M-180 70 L-180 46 Q-120.0 34 -60 46 Q0.0 58 60 46 Q120.0 34 180 46 Q240.0 58 300 46 Q360.0 34 420 46 Q480.0 58 540 46 Q600.0 34 660 46 Q720.0 58 780 46 Q840.0 34 900 46 Q960.0 58 1020 46 Q1080.0 34 1140 46 L1140 70 Z"/><path class="f3" d="M-140 70 L-140 61 Q-100.0 55 -60 61 Q-20.0 67 20 61 Q60.0 55 100 61 Q140.0 67 180 61 Q220.0 55 260 61 Q300.0 67 340 61 Q380.0 55 420 61 Q460.0 67 500 61 Q540.0 55 580 61 Q620.0 67 660 61 Q700.0 55 740 61 Q780.0 67 820 61 Q860.0 55 900 61 Q940.0 67 980 61 Q1020.0 55 1060 61 Q1100.0 67 1140 61 L1140 70 Z"/></svg>
 </header>
-<noscript><p class="wrap"><b>Turn on JavaScript to see events.</b></p></noscript>
+<noscript><p class="wrap"><b>Turn on JavaScript to see campmasters and events.</b></p></noscript>
 <main class="wrap">
+  <details class="fold">
+    <summary><h2><span>Your campmasters are</span></h2></summary>
+    <div class="grid" id="cmList"></div>
+  </details>
   <details class="fold">
     <summary><h2><span>Upcoming events</span></h2></summary>
     <p class="small" id="range"></p>
@@ -62,6 +66,7 @@
 <footer><div class="wrap">
   <a target="_blank" rel="noopener" href="https://tampabayscouting.org/camps/camp-soule">Council camp page</a> &middot;
   <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
+  <div><a class="staff" href="/campmaster.html?camp=cs">Campmaster sign-in</a></div>
 </div></footer>
 <script src="/js/common.js"></script>
 <script src="/js/merge.js"></script>

@@ -1,5 +1,13 @@
 {
   "routes": [
+    { "route": "/fasr", "redirect": "/flamingarrow/", "statusCode": 302 },
+    { "route": "/fasr/*", "redirect": "/flamingarrow/", "statusCode": 302 },
+    { "route": "/shsr", "redirect": "/sandhill/", "statusCode": 302 },
+    { "route": "/shsr/*", "redirect": "/sandhill/", "statusCode": 302 },
+    { "route": "/cs", "redirect": "/soule/", "statusCode": 302 },
+    { "route": "/cs/*", "redirect": "/soule/", "statusCode": 302 },
+    { "route": "/cojb", "redirect": "/brorein/", "statusCode": 302 },
+    { "route": "/cojb/*", "redirect": "/brorein/", "statusCode": 302 },
     { "route": "/.auth/login/aad", "statusCode": 404 },
     { "route": "/campmaster", "allowedRoles": ["campmaster", "campadmin"], "rewrite": "/campmaster.html" },
     {
