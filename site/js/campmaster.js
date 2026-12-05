@@ -16,6 +16,7 @@ function fill(c) {
   editing = c ? c.id : null;
   $("fName").value = c ? c.name : "";
   $("fPhone").value = c ? c.phone : "";
+  $("fStart").value = (c && c.starts) || today();
   $("fExp").value = c ? c.expires : "";
   $("fOwner").value = c ? c.owner : "";
   $("formTitle").textContent = !me.admin ? "Your listing" : c ? "Update " + c.name : "Add a campmaster";
@@ -36,9 +37,10 @@ function draw(data) {
 }
 
 function card(c) {
-  const box = el("div", "torn cm"), live = c.expires >= today();
-  const when = el("div", "small", "Expires " + nice(c.expires));
-  when.append(el("span", live ? "tag" : "tag old", live ? "Showing" : "Expired"));
+  const box = el("div", "torn cm"), now = today();
+  const state = c.expires < now ? "Expired" : (c.starts || "") > now ? "Scheduled" : "Showing";
+  const when = el("div", "small", (c.starts ? nice(c.starts) + " – " : "Ends ") + nice(c.expires));
+  when.append(el("span", state === "Expired" ? "tag old" : "tag", state));
   box.append(el("div", "name", c.name), telLink(c.phone), when);
   if (me.admin && c.owner) box.append(el("div", "small", "GitHub: " + c.owner));
   const row = el("div", "row");
@@ -54,21 +56,32 @@ function card(c) {
   return box;
 }
 
+// Format the number while typing, keeping the cursor after the same digit.
+$("fPhone").addEventListener("input", (event) => {
+  const box = event.target;
+  const before = box.value.slice(0, box.selectionStart).replace(/\D/g, "").length;
+  const atEnd = box.selectionStart === box.value.length;
+  box.value = formatPhone(box.value);
+  if (atEnd) return;
+  let pos = 0;
+  for (let seen = 0; pos < box.value.length && seen < before; pos++) if (/\d/.test(box.value[pos])) seen++;
+  box.setSelectionRange(pos, pos);
+});
 $("cancel").onclick = () => { fill(null); say("formMsg", ""); };
 $("save").onclick = async () => {
   $("save").disabled = true;
   try {
     const name = $("fName").value.trim();
-    draw(await call("", { id: editing, name, phone: $("fPhone").value, expires: $("fExp").value, owner: $("fOwner").value.trim() }));
+    draw(await call("", { id: editing, name, phone: $("fPhone").value, starts: $("fStart").value, expires: $("fExp").value, owner: $("fOwner").value.trim() }));
     say("formMsg", "Saved " + name + ".", true);
   } catch (e) { say("formMsg", e.message); }
   $("save").disabled = false;
 };
 $("bulkAdd").onclick = async () => {
-  const fallback = $("bulkExp").value;
+  const fallbackStart = $("bulkStart").value, fallbackEnd = $("bulkExp").value;
   const entries = $("bulk").value.split("\n").map((s) => s.trim()).filter(Boolean).map((line) => {
-    const [name = "", phone = "", expires = "", owner = ""] = line.split(",").map((s) => s.trim());
-    return { name, phone, expires: expires || fallback, owner };
+    const [name = "", phone = "", starts = "", expires = "", owner = ""] = line.split(",").map((s) => s.trim());
+    return { name, phone, starts: starts || fallbackStart, expires: expires || fallbackEnd, owner };
   });
   $("bulkAdd").disabled = true;
   try {
