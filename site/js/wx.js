@@ -31,6 +31,29 @@ const wx = (function () {
     return svg;
   }
 
+  // Every so often a shooting star streaks across the night sky, at a random spot, angle and speed.
+  function shootingStars(layer) {
+    (function next() {
+      setTimeout(() => {
+        if (!layer.isConnected && layer.dataset.seen) return; // the scene was replaced: stop
+        layer.dataset.seen = "1";
+        if (!document.hidden && layer.animate) {
+          const star = document.createElement("span");
+          star.className = "wx-shoot";
+          star.style.left = 5 + Math.random() * 55 + "%";
+          star.style.top = 3 + Math.random() * 35 + "%";
+          layer.append(star);
+          const angle = 15 + Math.random() * 25, run = 220 + Math.random() * 260;
+          star.animate(
+            [{ transform: "rotate(" + angle + "deg) translateX(0)", opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { transform: "rotate(" + angle + "deg) translateX(" + run + "px)", opacity: 0 }],
+            { duration: 650 + Math.random() * 500, easing: "ease-in" }
+          ).finished.then(() => star.remove(), () => star.remove());
+        }
+        next();
+      }, 5000 + Math.random() * 12000);
+    })();
+  }
+
   // Moving weather that fills its parent. Empty for people who ask for reduced motion.
   function scene(current) {
     const layer = document.createElement("div");
@@ -49,7 +72,10 @@ const wx = (function () {
     const spread = (i, count) => ((i * 61.8) % 100) * (count ? 1 : 0) + "%";
     const clouds = (count) => add("wx-cloud", count, (s, i) => { s.top = (i * 17) % 55 + "%"; s.animationDelay = -i * 7 + "s"; s.animationDuration = 26 + (i % 3) * 8 + "s"; });
     if (kind === "clear" || kind === "partly") {
-      if (current.night) add("wx-star", 28, (s, i) => { s.left = spread(i, 28); s.top = (i * 37) % 70 + "%"; s.animationDelay = -(i % 7) * 0.4 + "s"; });
+      if (current.night) {
+        add("wx-star", 28, (s, i) => { s.left = spread(i, 28); s.top = (i * 37) % 70 + "%"; s.animationDelay = -(i % 7) * 0.4 + "s"; });
+        shootingStars(layer);
+      }
       else add("wx-sun", 1, () => {});
     }
     if (kind === "partly") clouds(3);

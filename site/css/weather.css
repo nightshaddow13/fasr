@@ -6,6 +6,7 @@ header.hero>.wrap,header.hero>.flames{position:relative;z-index:1}
 .wx-rain,.wx-storm{background:rgba(10,20,40,.28)}
 .wx-night{background:rgba(5,10,35,.35)}
 .wx-sun{top:-90px;right:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,#fff6c2 0,#ffd23f 28%,rgba(255,210,63,0) 68%);animation:wx-glow 4s ease-in-out infinite alternate}
+.wx-shoot{position:absolute;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9));box-shadow:0 0 6px 1px rgba(255,255,255,.5);transform-origin:right center;opacity:0;pointer-events:none}
 .wx-star{width:3px;height:3px;border-radius:50%;background:#fff;animation:wx-glow 1.6s ease-in-out infinite alternate}
 .wx-cloud{left:-180px;width:170px;height:48px;border-radius:50px;background:rgba(255,255,255,.3);filter:blur(5px);animation:wx-drift linear infinite}
 .wx-drop{top:-24px;width:2px;height:18px;border-radius:2px;background:rgba(200,230,255,.65);animation:wx-fall linear infinite}
