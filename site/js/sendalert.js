@@ -10,6 +10,9 @@ async function call(path, body) {
   return data;
 }
 function draw(data) {
+  // Only the camps this account may send to ("All camps" is for council admins).
+  [...$("fCamp").options].forEach((o) => { o.hidden = o.disabled = o.value === "all" ? !data.me.admin : !data.me.camps.includes(o.value); });
+  if ($("fCamp").selectedOptions[0].disabled) $("fCamp").value = data.me.admin ? "all" : data.me.camps[0];
   $("desk").hidden = false;
   $("who").textContent = "";
   $("fPush").disabled = !data.pushReady;

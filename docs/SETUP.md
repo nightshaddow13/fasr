@@ -28,11 +28,15 @@ The table (`fasr`) is created on the first save.
 ## 4. Invite people
 Static Web App > **Settings** > **Role management** > **Invite**. Provider **GitHub**, their GitHub username, your site's domain, and a role:
 
+Each camp has its own roles, so people only see and change their own camp. `<camp>` is `fasr` (Flaming Arrow), `shsr` (Sand Hill), `cs` (Soule) or `cojb` (Brorein). A person can hold several roles: enter them comma separated, for example `campadmin_cs,tradingpost_shsr`.
+
 | Role | Can do |
 | --- | --- |
-| `campadmin` | Everything below, plus send alerts (**/sendalert.html**) and add a list of campmasters |
-| `tradingpost` | Set trading post hours for any camp (**/tradingpost.html**, also linked from each camp page footer) |
-| `campmaster` | Create, update and remove only their own listings (one per camp, any camp) |
+| `campadmin` | Everything at every camp, including alerts to all camps |
+| `campadmin_<camp>` | At that camp: add, update and remove any campmaster listing, add a list, set trading post hours, send that camp's alerts |
+| `campmaster_<camp>` | Create, update and remove their own listing at that camp |
+| `tradingpost_<camp>` | Set trading post hours for that camp |
+| `campmaster`, `tradingpost` | Like the two above, but for any camp |
 
 Invite yourself as `campadmin` first. Send each person their link; it expires, and they must open it to accept. The Free plan allows 25 invited users.
 
@@ -47,7 +51,7 @@ Alerts always show on the site. To also send them to phones, the site needs a pa
    - `VAPID_SUBJECT`: `mailto:` and your email address
 3. Redeploy or wait a minute. The **Phone alerts** page on each camp then lets visitors turn notifications on, and **Send an alert** shows how many phones are signed up.
 
-Visitors choose camps on **/settings.html**. If they block notifications, a website cannot ask again; that page shows how to allow them in the browser settings. iPhones only get notifications for a site added to the Home Screen (iOS 16.4 or newer). Alerts for a camp go to phones that follow that camp; alerts for all camps go to every phone.
+Visitors choose camps on **/settings.html**. If they block notifications, a website cannot ask again; that page shows how to allow them in the browser settings. iPhones only get notifications for a site added to the Home Screen (iOS 16.4 or newer). Visitors pick each camp and the last day they want its alerts (it starts at the end of the weekend, or the end of an event happening at the camp now), and come back to extend it. Alerts for a camp go to phones following that camp; alerts for all camps go to every phone that still follows at least one. Phones whose dates have all passed are dropped.
 
 ## 5. Custom domain (optional)
 Static Web App > **Custom domains** > **Add**. Create the CNAME record Azure shows at your DNS provider, then validate.

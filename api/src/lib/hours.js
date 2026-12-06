@@ -2,7 +2,7 @@
 // Trading post hours, one record per camp: { camp, week: { mon..sun: { open, close } | null }, note, updated, updatedBy }.
 // Times are camp local time, "HH:MM" on a 24-hour clock. A day with no times is closed.
 const CAMPS = require("./camps");
-const { reply, fail, text, staffRoute } = require("./roles");
+const { reply, fail, text, staffRoute, camps: rolesAt, has } = require("./roles");
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const time = (s) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
@@ -29,19 +29,22 @@ function createHours(store, now = () => new Date()) {
       const record = (await all()).find((r) => r.camp === camp);
       return reply(200, record ? { week: record.week, note: record.note, updated: record.updated } : { week: null, note: "" });
     },
-    async list() {
-      return reply(200, { hours: await all() });
+    // Only the camps this person may edit.
+    async list(who) {
+      const mine = rolesAt(who, "tradingpost");
+      return reply(200, { camps: mine, hours: (await all()).filter((r) => mine.includes(r.camp)) });
     },
     async save(who, body) {
       const { value, error } = clean(body);
       if (error) return fail(400, error);
+      if (!has(who, "tradingpost", value.camp)) return fail(403, "Your account is not set up for this camp.");
       await store.put(value.camp, Object.assign(value, { updated: now().toISOString(), updatedBy: who.user }));
-      return this.list();
+      return this.list(who);
     },
   };
 }
 
 const staffRequest = (service, request) =>
-  staffRoute({ get: () => service.list(), post: (who, body) => service.save(who, body) }, request, ["tradingpost"]);
+  staffRoute({ get: (who) => service.list(who), post: (who, body) => service.save(who, body) }, request, "tradingpost");
 
 module.exports = { createHours, staffRequest, clean, DAYS };

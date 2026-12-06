@@ -1,8 +1,14 @@
 "use strict";
 // Reads the header Static Web Apps adds for a signed-in user. Returns null unless it is a GitHub user.
-//   campadmin    everything, including alerts
-//   campmaster   their own campmaster listings
-//   tradingpost  trading post hours at any camp
+// Roles (a person can hold several; invite them in Azure > Role management, comma separated):
+//   campadmin            everything at every camp, including alerts to all camps
+//   campadmin_<camp>     everything at one camp: campmaster listings, trading post hours, that camp's alerts
+//   campmaster           their own listing at any camp;   campmaster_<camp>   at one camp
+//   tradingpost          trading post hours at any camp;  tradingpost_<camp>  at one camp
+// <camp> is fasr, shsr, cs or cojb.
+const CAMPS = require("./camps");
+const CAMP_IDS = Object.keys(CAMPS);
+
 function principal(header) {
   try {
     const p = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
@@ -13,16 +19,26 @@ function principal(header) {
     return null;
   }
 }
-const can = (who, ...roles) => !!who && (who.admin || roles.some((r) => who.roles.includes(r)));
+// Camps this person administers.
+const manageable = (who) => (!who ? [] : who.admin ? CAMP_IDS : CAMP_IDS.filter((c) => who.roles.includes("campadmin_" + c)));
+const manages = (who, camp) => manageable(who).includes(camp);
+// Camps where they hold a role ("campmaster" or "tradingpost"); a camp admin holds every role at their camp.
+const camps = (who, role) => (!who ? [] : CAMP_IDS.filter((c) => manages(who, c) || who.roles.includes(role) || who.roles.includes(role + "_" + c)));
+const has = (who, role, camp) => camps(who, role).includes(camp);
+
+// Every role name the site understands for a base role, for the route lists in staticwebapp.config.json.
+const roleNames = (base) => ["campadmin", ...CAMP_IDS.map((c) => "campadmin_" + c), ...(base === "campadmin" ? [] : [base, ...CAMP_IDS.map((c) => base + "_" + c)])];
+
 const reply = (status, body) => ({ status, body });
 const fail = (status, error) => reply(status, { error });
 const text = (x, max) => (typeof x === "string" ? x.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 
-// Routes a staff request for one of the services below. Kept apart from the Azure wrapper so it can be tested.
-// handlers: { get(who), post(who, body), delete(who, body) }. Requiring JSON stops other sites posting with a signed-in cookie.
-async function staffRoute(handlers, { method, action, principal: header, contentType, body }, roles) {
+// Routes a staff request for one of the services. Kept apart from the Azure wrapper so it can be tested.
+// handlers: { get(who), post(who, body), delete(who, body) }; role: "campadmin", "campmaster" or "tradingpost".
+// Requiring JSON stops other sites posting with a signed-in user's cookie.
+async function staffRoute(handlers, { method, action, principal: header, contentType, body }, role) {
   const who = principal(header);
-  if (!can(who, ...roles)) return fail(403, "Sign-in required.");
+  if (!camps(who, role).length) return fail(403, "Your account does not have access to this page.");
   if (method === "GET") return action ? fail(404, "Not found.") : handlers.get(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   if (!action) return handlers.post(who, body);
@@ -30,4 +46,4 @@ async function staffRoute(handlers, { method, action, principal: header, content
   return fail(404, "Not found.");
 }
 
-module.exports = { principal, can, reply, fail, text, staffRoute };
+module.exports = { principal, manageable, manages, camps, has, roleNames, CAMP_IDS, reply, fail, text, staffRoute };

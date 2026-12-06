@@ -9,24 +9,79 @@
     { "route": "/cojb", "redirect": "/brorein/", "statusCode": 302 },
     { "route": "/cojb/*", "redirect": "/brorein/", "statusCode": 302 },
     { "route": "/.auth/login/aad", "statusCode": 404 },
-    { "route": "/campmaster", "allowedRoles": ["campmaster", "campadmin"], "rewrite": "/campmaster.html" },
+    { "route": "/campmaster", "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "campmaster",
+        "campmaster_fasr",
+        "campmaster_shsr",
+        "campmaster_cs",
+        "campmaster_cojb"
+      ], "rewrite": "/campmaster.html" },
     {
       "route": "/campmaster.html",
-      "allowedRoles": ["campmaster", "campadmin"],
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "campmaster",
+        "campmaster_fasr",
+        "campmaster_shsr",
+        "campmaster_cs",
+        "campmaster_cojb"
+      ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
     {
       "route": "/tradingpost.html",
-      "allowedRoles": ["tradingpost", "campadmin"],
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "tradingpost",
+        "tradingpost_fasr",
+        "tradingpost_shsr",
+        "tradingpost_cs",
+        "tradingpost_cojb"
+      ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
     {
       "route": "/sendalert.html",
-      "allowedRoles": ["campadmin"],
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb"
+      ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
     { "route": "/sw.js", "headers": { "Cache-Control": "no-cache" } },
-    { "route": "/api/staff/*", "allowedRoles": ["campmaster", "tradingpost", "campadmin"] }
+    { "route": "/api/staff/*", "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "campmaster",
+        "campmaster_fasr",
+        "campmaster_shsr",
+        "campmaster_cs",
+        "campmaster_cojb",
+        "tradingpost",
+        "tradingpost_fasr",
+        "tradingpost_shsr",
+        "tradingpost_cs",
+        "tradingpost_cojb"
+      ] }
   ],
   "responseOverrides": {
     "401": { "redirect": "/.auth/login/github?post_login_redirect_uri=.referrer", "statusCode": 302 },

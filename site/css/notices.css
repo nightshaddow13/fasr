@@ -20,3 +20,4 @@
 .help ol{margin:6px 0 0;padding-left:1.3em}
 .tag.warn{background:#ffd23f;color:#2b1a00}
 .status{font-weight:700;color:var(--ink)}
+.follow{margin:10px 0;padding:8px 0;border-bottom:1px solid #c9d6da}.follow>label:first-child{margin:0}.follow .small{display:block;margin:6px 0 2px}.follow input[type=date]{max-width:12em}.follow small{display:block;margin-top:2px}

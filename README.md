@@ -80,7 +80,7 @@ Then open the pull request from the link Git prints.
 
 Each camp has its own list. These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
 
-Trading post hours (role `tradingpost`) and alerts (role `campadmin`) are also stored in the API, not the repo. Visitors can get alerts as phone notifications from the **Phone alerts** link; see `docs/SETUP.md` for the keys it needs.
+Trading post hours and alerts are also stored in the API, not the repo. Roles are per camp (`campadmin_cs`, `campmaster_fasr`, `tradingpost_shsr`, and so on; see `docs/SETUP.md`). Visitors can get alerts as phone notifications from the **Phone alerts** link; see `docs/SETUP.md` for the keys it needs.
 
 ## Working on the site
 

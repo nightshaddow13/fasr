@@ -32,13 +32,8 @@
   </div>
   <div class="torn" id="panel" hidden>
     <h3>Camps to follow</h3>
-    <div class="checks" id="camps">
-      <label><input type="checkbox" value="fasr"> Flaming Arrow Scout Reservation</label>
-      <label><input type="checkbox" value="shsr"> Sand Hill Scout Reservation</label>
-      <label><input type="checkbox" value="cs"> Camp Soule</label>
-      <label><input type="checkbox" value="cojb"> Camp Owen J. Brorein</label>
-    </div>
-    <p class="small">Alerts for all camps always come through.</p>
+    <p class="small">Pick each camp and the last day you want its alerts. The date starts at the end of this weekend, or the end of an event that is happening there now. Come back any time to extend it. Alerts for all camps always come through while you follow at least one camp.</p>
+    <div class="checks" id="camps"></div>
     <div class="row"><button class="btn" id="enable">Turn on notifications</button><button class="btn ghost" id="save" hidden>Save camps</button><button class="btn danger" id="off" hidden>Turn off</button></div>
     <p class="msg" id="msg" role="status"></p>
   </div>
@@ -49,6 +44,7 @@
   <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
 </div></footer>
 <script src="/js/common.js"></script>
+<script src="/js/merge.js"></script>
 <script src="/js/settings.js"></script>
 </body>
 </html>

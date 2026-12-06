@@ -1,6 +1,7 @@
 "use strict";
 // The server decides what you may do; this page only reflects it.
-let me = { user: "", admin: false }, records = [], editing = null;
+let me = { user: "", admin: false, manage: [], post: [] }, records = [], editing = null;
+const manager = () => me.manage.includes(camp()); // admin of the camp being worked on
 // The camp being worked on, from ?camp= or the picker.
 const asked = new URLSearchParams(location.search).get("camp");
 if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
@@ -30,19 +31,17 @@ function fill(c) {
   $("fStart").value = (c && c.starts) || today();
   $("fExp").value = c ? c.expires : "";
   $("fOwner").value = c ? c.owner : "";
-  $("formTitle").textContent = !me.admin ? "Your listing" : c ? "Update " + c.name : "Add a campmaster";
+  $("formTitle").textContent = !manager() ? "Your listing" : c ? "Update " + c.name : "Add a campmaster";
 }
 
 function draw(data) {
   me = data.me;
   records = data.campmasters;
-  $("who").textContent = "Signed in as " + me.user + (me.admin ? " (admin)" : "");
-  $("ownerField").hidden = !me.admin;
-  $("staffLinks").hidden = !me.admin;
-  $("hoursLink").href = "/tradingpost.html?camp=" + camp();
-  $("bulkSection").hidden = !me.admin;
-  $("cancel").hidden = !me.admin;
-  $("listTitle").textContent = me.admin ? "Everyone on file" : "On file for you";
+  $("who").textContent = "Signed in as " + me.user + (me.admin ? " (admin)" : me.manage.length ? " (camp admin)" : "");
+  $("staffLinks").hidden = !me.manage.length;
+  // Only the camps this account is set up for.
+  [...$("fCamp").options].forEach((o) => { o.hidden = o.disabled = !me.post.includes(o.value); });
+  if (!me.post.includes(camp())) $("fCamp").value = me.post[0];
   $("desk").hidden = false;
   drawCamp();
 }
@@ -50,7 +49,13 @@ function draw(data) {
 function drawCamp() {
   showCamp();
   const list = here();
-  fill(me.admin ? null : list[0]);
+  $("ownerField").hidden = !manager();
+  $("bulkSection").hidden = !manager();
+  $("cancel").hidden = !manager();
+  $("hoursLink").hidden = !manager();
+  $("hoursLink").href = "/tradingpost.html?camp=" + camp();
+  $("listTitle").textContent = manager() ? "Everyone on file" : "On file for you";
+  fill(manager() ? null : list[0]);
   $("list").replaceChildren(...list.map(card));
   if (!list.length) $("list").append(el("p", "", "Nothing on file for this camp yet."));
 }
@@ -61,7 +66,7 @@ function card(c) {
   const when = el("div", "small", (c.starts ? nice(c.starts) + " – " : "Ends ") + nice(c.expires));
   when.append(el("span", state === "Expired" ? "tag old" : "tag", state));
   box.append(el("div", "name", c.name), telLink(c.phone), when);
-  if (me.admin && c.owner) box.append(el("div", "small", "GitHub: " + c.owner));
+  if (manager() && c.owner) box.append(el("div", "small", "GitHub: " + c.owner));
   const row = el("div", "row");
   const edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
   edit.onclick = () => { fill(c); say("formMsg", ""); $("formTitle").scrollIntoView({ behavior: "smooth" }); };

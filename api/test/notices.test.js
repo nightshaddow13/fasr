@@ -11,6 +11,7 @@ const memory = () => {
 };
 const header = (user, roles) => Buffer.from(JSON.stringify({ identityProvider: "github", userDetails: user, userRoles: roles })).toString("base64");
 const admin = { user: "boss", admin: true, roles: ["campadmin"] };
+const FUTURE = "2026-12-13"; // a week out; "today" in these tests is 2026-12-05
 const sub = (n) => ({ endpoint: "https://push.example/" + n, keys: { p256dh: "k" + n, auth: "a" + n } });
 
 function setup(send) {
@@ -47,9 +48,9 @@ test("push goes only to phones following that camp, and dead phones are dropped"
   const dead = Object.assign(new Error("gone"), { statusCode: 410 });
   const sent = [];
   const { service, subs } = setup(async (s, payload) => { if (s.endpoint.endsWith("/dead")) throw dead; sent.push(s.endpoint); });
-  await service.subscribe({ subscription: sub("a"), camps: ["cs"] });
-  await service.subscribe({ subscription: sub("b"), camps: ["fasr"] });
-  await service.subscribe({ subscription: { ...sub("dead") }, camps: ["cs", "fasr"] });
+  await service.subscribe({ subscription: sub("a"), follows: { cs: FUTURE } });
+  await service.subscribe({ subscription: sub("b"), follows: { fasr: FUTURE } });
+  await service.subscribe({ subscription: { ...sub("dead") }, follows: { cs: FUTURE, fasr: FUTURE } });
   const result = await service.create(admin, { camp: "cs", message: "Storm moving in", hours: 3, push: true });
   assert.deepStrictEqual(sent.sort(), ["https://push.example/a"]);
   assert.strictEqual(result.body.alerts[0].push.sent, 1);
@@ -66,24 +67,64 @@ test("no push keys: the alert still shows and says push was skipped", async () =
   assert.strictEqual(r.body.pushReady, false);
 });
 
-test("subscribing checks the data, can change camps, and can stop", async () => {
+test("subscribing checks the data, can change camps and dates, and can stop", async () => {
   const { service, subs } = setup();
-  assert.strictEqual((await service.subscribe({ subscription: { endpoint: "http://insecure", keys: {} }, camps: ["cs"] })).status, 400);
-  assert.strictEqual((await service.subscribe({ subscription: sub(1), camps: [] })).status, 400);
-  assert.strictEqual((await service.subscribe({ subscription: sub(1), camps: ["zz"] })).status, 400);
-  await service.subscribe({ subscription: sub(1), camps: ["cs", "cs", "zz"] });
-  await service.subscribe({ subscription: sub(1), camps: ["fasr", "cojb"] });
+  const bad = (follows, subscription = sub(1)) => service.subscribe({ subscription, follows });
+  assert.strictEqual((await bad({ cs: FUTURE }, { endpoint: "http://insecure", keys: {} })).status, 400);
+  assert.strictEqual((await bad({})).status, 400);
+  assert.strictEqual((await bad({ zz: FUTURE })).status, 400);
+  assert.strictEqual((await bad({ cs: "soon" })).status, 400);
+  assert.strictEqual((await bad({ cs: "2026-12-04" })).status, 400); // already past
+  assert.strictEqual((await bad({ cs: "2028-06-01" })).status, 400); // too far ahead
+  assert.strictEqual((await bad({ cs: "2026-12-05" })).status, 200); // today counts
+  await bad({ fasr: FUTURE, cojb: "2026-12-20" });
   assert.strictEqual((await subs.list()).length, 1);
-  assert.deepStrictEqual((await service.mine({ endpoint: sub(1).endpoint })).body.camps, ["fasr", "cojb"]);
+  assert.deepStrictEqual((await service.mine({ endpoint: sub(1).endpoint })).body.follows, { fasr: FUTURE, cojb: "2026-12-20" });
   await service.unsubscribe({ endpoint: sub(1).endpoint });
-  assert.strictEqual((await service.mine({ endpoint: sub(1).endpoint })).body.camps, null);
+  assert.strictEqual((await service.mine({ endpoint: sub(1).endpoint })).body.follows, null);
+});
+
+test("a camp stops sending to a phone after its end date, and finished phones are dropped", async () => {
+  const { service, sent, subs } = setup();
+  await service.subscribe({ subscription: sub("a"), follows: { cs: "2026-12-06", fasr: "2026-12-30" } });
+  await service.subscribe({ subscription: sub("b"), follows: { cs: "2026-12-05" } });
+  await service.create(admin, { camp: "cs", message: "Today both get it", hours: 1, push: true });
+  assert.deepStrictEqual(sent.map((x) => x.s.endpoint).sort(), ["https://push.example/a", "https://push.example/b"]);
+  sent.length = 0;
+  clock = new Date("2026-12-07T15:00:00Z"); // Monday: Soule dates have passed for a; b has no dates left
+  await service.create(admin, { camp: "cs", message: "Nobody follows Soule now", hours: 1, push: true });
+  assert.deepStrictEqual(sent, []);
+  await service.create(admin, { camp: "all", message: "Council wide, a still follows Flaming Arrow", hours: 1, push: true });
+  assert.deepStrictEqual(sent.map((x) => x.s.endpoint), ["https://push.example/a"]);
+  assert.deepStrictEqual((await service.mine({ endpoint: sub("a").endpoint })).body.follows, { fasr: "2026-12-30" });
+  assert.strictEqual((await subs.list()).length, 1);
+  clock = new Date("2026-12-05T15:00:00Z");
+});
+
+test("a camp admin sends and sees alerts for their camp only", async () => {
+  const { service } = setup();
+  const ann = { user: "ann", admin: false, roles: ["campadmin_cs"] };
+  assert.strictEqual((await service.create(ann, { camp: "cs", message: "Soule only notice", hours: 2 })).status, 200);
+  assert.strictEqual((await service.create(ann, { camp: "fasr", message: "Not her camp", hours: 2 })).status, 403);
+  assert.strictEqual((await service.create(ann, { camp: "all", message: "Not for all camps", hours: 2 })).status, 403);
+  await service.create(admin, { camp: "all", message: "Council wide notice", hours: 2 });
+  await service.create(admin, { camp: "fasr", message: "Flaming Arrow notice", hours: 2 });
+  const seen = (await service.list(ann)).body;
+  assert.deepStrictEqual(seen.alerts.map((a) => a.message), ["Soule only notice"]);
+  assert.deepStrictEqual(seen.me, { admin: false, camps: ["cs"] });
+  const fasrId = (await service.list(admin)).body.alerts.find((a) => a.camp === "fasr").id;
+  assert.strictEqual((await service.remove(ann, { id: fasrId })).status, 404);
+  assert.strictEqual((await service.remove(admin, { id: fasrId })).status, 200);
+  assert.strictEqual((await service.list(admin)).body.alerts.length, 2);
 });
 
 test("alert staff route needs campadmin, JSON and a GitHub sign-in", async () => {
   const { service } = setup();
   const call = (roles, extra) => alertsRequest(service, { method: "POST", action: "", principal: header("boss", roles), contentType: "application/json", body: { camp: "cs", message: "Hello there", hours: 1 }, ...extra });
   assert.strictEqual((await call(["tradingpost"])).status, 403);
-  assert.strictEqual((await call(["campmaster"])).status, 403);
+  assert.strictEqual((await call(["campmaster", "tradingpost_cs"])).status, 403);
+  assert.strictEqual((await call(["campadmin_fasr"])).status, 403);
+  assert.strictEqual((await call(["campadmin_cs"])).status, 200);
   assert.strictEqual((await call(["campadmin"], { contentType: "text/plain" })).status, 415);
   assert.strictEqual((await call(["campadmin"])).status, 200);
 });
@@ -103,4 +144,30 @@ test("trading post hours: tradingpost or admin may set them, bad times are refus
   assert.strictEqual(shown.note, "Closed Dec 25");
   assert.deepStrictEqual((await hours.publicGet("fasr")).body, { week: null, note: "" });
   assert.strictEqual((await call(["campadmin"], { camp: "fasr", week: week() })).status, 200);
+});
+
+test("trading post roles can be limited to one camp", async () => {
+  const hours = createHours(memory(), () => clock);
+  const call = (roles, body) => hoursRequest(hours, { method: "POST", action: "", principal: header("sam", roles), contentType: "application/json", body });
+  assert.strictEqual((await call(["tradingpost_cs"], { camp: "cs", week: week() })).status, 200);
+  assert.strictEqual((await call(["tradingpost_cs"], { camp: "fasr", week: week() })).status, 403);
+  assert.strictEqual((await call(["campadmin_fasr"], { camp: "fasr", week: week() })).status, 200); // a camp admin holds every role at their camp
+  assert.strictEqual((await call(["campadmin_fasr"], { camp: "cs", week: week() })).status, 403);
+  const list = (roles) => hoursRequest(hours, { method: "GET", action: "", principal: header("sam", roles) });
+  const mine = (await list(["tradingpost_cs"])).body;
+  assert.deepStrictEqual(mine.camps, ["cs"]);
+  assert.deepStrictEqual(mine.hours.map((h) => h.camp), ["cs"]);
+  assert.strictEqual((await list(["campmaster"])).status, 403);
+});
+
+test("route lists in staticwebapp.config.json name every role for every camp", () => {
+  const { roleNames } = require("../src/lib/roles");
+  const config = require("../../site/staticwebapp.config.json");
+  const roles = (route) => (config.routes.find((r) => r.route === route) || {}).allowedRoles;
+  const same = (a, b) => assert.deepStrictEqual([...a].sort(), [...b].sort());
+  same(roles("/campmaster.html"), roleNames("campmaster"));
+  same(roles("/campmaster"), roleNames("campmaster"));
+  same(roles("/tradingpost.html"), roleNames("tradingpost"));
+  same(roles("/sendalert.html"), roleNames("campadmin"));
+  same(roles("/api/staff/*"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost")])]);
 });

@@ -4,12 +4,14 @@
 //   starts:  YYYY-MM-DD, the first day (Eastern) the listing shows. Older records may not have it.
 //   expires: YYYY-MM-DD, the last day (Eastern) the listing shows on the home page.
 //   owner:   GitHub username allowed to edit the record, or "".
-// Roles: "campadmin" manages everyone; "campmaster" manages only records they own (one per camp).
+// Roles (see roles.js): a camp admin manages every listing at their camps (all camps for "campadmin");
+// a campmaster manages only records they own (one per camp), at the camps their role covers.
 // store: { list(), put(key, obj), remove(key) } as in tablestore.js
 
 const { randomUUID } = require("node:crypto");
 
 const CAMPS = require("./camps");
+const { principal, manageable, camps: rolesAt } = require("./roles");
 const MAX_RECORDS = 300;
 const MAX_BULK = 50;
 const reply = (status, body) => ({ status, body });
@@ -17,18 +19,17 @@ const fail = (status, error) => reply(status, { error });
 
 const todayEastern = (now) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
-// Reads the header Static Web Apps adds for a signed-in user. Returns null unless it is a GitHub staff member.
+// A signed-in GitHub user with any campmaster or camp admin role, or null.
+// manage: camps they administer; post: camps where they may keep their own listing (includes the camps they manage).
 function staffUser(header) {
-  try {
-    const p = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
-    const roles = Array.isArray(p.userRoles) ? p.userRoles : [];
-    const admin = roles.includes("campadmin");
-    if (p.identityProvider !== "github" || !p.userDetails || !(admin || roles.includes("campmaster"))) return null;
-    return { user: String(p.userDetails).toLowerCase(), admin };
-  } catch (e) {
-    return null;
-  }
+  const p = principal(header);
+  const post = rolesAt(p, "campmaster");
+  return p && post.length ? { user: p.user, admin: p.admin, manage: manageable(p), post } : null;
 }
+const ALL = Object.keys(CAMPS);
+// Plain { user, admin } objects (used in tests and by older callers) count as before: admin manages all, anyone posts anywhere.
+const manageOf = (who) => who.manage || (who.admin ? ALL : []);
+const postOf = (who) => who.post || ALL;
 
 const campOf = (record) => record.camp || "fasr";
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
@@ -60,8 +61,8 @@ function createCampmasters(store, now = () => new Date()) {
   const all = async () => (await store.list()).map((r) => Object.assign({}, r.data, { camp: campOf(r.data) })).sort((a, b) => a.name.localeCompare(b.name));
   const stamp = (record, who) => Object.assign(record, { updated: now().toISOString(), updatedBy: who.user });
   const view = async (who) => {
-    const list = await all();
-    return reply(200, { me: who, campmasters: who.admin ? list : list.filter((c) => c.owner === who.user) });
+    const list = await all(), manage = manageOf(who);
+    return reply(200, { me: { user: who.user, admin: !!who.admin, manage, post: postOf(who) }, campmasters: list.filter((c) => manage.includes(c.camp) || c.owner === who.user) });
   };
   const ownerTaken = (list, { owner, camp }, id) => owner && list.some((c) => c.owner === owner && c.camp === camp && c.id !== id);
 
@@ -78,14 +79,19 @@ function createCampmasters(store, now = () => new Date()) {
 
     async save(who, body) {
       const list = await all();
+      const wanted = (body && typeof body.camp === "string" && body.camp) || "fasr";
+      const manager = manageOf(who).includes(wanted);
+      if (Object.hasOwn(CAMPS, wanted) && !manager && !postOf(who).includes(wanted)) return fail(403, "Your account is not set up for this camp.");
       // A campmaster always writes their own record, whatever id or owner they send.
-      const input = who.admin ? body : Object.assign({}, body, { owner: who.user });
+      const input = manager ? body : Object.assign({}, body, { owner: who.user });
       const { value, error } = clean(input, todayEastern(now()));
       if (error) return fail(400, error);
       let id;
-      if (who.admin) {
+      if (manager) {
         id = body && body.id;
-        if (id && !list.some((c) => c.id === id)) return fail(404, "That listing no longer exists. Reload the page.");
+        const old = id && list.find((c) => c.id === id);
+        if (id && !old) return fail(404, "That listing no longer exists. Reload the page.");
+        if (old && !manageOf(who).includes(old.camp)) return fail(403, "Your account is not set up for that listing's camp.");
       } else {
         const mine = list.find((c) => c.owner === who.user && c.camp === value.camp);
         id = mine && mine.id;
@@ -99,7 +105,7 @@ function createCampmasters(store, now = () => new Date()) {
 
     // All lines are checked before any is saved.
     async bulk(who, body) {
-      if (!who.admin) return fail(403, "Only an admin can add a list.");
+      if (!manageOf(who).length) return fail(403, "Only an admin can add a list.");
       const entries = body && Array.isArray(body.entries) ? body.entries : [];
       if (!entries.length || entries.length > MAX_BULK) return fail(400, "Send 1 to " + MAX_BULK + " lines.");
       const list = await all();
@@ -107,6 +113,7 @@ function createCampmasters(store, now = () => new Date()) {
       const records = [];
       for (let i = 0; i < entries.length; i++) {
         const { value, error } = clean(entries[i], todayEastern(now()));
+        if (!error && !manageOf(who).includes(value.camp)) return fail(403, "Line " + (i + 1) + ": your account is not set up for that camp. Nothing was added.");
         const taken = !error && (ownerTaken(list, value) || ownerTaken(records, value));
         if (error || taken) return fail(400, "Line " + (i + 1) + ": " + (error || "That GitHub username already has a listing at this camp.") + " Nothing was added.");
         records.push(Object.assign({ id: randomUUID() }, value));
@@ -117,7 +124,7 @@ function createCampmasters(store, now = () => new Date()) {
 
     async remove(who, body) {
       const record = (await all()).find((c) => c.id === (body && body.id));
-      if (!record || (!who.admin && record.owner !== who.user)) return fail(404, "That listing was not found.");
+      if (!record || (!manageOf(who).includes(record.camp) && record.owner !== who.user)) return fail(404, "That listing was not found.");
       await store.remove(record.id);
       return view(who);
     },
@@ -127,7 +134,7 @@ function createCampmasters(store, now = () => new Date()) {
 // Routes a staff request. Kept here, away from the Azure wrapper, so it can be tested.
 async function staffRequest(service, { method, action, principal, contentType, body }) {
   const who = staffUser(principal);
-  if (!who) return fail(403, "Campmaster sign-in required.");
+  if (!who) return fail(403, "Your account does not have access to this page.");
   if (method === "GET") return action ? fail(404, "Not found.") : service.list(who);
   // Requiring JSON stops other websites from posting with a signed-in user's cookie.
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
