@@ -259,12 +259,12 @@
     frameBox.setAttribute("aria-hidden", "true");
     frameBox.style.top = top + "px";
     frameBox.style.height = H + "px";
-    if (garlandOn) frameBox.append(frame(w, H, full));
     if (hero) {
       const ice = icicles(w);
       ice.style.cssText = "position:absolute;left:0;top:" + (hero.offsetHeight - 3) + "px";
       frameBox.append(ice);
     }
+    if (garlandOn) frameBox.append(frame(w, H, full));
     pile = document.createElement("div");
     pile.className = "xmas-drift" + (calm ? "" : " grow");
     pile.setAttribute("aria-hidden", "true");
