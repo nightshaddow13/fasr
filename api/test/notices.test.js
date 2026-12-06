@@ -195,6 +195,7 @@ test("trading post hours: hours are posted per date", async () => {
   // the same date twice keeps the last one
   await call({ camp: "cs", week: week(), special: [{ date: later(4), open: "09:00", close: "10:00" }, { date: later(4), open: "11:00", close: "12:00" }] });
   assert.deepStrictEqual((await hours.publicGet("cs")).body.special.map((x) => x.open), ["11:00"]);
+});
 
 test("storm check: announces lightning and forecast storms once each, never repeats", async () => {
   const { createStorms } = require("../src/lib/storms");
