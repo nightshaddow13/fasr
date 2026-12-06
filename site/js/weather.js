@@ -20,10 +20,13 @@
       const from = dates.find((d) => d >= weekdayEvent.start) || first;
       return { title: "Forecast for " + weekdayEvent.title, days: days.filter((d) => d.date >= from).slice(0, 3) };
     }
-    // Saturday and Sunday together; on a Sunday, the coming weekend.
-    const start = days.find((d) => isWeekend(d.date) && !(d.date === today() && new Date().getDay() === 0 && days.length > 2)) || days.find((d) => isWeekend(d.date));
-    const next = start && addDays(start.date, 1);
-    return { title: "Weekend forecast", days: days.filter((d) => start && (d.date === start.date || (d.date === next && isWeekend(next)))) };
+    // Friday night, Saturday and Sunday; on a Sunday, the coming weekend.
+    const sunday = new Date().getDay() === 0;
+    const sat = days.find((d) => new Date(d.date + "T12:00:00").getDay() === 6);
+    const sun = days.find((d) => new Date(d.date + "T12:00:00").getDay() === 0 && !(d.date === today() && sunday && sat));
+    const fri = sat && days.find((d) => d.date === addDays(sat.date, -1) && d.evening);
+    const weekend = [fri && { ...fri, friday: true }, sat, sun && (!sat || sun.date === addDays(sat.date, 1)) && sun].filter(Boolean);
+    return { title: "Weekend forecast", days: weekend.length ? weekend : days.filter((d) => isWeekend(d.date)).slice(0, 2) };
   }
 
   function draw(data) {
@@ -51,6 +54,11 @@
     $("fcTitle").textContent = shown.title;
     $("wxDays").replaceChildren(...shown.days.map((d) => {
       const card = el("div", "torn wx-day");
+      if (d.friday) {
+        card.append(el("h3", "", "Friday night"), wx.icon(d.evening.kind, true), el("p", "", d.evening.text),
+          el("p", "wx-temps", "Low " + d.evening.low + "°"), el("p", "small", d.evening.chance + "% chance of precipitation"));
+        return card;
+      }
       const name = d.date === today() ? (d.night ? "Tonight" : "Rest of today") : fmt(d.date, { weekday: "long", month: "short", day: "numeric" });
       card.append(el("h3", "", name), wx.icon(d.kind, d.night), el("p", "", d.text),
         el("p", "wx-temps", "High " + d.high + "° · Low " + d.low + "°"),

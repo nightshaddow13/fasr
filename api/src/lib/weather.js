@@ -48,7 +48,11 @@ function forecastDays(hours) {
     const pick = main.find((h) => h.thunder) || main.find((h) => WET.test(h.text)) || noon;
     const kind = pick.thunder ? "storm" : WET.test(pick.text) ? "rain" : pick.kind;
     const temps = all.map((h) => h.temp);
-    return { date, high: Math.max(...temps), low: Math.min(...temps), chance: Math.max(...all.map((h) => h.chance)), text: pick.text, kind, night: !daytime.length };
+    // From 6 PM on, for "Friday night" in the weekend forecast.
+    const late = all.filter((h) => Number(h.start.slice(11, 13)) >= 18);
+    const lp = late.find((h) => h.thunder) || late.find((h) => WET.test(h.text)) || late[Math.min(2, late.length - 1)];
+    const evening = lp ? { low: Math.min(...late.map((h) => h.temp)), chance: Math.max(...late.map((h) => h.chance)), text: lp.text, kind: lp.thunder ? "storm" : WET.test(lp.text) ? "rain" : lp.kind } : null;
+    return { date, high: Math.max(...temps), low: Math.min(...temps), chance: Math.max(...all.map((h) => h.chance)), text: pick.text, kind, night: !daytime.length, evening };
   });
 }
 
