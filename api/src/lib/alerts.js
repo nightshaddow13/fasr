@@ -82,7 +82,7 @@ function createAlerts({ alerts, subs, send, now = () => new Date() }) {
 
     // Sends to every phone that follows the alert's camp. Phones that have gone away are dropped.
     async push(alert) {
-      const payload = JSON.stringify({ title: (alert.level === "warning" ? "Warning: " : "") + (alert.camp === "all" ? "Council camps" : CAMPS[alert.camp].name), body: alert.message, url: alert.camp === "all" ? "/" : "/" + CAMPS[alert.camp].slug + "/", tag: alert.id });
+      const payload = JSON.stringify({ title: (alert.level === "warning" ? "Warning: " : "") + (alert.camp === "all" ? "Council camps" : CAMPS[alert.camp].name), body: alert.message, url: alert.camp === "all" ? "/" : "/" + CAMPS[alert.camp].slug + "/", tag: alert.id, level: alert.level });
       const today = todayEastern(now());
       const targets = (await liveSubs()).filter((s) => (alert.camp === "all" ? Object.values(s.follows).some((d) => d >= today) : (s.follows[alert.camp] || "") >= today));
       let sent = 0, failed = 0;

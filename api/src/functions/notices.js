@@ -6,6 +6,11 @@ const webpush = require("web-push");
 const { tableStore } = require("../lib/tablestore");
 const { createHours, staffRequest: hoursRequest } = require("../lib/hours");
 const { createAlerts, staffRequest: alertsRequest } = require("../lib/alerts");
+const { createStorms } = require("../lib/storms");
+const { createWeather } = require("../lib/weather");
+const { createLightning } = require("../lib/lightning");
+const CAMPS = require("../lib/camps");
+const { timingSafeEqual } = require("node:crypto");
 
 const HEADERS = { "Cache-Control": "no-store" };
 const send = (r, headers = HEADERS) => ({ status: r.status, headers, jsonBody: r.body });
@@ -14,13 +19,20 @@ const vapid = { subject: process.env.VAPID_SUBJECT, pub: process.env.VAPID_PUBLI
 const pushReady = !!(vapid.subject && vapid.pub && vapid.priv);
 if (pushReady) webpush.setVapidDetails(vapid.subject, vapid.pub, vapid.priv);
 
+// Feeds are shared between runs so their short caches work.
+const ids = Object.keys(CAMPS);
+const lightning = Object.fromEntries(ids.map((id) => [id, createLightning(fetch, Date.now, id)]));
+const weather = Object.fromEntries(ids.map((id) => [id, createWeather(fetch, Date.now, id)]));
+
 function services() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
   const table = TableClient.fromConnectionString(conn, "fasr");
+  const alerts = createAlerts({ alerts: tableStore(table, "alerts"), subs: tableStore(table, "push"), send: pushReady ? (sub, payload, options) => webpush.sendNotification(sub, payload, options) : null });
   return {
     hours: createHours(tableStore(table, "tradingpost")),
-    alerts: createAlerts({ alerts: tableStore(table, "alerts"), subs: tableStore(table, "push"), send: pushReady ? (sub, payload, options) => webpush.sendNotification(sub, payload, options) : null }),
+    alerts,
+    storms: createStorms({ alerts, state: tableStore(table, "storm"), lightning, weather }),
   };
 }
 
@@ -80,5 +92,16 @@ app.http("pushManage", {
     const action = request.params.action;
     if (!["subscribe", "unsubscribe", "mine"].includes(action)) return send({ status: 404, body: { error: "Not found." } });
     return run(context, publicPost(request, (s, body) => s.alerts[action](body)));
+  },
+});
+
+// POST /api/internal/storms   the scheduled storm check (a GitHub Actions job). Needs the STORM_CRON_KEY secret in the x-storm-key header.
+app.http("stormCheck", {
+  methods: ["POST"], authLevel: "anonymous", route: "internal/storms",
+  handler: async (request, context) => {
+    const key = process.env.STORM_CRON_KEY || "", given = request.headers.get("x-storm-key") || "";
+    const same = key.length >= 24 && given.length === key.length && timingSafeEqual(Buffer.from(given), Buffer.from(key));
+    if (!same) return send({ status: 404, body: { error: "Not found." } });
+    return run(context, async (s) => ({ status: 200, body: { checked: await s.storms() } }));
   },
 });

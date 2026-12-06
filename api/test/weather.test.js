@@ -53,3 +53,12 @@ test("looks up the camp's location, then caches the forecast", async () => {
   await weather();
   assert.deepStrictEqual(seen, ["https://api.weather.gov/points/28.5164,-82.5405", "https://api.weather.gov/gridpoints/X/1,2/forecast/hourly"]);
 });
+
+test("each day has an evening summary from 6 PM for Friday night", () => {
+  const periods = [];
+  for (let h = 0; h < 24; h++) periods.push({ startTime: `2026-07-10T${String(h).padStart(2, "0")}:00:00-04:00`, endTime: `2026-07-10T${String((h + 1) % 24).padStart(2, "0")}:00:00-04:00`, temperature: h >= 18 ? 70 - (h - 18) : 85, shortForecast: h === 20 ? "Chance Showers And Thunderstorms" : "Sunny", probabilityOfPrecipitation: { value: h === 20 ? 60 : 5 }, isDaytime: h >= 7 && h < 20 });
+  const w = summarize(periods, Date.parse("2026-07-10T00:30:00-04:00"));
+  assert.strictEqual(w.days[0].evening.kind, "storm");
+  assert.strictEqual(w.days[0].evening.chance, 60);
+  assert.strictEqual(w.days[0].evening.low, 66);
+});

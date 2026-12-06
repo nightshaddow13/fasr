@@ -48,3 +48,10 @@ html.xmas body{padding-top:36px;position:relative}
 @keyframes xl-chase{0%,60%,100%{filter:brightness(.4)}10%,30%{filter:brightness(1.35) drop-shadow(0 0 6px #fff)}}
 @keyframes xl-wave{0%,100%{filter:brightness(.45)}50%{filter:brightness(1.35) drop-shadow(0 0 6px #fff)}}
 @media (prefers-reduced-motion:reduce){.xmas-lights .xl{animation:none!important}}
+
+/* Special days on the trading post desk */
+.special-row{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0 14px;padding:12px;border:1px solid #c9d6da;border-radius:10px;background:#fff}
+.special-times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.special-row .btn{justify-self:start}
+.tp-special{margin-top:0}
+h4{margin:14px 0 4px}

@@ -61,6 +61,8 @@ self.addEventListener("push", (event) => {
     icon: "/assets/icons/icon-192.png",
     badge: "/assets/icon.png",
     data: { url: String(note.url || "/") },
+    // Warnings stay on screen until dismissed and buzz in a longer pattern (Android; sound itself is the phone's own setting).
+    ...(note.level === "warning" ? { requireInteraction: true, vibrate: [300, 120, 300, 120, 700], renotify: !!note.tag } : {}),
   }));
 });
 self.addEventListener("notificationclick", (event) => {

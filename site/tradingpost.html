@@ -29,8 +29,9 @@
   <p class="msg" id="loadMsg" role="alert"></p>
   <div id="desk" hidden>
     <div class="torn">
-      <p class="small">Leave both times empty for a day the trading post is closed. Times are camp time. These show on the public camp page.</p>
-      <div id="hoursRows"></div>
+      <p class="small">Post the hours for each day the trading post is open. Leave both times empty to mark a day closed. Times are camp time. Days with nothing posted show as "hours not posted" on the camp page, and during a camp event, once you post any day of it, the other days of that event show as closed. Old dates drop off on their own.</p>
+      <div id="specialRows"></div>
+      <p><button class="btn ghost" id="addSpecial" type="button">Add a day</button></p>
       <label for="fNote">Note (optional, for example Closed Dec 25)</label><input id="fNote" maxlength="200">
       <div class="row"><button class="btn" id="save">Save hours</button></div>
       <p class="msg" id="msg" role="status"></p>
