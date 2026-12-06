@@ -74,3 +74,7 @@ h4{margin:14px 0 4px}
   .special-row{grid-template-columns:190px 260px 1fr auto;align-items:center;gap:12px}
   .special-row .btn{justify-self:end}
 }
+
+.decor-toggle{margin:12px 0 0}
+.decor-toggle button{background:none;border:0;padding:6px 8px;font:inherit;font-size:.9em;color:inherit;opacity:.8;text-decoration:underline;cursor:pointer}
+.decor-toggle button:hover,.decor-toggle button:focus-visible{opacity:1}

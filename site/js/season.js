@@ -17,6 +17,26 @@
   const force = new URLSearchParams(location.search).get("season");
   if (force === "off" || (force !== "on" && !inWinter)) return;
   const garlandOn = force === "on" ? true : force === "winter" ? false : inSeason;
+
+  // A visitor can turn the decorations off (remembered on this device) and back on, from a button in the footer.
+  let off = false;
+  try { off = localStorage.getItem("decorations") === "off"; } catch (e) { /* storage blocked: the choice just does not stick */ }
+  const addToggle = () => {
+    const foot = document.querySelector("footer");
+    if (!foot) return;
+    const p = document.createElement("p"), b = document.createElement("button");
+    p.className = "decor-toggle";
+    b.type = "button";
+    b.textContent = off ? "Turn on seasonal decorations" : "Turn off seasonal decorations";
+    b.addEventListener("click", () => {
+      try { localStorage.setItem("decorations", off ? "on" : "off"); } catch (e) { /* ignore */ }
+      location.reload();
+    });
+    p.append(b);
+    foot.append(p);
+  };
+  if (off && force !== "on" && force !== "winter") { addToggle(); return; }
+  addToggle();
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const NS = "http://www.w3.org/2000/svg";
