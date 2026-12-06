@@ -109,3 +109,8 @@ footer a{display:inline-block;padding:4px 2px}
 .cm .row{margin-top:auto;padding-top:22px;gap:12px}
 .cm .row .btn{padding:12px 22px}
 .grid{gap:28px}
+
+/* The footer stays at the bottom of the window even on short pages */
+body{min-height:100vh;display:flex;flex-direction:column}
+body > main{flex:1 0 auto;width:100%}
+body > footer{flex-shrink:0}
