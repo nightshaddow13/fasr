@@ -276,26 +276,29 @@
     const all = [...row.querySelectorAll("g.ice:not(.gone)")].filter((g) => +g.dataset.ty > 24);
     const g = all[Math.floor(Math.random() * all.length)];
     if (!g) return;
-    const tx = +g.dataset.tx, ty = +g.dataset.ty, fall = 70 + Math.random() * 40;
+    const tx = +g.dataset.tx, ty = +g.dataset.ty;
+    // It falls all the way to the bottom of the screen and breaks there. Nothing happens if the header is not in view.
+    const fall = innerHeight - (row.getBoundingClientRect().top + ty) - 6;
+    if (fall < 60) return;
     g.classList.add("gone");
     g.style.transformBox = "fill-box";
     g.style.transformOrigin = "50% 0";
     const wiggle = g.animate([{ transform: "rotate(0)" }, { transform: "rotate(-4deg)" }, { transform: "rotate(4deg)" }, { transform: "rotate(-3deg)" }, { transform: "rotate(0)" }], { duration: 1400, easing: "ease-in-out" });
     wiggle.finished.then(() => {
-      const drop = g.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + fall + "px)" }], { duration: 650, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
+      const drop = g.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + fall + "px)" }], { duration: 450 + Math.sqrt(fall) * 28, easing: "cubic-bezier(.55,0,1,.55)", fill: "forwards" });
       return drop.finished;
     }).then(() => {
       g.style.visibility = "hidden";
       // Shatter: a few shards fly out and fade.
       const x = tx, y = ty + fall;
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k < 12; k++) {
         const sh = node("path", { d: "M0 0 L" + (6 + (k % 3) * 2) + " 2 L" + ((k % 2) * 3) + " " + (8 + (k % 4) * 2) + " Z", fill: "#b9dcf5", stroke: "#4a8fbf", "stroke-width": 1, transform: "translate(" + x + " " + y + ")" });
         row.append(sh);
-        const dx = (k - 3) * (5 + Math.random() * 4), up = -(6 + Math.random() * 14);
+        const dx = (k - 5.5) * (7 + Math.random() * 6), up = -(14 + Math.random() * 40);
         sh.animate([
           { transform: "translate(" + x + "px," + y + "px) rotate(0)", opacity: 1 },
           { transform: "translate(" + (x + dx * 0.6) + "px," + (y + up) + "px) rotate(" + (k * 40) + "deg)", opacity: 1, offset: 0.35 },
-          { transform: "translate(" + (x + dx) + "px," + (y + 16 + Math.random() * 10) + "px) rotate(" + (k * 90) + "deg)", opacity: 0 },
+          { transform: "translate(" + (x + dx) + "px," + (y + 4 + Math.random() * 8) + "px) rotate(" + (k * 90) + "deg)", opacity: 0 },
         ], { duration: 750, easing: "ease-out", fill: "forwards" }).finished.then(() => sh.remove());
       }
       // A new icicle grows back from the top, slowly.
