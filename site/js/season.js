@@ -1,7 +1,8 @@
 "use strict";
 // Holiday decor: garland with lights and ornaments around the page (top and bottom scroll with the page, the sides stay put on wider screens),
 // ornaments and lights that fit each camp, and falling snow.
-// Shown from the day after Thanksgiving (fourth Thursday of November) through January 7. ?season=on or ?season=off previews it.
+// Garland, lights and ornaments: day after Thanksgiving (fourth Thursday of November) through January 7. Snow and icicles stay until the end of February.
+// ?season=on, ?season=winter (snow and icicles only) or ?season=off previews it.
 (function () {
   const today = new Date();
   const year = today.getFullYear();
@@ -11,8 +12,11 @@
   };
   const day = new Date(year, today.getMonth(), today.getDate());
   const inSeason = day > thanksgiving(year) || day <= new Date(year, 0, 7);
+  // Snow and icicles stay on through the end of February, after the garland comes down.
+  const inWinter = inSeason || day < new Date(year, 2, 1);
   const force = new URLSearchParams(location.search).get("season");
-  if (force === "off" || (force !== "on" && !inSeason)) return;
+  if (force === "off" || (force !== "on" && !inWinter)) return;
+  const garlandOn = force === "on" ? true : force === "winter" ? false : inSeason;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const NS = "http://www.w3.org/2000/svg";
@@ -255,7 +259,7 @@
     frameBox.setAttribute("aria-hidden", "true");
     frameBox.style.top = top + "px";
     frameBox.style.height = H + "px";
-    frameBox.append(frame(w, H, full));
+    if (garlandOn) frameBox.append(frame(w, H, full));
     if (hero) {
       const ice = icicles(w);
       ice.style.cssText = "position:absolute;left:0;top:" + (hero.offsetHeight - 3) + "px";
@@ -267,7 +271,7 @@
     pile.append(drift(w));
     document.body.append(frameBox, pile);
   }
-  document.documentElement.classList.add("xmas");
+  document.documentElement.classList.add(garlandOn ? "xmas" : "winter");
   build();
   // Page height changes as sections open and content loads: lay the strand out again, once things settle.
   let later = 0;
