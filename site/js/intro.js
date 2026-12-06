@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 2500 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has flown across
+  const HOLD = document.body.dataset.camp === "fasr" ? 3300 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
 
@@ -83,49 +83,87 @@
     }
   }
 
-  // Flaming Arrow: a burning arrow arcs across the sky while the logo holds.
-  if (camp === "fasr") {
+  // Flaming Arrow: the arrow from the patch is shot in from the lower right over the "o" and bursts into its flame.
+  // Everything is drawn in the logo's own pixel space (640 x 671) on an overlay that sits exactly over the logo, so it lines up at any size.
+  function patchArrow() {
     const NS = "http://www.w3.org/2000/svg";
-    const node = (name, attrs) => {
+    const node = (name, attrs, ...kids) => {
       const e = document.createElementNS(NS, name);
       for (const key in attrs) e.setAttribute(key, attrs[key]);
+      e.append(...kids);
       return e;
     };
-    const arrow = node("svg", { viewBox: "0 0 220 60", width: 220, height: 60, class: "intro-bit intro-arrow" });
-    const flame = node("g", {});
+    const rect = logo.getBoundingClientRect(), W = logo.offsetWidth, H = logo.offsetHeight;
+    if (!W || !H) return;
+    const svg = node("svg", { viewBox: "0 0 640 671", width: W, height: H, class: "intro-bit intro-patch" });
+    svg.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;overflow:visible";
+    const TIP = [385, 372], ANGLE = 22.6, ux = Math.cos((ANGLE * Math.PI) / 180), uy = Math.sin((ANGLE * Math.PI) / 180);
+    // The burst: the flame that stands where the "o" is.
+    const flame = node("g", { opacity: 0 });
     flame.append(
-      node("path", { d: "M150 30 C160 8 190 14 214 30 C190 46 160 52 150 30 Z", fill: "#e8501a" }),
-      node("path", { d: "M152 30 C162 14 184 18 204 30 C184 42 162 46 152 30 Z", fill: "#fb9a1c" }),
-      node("path", { d: "M154 30 C164 21 178 23 190 30 C178 37 164 39 154 30 Z", fill: "#ffe27a" })
+      node("path", { d: "M338 402 C326 340 366 334 362 272 C360 236 378 214 392 186 C402 228 432 250 442 292 C454 338 432 382 424 408 C408 436 356 436 338 402 Z", fill: "#e8501a" }),
+      node("path", { d: "M352 400 C346 352 376 344 376 298 C376 270 388 252 396 232 C404 262 424 280 430 312 C438 350 422 384 414 404 C402 424 362 424 352 400 Z", fill: "#fb9a1c" }),
+      node("path", { d: "M362 398 C360 366 384 358 388 330 C396 346 412 358 412 380 C412 402 402 414 388 414 C374 414 364 410 362 398 Z", fill: "#ffd23f" }),
+      node("circle", { cx: 386, cy: 392, r: 14, fill: "#fff6c8" })
     );
+    flame.style.transformBox = "fill-box";
+    flame.style.transformOrigin = "50% 100%";
+    const glow = node("circle", { cx: TIP[0], cy: TIP[1], r: 30, fill: "rgba(255,200,80,.9)", opacity: 0 });
+    // The arrow, pointing up and to the left, drawn along +x from its tip at (0,0).
+    const arrow = node("g", { opacity: 0 });
     arrow.append(
-      node("path", { d: "M14 30 H150", stroke: "#8a5a2b", "stroke-width": 4, "stroke-linecap": "round" }),
-      node("path", { d: "M14 30 L2 18 M20 30 L8 18 M14 30 L2 42 M20 30 L8 42", stroke: "#f4efe2", "stroke-width": 4, "stroke-linecap": "round" }),
-      node("path", { d: "M138 24 L158 30 L138 36 Z", fill: "#3b3b3b" }),
-      flame
+      node("path", { d: "M0 0 L228 95", stroke: "#8c1d0f", "stroke-width": 7, "stroke-linecap": "round" }),
+      node("path", { d: "M0 -1.5 L228 93.5", stroke: "#c4412a", "stroke-width": 2, "stroke-linecap": "round" }),
+      node("path", { d: "M132 55 L206 88 L190 112 L168 96 L176 120 L150 104 L156 128 L128 106 Z", fill: "#fbb320" }),
+      node("path", { d: "M142 58 L162 66 L150 84 Z M168 70 L186 78 L172 96 Z", fill: "#e8801a" }),
+      node("path", { d: "M214 89 L238 99 L232 107 L210 98 Z", fill: "#8a8f93" }),
+      node("path", { d: "M-6 -5 L16 4 L-4 8 Z", fill: "#3a2a28" })
     );
-    intro.insertBefore(arrow, logo);
-    const w = innerWidth, h = innerHeight, y0 = h * 0.62, y1 = h * 0.16, y2 = h * 0.5;
-    arrow.animate(
+    arrow.style.transformOrigin = "0 0";
+    const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ") rotate(" + ANGLE + ")" }, arrow);
+    svg.append(glow, flame, holder);
+    intro.insertBefore(svg, logo.nextSibling);
+    // Fly in: start far down the arrow's own line, swing slightly, and arrive tip-first.
+    const D = 1100, sx = ux * D, sy = uy * D, bow = 140;
+    const at = (f, lift) => "translate(" + sx * f + "px," + (sy * f - lift) + "px)"; // f: 1 at the start, 0 at the tip
+    const fly = arrow.animate(
       [
-        { transform: `translate(-260px,${y0}px) rotate(-24deg)`, offset: 0 },
-        { transform: `translate(${w * 0.5 - 110}px,${y1}px) rotate(0deg)`, offset: 0.5 },
-        { transform: `translate(${w + 60}px,${y2}px) rotate(26deg)`, offset: 1 },
+        { transform: at(1, bow * 0.2), opacity: 0 },
+        { transform: at(0.8, bow * 0.5), opacity: 1, offset: 0.12 },
+        { transform: at(0.35, bow * 0.45), opacity: 1, offset: 0.62 },
+        { transform: at(0, 0), opacity: 1 },
       ],
-      { duration: 1900, delay: 450, easing: "ease-in-out", fill: "both" }
+      { duration: 1100, delay: 350, easing: "cubic-bezier(.4,0,.8,.7)", fill: "both" }
     );
-    flame.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.15,.8)" }], { duration: 120, iterations: Infinity, direction: "alternate" });
-    flame.style.transformOrigin = "150px 30px";
-    // Sparks falling off the tip.
-    for (let i = 0; i < 10; i++) {
-      const spark = document.createElement("span");
-      spark.className = "intro-spark";
-      intro.insertBefore(spark, logo);
-      const t = i / 10, x = -200 + (w + 300) * t, y = y0 + (y1 - y0) * Math.sin(Math.PI * t * 0.5) * 1.0 + (t > 0.5 ? (y2 - y1) * (t - 0.5) * 2 * 0.4 : 0);
-      spark.animate(
-        [{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: `translate(${x - 20}px,${y + 70}px)` }],
-        { duration: 700, delay: 450 + t * 1700, fill: "both" }
-      );
+    // Embers shed along the way.
+    for (let i = 0; i < 14; i++) {
+      const f = 0.95 - (i / 14) * 0.95, x = TIP[0] + sx * f, y = TIP[1] + sy * f - bow * 0.5 * Math.sin(Math.PI * (1 - f) * 0.9 + 0.2) * 0.9;
+      const ember = node("circle", { cx: x, cy: y, r: 3 + (i % 3), fill: i % 2 ? "#ffd23f" : "#fb9a1c", opacity: 0 });
+      svg.append(ember);
+      ember.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.2 }, { opacity: 0, transform: "translate(-16px," + (30 + i * 3) + "px)" }], { duration: 700, delay: 350 + (1 - f) * 1000, fill: "both" });
+    }
+    // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
+    const hit = 350 + 1100;
+    glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
+    glow.style.transformBox = "fill-box";
+    glow.style.transformOrigin = "50% 50%";
+    flame.animate(
+      [
+        { opacity: 0, transform: "scale(.2,.05)" },
+        { opacity: 1, transform: "scale(1.15,1.3)", offset: 0.3 },
+        { opacity: 1, transform: "scale(1,1)", offset: 0.5 },
+        { opacity: 1, transform: "scale(1.04,1.1)", offset: 0.7 },
+        { opacity: 0, transform: "scale(1,1)" },
+      ],
+      { duration: 1500, delay: hit - 40, fill: "both", easing: "ease-out" }
+    );
+    arrow.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1500, delay: hit, fill: "both" });
+    // Sparks thrown off by the impact.
+    for (let i = 0; i < 16; i++) {
+      const ang = (-170 + i * 22 + (i % 3) * 7) * (Math.PI / 180), far = 50 + (i % 5) * 22;
+      const spark = node("circle", { cx: TIP[0], cy: TIP[1], r: 2.4 + (i % 3) * 0.8, fill: i % 2 ? "#ffe27a" : "#ff8a1c", opacity: 0 });
+      svg.append(spark);
+      spark.animate([{ opacity: 1, transform: "translate(0,0)" }, { opacity: 0, transform: "translate(" + Math.cos(ang) * far + "px," + (Math.sin(ang) * far - 20) + "px)" }], { duration: 700 + (i % 4) * 120, delay: hit, easing: "ease-out", fill: "both" });
     }
   }
 
@@ -164,6 +202,6 @@
     const fire = flames.cloneNode(true);
     fire.setAttribute("class", "intro-fire");
     intro.insertBefore(fire, logo);
-    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => setTimeout(move, HOLD));
+    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); setTimeout(move, HOLD); });
   });
 })();
