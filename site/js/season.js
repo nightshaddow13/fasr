@@ -222,6 +222,22 @@
     return svg;
   }
 
+  // Icicles hanging along the edge where the header meets the page content.
+  function icicles(w) {
+    const h = 62, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, class: "xg-ice" });
+    svg.append(node("rect", { x: 0, y: 0, width: w, height: 6, fill: "#f4faff", opacity: 1 }));
+    let x = 0, k = 0;
+    while (x < w) {
+      const seed = ((k * 7919) % 100) / 100, seed2 = ((k * 104729) % 100) / 100;
+      const bw = 12 + seed * 12, len = 14 + Math.pow(seed2, 1.5) * 28, tip = x + bw / 2 + (seed - 0.5) * 3;
+      svg.append(node("path", { d: "M" + x.toFixed(1) + " 2 L" + (x + bw).toFixed(1) + " 2 L" + tip.toFixed(1) + " " + (3 + len).toFixed(1) + " Z", fill: "#b9dcf5", stroke: "#5f9fcb", "stroke-width": 1.1, "stroke-linejoin": "round" }));
+      svg.append(node("path", { d: "M" + (x + bw * 0.28).toFixed(1) + " 3 L" + (x + bw * 0.45).toFixed(1) + " 3 L" + (tip - 0.5).toFixed(1) + " " + (len * 0.7).toFixed(1) + " Z", fill: "#ffffff", opacity: 0.9 }));
+      x += bw * 0.85 + 2 + seed2 * 6;
+      k++;
+    }
+    return svg;
+  }
+
   let frameBox = null, pile = null, builtFor = "";
   function build() {
     const w = Math.max(document.documentElement.clientWidth, 320), full = w >= 1100;
@@ -240,6 +256,11 @@
     frameBox.style.top = top + "px";
     frameBox.style.height = H + "px";
     frameBox.append(frame(w, H, full));
+    if (hero) {
+      const ice = icicles(w);
+      ice.style.cssText = "position:absolute;left:0;top:" + (hero.offsetHeight - 3) + "px";
+      frameBox.append(ice);
+    }
     pile = document.createElement("div");
     pile.className = "xmas-drift" + (calm ? "" : " grow");
     pile.setAttribute("aria-hidden", "true");
