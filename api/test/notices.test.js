@@ -129,20 +129,19 @@ test("alert staff route needs campadmin, JSON and a GitHub sign-in", async () =>
   assert.strictEqual((await call(["campadmin"])).status, 200);
 });
 
-const week = (extra) => ({ mon: { open: "09:00", close: "17:00" }, sat: { open: "08:00", close: "12:00" }, ...extra });
+const week = () => undefined; // weekly hours no longer exist; the field is ignored
 test("trading post hours: tradingpost or admin may set them, bad times are refused", async () => {
   const hours = createHours(memory(), () => clock);
   const call = (roles, body) => hoursRequest(hours, { method: "POST", action: "", principal: header("sam", roles), contentType: "application/json", body });
   assert.strictEqual((await call(["campmaster"], { camp: "cs", week: week() })).status, 403);
-  assert.strictEqual((await call(["tradingpost"], { camp: "cs", week: week({ tue: { open: "17:00", close: "09:00" } }) })).status, 400);
-  assert.strictEqual((await call(["tradingpost"], { camp: "cs", week: week({ tue: { open: "9am", close: "5pm" } }) })).status, 400);
+  assert.strictEqual((await call(["tradingpost"], { camp: "cs", special: [{ date: "2099-01-01", open: "17:00", close: "09:00" }] })).status, 400);
+  assert.strictEqual((await call(["tradingpost"], { camp: "cs", special: [{ date: "2099-01-01", open: "9am", close: "5pm" }] })).status, 400);
   assert.strictEqual((await call(["tradingpost"], { camp: "zz", week: week() })).status, 400);
   assert.strictEqual((await call(["tradingpost"], { camp: "cs", week: week(), note: "Closed Dec 25" })).status, 200);
   const shown = (await hours.publicGet("cs")).body;
-  assert.deepStrictEqual(shown.week.mon, { open: "09:00", close: "17:00" });
-  assert.strictEqual(shown.week.tue, null);
+  assert.strictEqual(shown.week, undefined); // no weekly hours
   assert.strictEqual(shown.note, "Closed Dec 25");
-  assert.deepStrictEqual((await hours.publicGet("fasr")).body, { week: null, special: [], note: "" });
+  assert.deepStrictEqual((await hours.publicGet("fasr")).body, { special: [], note: "" });
   assert.strictEqual((await call(["campadmin"], { camp: "fasr", week: week() })).status, 200);
 });
 
@@ -173,7 +172,7 @@ test("route lists in staticwebapp.config.json name every role for every camp", (
   same(roles("/api/staff/*"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost")])]);
 });
 
-test("trading post hours: special days replace regular hours for one date", async () => {
+test("trading post hours: hours are posted per date", async () => {
   const hours = createHours(memory(), () => clock);
   const call = (body) => hoursRequest(hours, { method: "POST", action: "", principal: header("sam", ["tradingpost_cs"]), contentType: "application/json", body });
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(clock);

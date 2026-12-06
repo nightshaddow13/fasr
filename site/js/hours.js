@@ -1,7 +1,6 @@
 "use strict";
-// Trading post hours for this camp, from /api/tradingpost.
+// Trading post hours for this camp, from /api/tradingpost. Hours are posted per date; there are no weekly hours.
 (function () {
-  const DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
   const clock = (t) => { const [h, m] = t.split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? " AM" : " PM"); };
   // Day and time at camp, whatever the visitor's time zone is.
   function nowAtCamp() {
@@ -12,55 +11,43 @@
   const MEETING = /roundtable|committee|meeting|training/i; // district business is not a camp event
   let events = [];
   const rangeText = (x) => (x.open ? clock(x.open) + " – " + clock(x.close) : "Closed") + (x.note ? " · " + x.note : "");
+  const addDay = (date) => new Date(Date.parse(date + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
 
+  // There are no weekly hours: the trading post is open on posted dates only.
   function draw(data) {
     const box = $("tpBody");
     const now = nowAtCamp(), specials = data.special || [];
-    if (!data.week && !specials.length) return box.replaceChildren(el("p", "", "Hours have not been posted yet. Ask at camp."));
-    // What applies on a date: a special day wins. During a camp event the regular hours do not apply:
-    // if no hours at all are posted for the event they are unknown; if any are posted, the other days are closed.
     const eventOn = (date) => events.find((e) => !MEETING.test(e.title) && e.start <= date && date <= e.end);
-    function hoursFor(date, day) {
-      const special = specials.find((x) => x.date === date);
-      if (special) return { hours: special.open ? special : null, note: special.note };
+    // A posted date shows its hours. During a camp event, if nothing at all is posted for it the hours are unknown;
+    // if any day of it is posted, the other days are closed. A date outside an event with nothing posted is unknown.
+    function hoursFor(date) {
+      const posted = specials.find((x) => x.date === date);
+      if (posted) return { hours: posted.open ? posted : null, note: posted.note };
       const event = eventOn(date);
-      if (event) return specials.some((x) => x.date >= event.start && x.date <= event.end) ? { hours: null, event } : { unknown: true, event };
-      return { hours: data.week ? data.week[day] : null };
+      if (event && specials.some((x) => x.date >= event.start && x.date <= event.end)) return { hours: null };
+      return { unknown: true };
     }
-    const todays = hoursFor(now.date, now.day), event = eventOn(now.date);
-    const open = todays.hours && todays.hours.open <= now.time && now.time < todays.hours.close;
-    const status = el("p", "tp-now" + (open ? " open" : ""), todays.unknown ? "Hours for this event have not been posted. Ask at camp." : open ? "Open now, until " + clock(todays.hours.close) : "Closed right now");
-    const parts = [status];
-    if (event) {
-      // During an event: one row per day of the event, from today on.
-      const list = el("table", "tp-table tp-special");
-      let date = now.date, n = 0;
-      for (; date <= event.end && n < 10; n++) {
-        const info = hoursFor(date, null), row = el("tr", date === now.date ? "today" : "");
+    const event = eventOn(now.date), today = hoursFor(now.date);
+    const open = !!today.hours && today.hours.open <= now.time && now.time < today.hours.close;
+    const text = today.unknown ? (event ? "Hours for this event have not been posted. Ask at camp." : "Hours for today have not been posted. Ask at camp.") : open ? "Open now, until " + clock(today.hours.close) : "Closed right now";
+    const parts = [el("p", "tp-now" + (open ? " open" : ""), text)];
+    const rows = (dates) => {
+      const table = el("table", "tp-table tp-special");
+      for (const date of dates) {
+        const info = hoursFor(date), row = el("tr", date === now.date ? "today" : "");
         row.append(el("th", "", dateName(date)), el("td", "", info.unknown ? "Not posted" : info.hours ? rangeText(info.hours) : "Closed" + (info.note ? " · " + info.note : "")));
-        list.append(row);
-        date = new Date(Date.parse(date + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
-      }
-      parts.push(el("h4", "", event.title), list);
-    } else if (data.week) {
-      const table = el("table", "tp-table");
-      for (const [key, name] of DAYS) {
-        const d = data.week[key], row = el("tr", key === now.day ? "today" : "");
-        row.append(el("th", "", name), el("td", "", d ? clock(d.open) + " – " + clock(d.close) : "Closed"));
         table.append(row);
       }
-      parts.push(table);
+      return table;
+    };
+    let shown = [];
+    if (event) {
+      for (let d = now.date; d <= event.end && shown.length < 10; d = addDay(d)) shown.push(d);
+      parts.push(el("h4", "", event.title), rows(shown));
     }
-    const coming = specials.filter((x) => x.date >= now.date && !(event && x.date <= event.end)).slice(0, 8);
-    if (coming.length) {
-      const list = el("table", "tp-table tp-special");
-      for (const x of coming) {
-        const row = el("tr", "");
-        row.append(el("th", "", dateName(x.date)), el("td", "", rangeText(x)));
-        list.append(row);
-      }
-      parts.push(el("h4", "", "Special hours"), list);
-    }
+    const coming = specials.map((x) => x.date).filter((d) => d >= now.date && !shown.includes(d)).slice(0, 8);
+    if (coming.length) parts.push(el("h4", "", event ? "Other days" : "Hours"), rows(coming));
+    if (!event && !coming.length && today.unknown) parts.push(el("p", "", "No hours are posted right now."));
     if (data.note) parts.push(el("p", "", data.note));
     box.replaceChildren(...parts);
   }
