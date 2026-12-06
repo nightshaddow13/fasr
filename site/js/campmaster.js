@@ -1,6 +1,6 @@
 "use strict";
 // The server decides what you may do; this page only reflects it.
-let me = { user: "", admin: false, manage: [], post: [] }, records = [], editing = null;
+let me = { user: "", admin: false, manage: [], post: [] }, records = [], saved = [], editing = null;
 const manager = () => me.manage.includes(camp()); // admin of the camp being worked on
 // The camp being worked on, from ?camp= or the picker.
 const asked = new URLSearchParams(location.search).get("camp");
@@ -37,6 +37,7 @@ function fill(c) {
 function draw(data) {
   me = data.me;
   records = data.campmasters;
+  saved = data.saved || [];
   $("who").textContent = "Signed in as " + me.user + (me.admin ? " (admin)" : me.manage.length ? " (camp admin)" : "");
   // Only the camps this account is set up for.
   [...$("fCamp").options].forEach((o) => { o.hidden = o.disabled = !me.post.includes(o.value); });
@@ -51,11 +52,40 @@ function drawCamp() {
   $("ownerField").hidden = !manager();
   $("bulkSection").hidden = !manager();
   $("cancel").hidden = !manager();
+  drawSaved();
   $("listTitle").textContent = manager() ? "Everyone on file" : "On file for you";
   fill(manager() ? null : list[0]);
   $("list").replaceChildren(...list.map(card));
   if (!list.length) $("list").append(el("p", "", "Nothing on file for this camp yet."));
 }
+
+// Saved people for this camp: pick one to fill in the name, phone and GitHub name; the dates stay yours to set.
+function drawSaved() {
+  const mine = saved.filter((p) => p.camp === camp());
+  $("savedField").hidden = !manager() || !mine.length;
+  $("fSaved").replaceChildren(el("option", "", "Pick someone saved, then set the dates"), ...mine.map((p) => Object.assign(el("option", "", p.name + " · " + p.phone), { value: p.id })));
+  $("forget").hidden = true;
+}
+$("fSaved").onchange = () => {
+  const person = saved.find((p) => p.id === $("fSaved").value);
+  $("forget").hidden = !person;
+  if (!person) return;
+  editing = null; // a new listing for this person, not a change to the one being edited
+  $("fName").value = person.name;
+  $("fPhone").value = person.phone;
+  $("fOwner").value = person.owner || "";
+  $("formTitle").textContent = "Add " + person.name;
+  say("formMsg", "");
+  ($("fExp").value ? $("save") : $("fExp")).focus();
+};
+$("forget").onclick = async () => {
+  const person = saved.find((p) => p.id === $("fSaved").value);
+  if (!person) return;
+  if (!$("forget").dataset.sure) { $("forget").dataset.sure = "1"; $("forget").textContent = "Tap again to forget " + person.name; return; }
+  delete $("forget").dataset.sure; $("forget").textContent = "Forget this person";
+  try { draw(await call("/profile-delete", { id: person.id })); say("formMsg", "Forgot " + person.name + ". Their listings stay.", true); }
+  catch (e) { say("formMsg", e.message); }
+};
 
 function card(c) {
   const box = el("div", "torn cm"), now = today();

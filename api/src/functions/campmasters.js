@@ -10,7 +10,8 @@ const send = (r) => ({ status: r.status, headers: HEADERS, jsonBody: r.body });
 function service() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
-  return createCampmasters(tableStore(TableClient.fromConnectionString(conn, "fasr"), "campmasters"));
+  const table = TableClient.fromConnectionString(conn, "fasr");
+  return createCampmasters(tableStore(table, "campmasters"), () => new Date(), tableStore(table, "cmprofiles"));
 }
 
 async function run(context, work) {
