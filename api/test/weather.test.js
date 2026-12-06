@@ -25,10 +25,10 @@ test("finds the first thunderstorms within 24 hours", () => {
   assert.strictEqual(summarize(periods(80, storms(30, 31)), START + 60000).storm, null);
 });
 
-test("three days with highs, lows and the stormy day marked", () => {
+test("every day with highs, lows and the stormy day marked", () => {
   const w = summarize(periods(80, storms(28, 29)), START + 60000);
-  assert.deepStrictEqual(w.days.map((d) => d.date), ["2026-07-10", "2026-07-11", "2026-07-12"]);
-  assert.deepStrictEqual(w.days.map((d) => d.kind), ["clear", "storm", "clear"]);
+  assert.deepStrictEqual(w.days.map((d) => d.date), ["2026-07-10", "2026-07-11", "2026-07-12", "2026-07-13"]);
+  assert.deepStrictEqual(w.days.map((d) => d.kind), ["clear", "storm", "clear", "clear"]);
   assert.strictEqual(w.days[1].high, 81);
   assert.strictEqual(w.days[1].low, 70);
 });

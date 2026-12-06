@@ -33,15 +33,15 @@ function nextStorm(hours, now) {
   return { start: hours[first].start, end: hours[last].end, chance: Math.max(...hours.slice(first, last + 1).map((h) => h.chance)) };
 }
 
-// Today (the hours still to come) and the next two days. Dates and hours are camp local time.
-function threeDays(hours) {
+// Each forecast day (about a week; today is the hours still to come). Dates and hours are camp local time.
+function forecastDays(hours) {
   const byDate = new Map();
   for (const h of hours) {
     const date = h.start.slice(0, 10);
     if (!byDate.has(date)) byDate.set(date, []);
     byDate.get(date).push(h);
   }
-  return [...byDate].slice(0, 3).map(([date, all]) => {
+  return [...byDate].map(([date, all]) => {
     const daytime = all.filter((h) => !h.night);
     const main = daytime.length ? daytime : all;
     const noon = main.find((h) => Number(h.start.slice(11, 13)) >= 13) || main[0];
@@ -57,7 +57,7 @@ function summarize(periods, now) {
   // A forecast that does not cover the current hour is out of date.
   if (!hours.length || Date.parse(hours[0].start) > now + 3600000) return { state: "unknown" };
   const { temp, text, kind, night } = hours[0];
-  return { state: "ok", current: { temp, text, kind, night }, storm: nextStorm(hours, now), days: threeDays(hours) };
+  return { state: "ok", current: { temp, text, kind, night }, storm: nextStorm(hours, now), days: forecastDays(hours) };
 }
 
 function createWeather(fetcher = fetch, now = Date.now, camp = "fasr") {
