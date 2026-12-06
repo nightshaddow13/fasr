@@ -120,3 +120,28 @@ test("a camp admin runs only their own camp; a camp-limited campmaster only thei
   assert.strictEqual((await s.bulk(soule, { entries: [entry({ camp: "cs", name: "A", owner: "a1" })] })).status, 200);
   assert.strictEqual((await s.remove(soule, { id })).status, 200);
 });
+
+test("saved people: a camp admin's listings are remembered and can be picked again, forgotten, and kept apart by camp", async () => {
+  const { createCampmasters } = require("../src/lib/campmasters");
+  const mem = () => { const m = new Map(); return { list: async () => [...m].map(([rowKey, data]) => ({ rowKey, data })), put: async (k, v) => m.set(k, v), remove: async (k) => m.delete(k) }; };
+  const service = createCampmasters(mem(), () => new Date("2026-12-06T15:00:00Z"), mem());
+  const boss = { user: "boss", admin: false, manage: ["cs"], post: ["cs"] };
+  const own = { user: "pat", admin: false, manage: [], post: ["cs"] };
+  const listing = { camp: "cs", name: "Pat Lee", phone: "8135550100", starts: "2026-12-07", expires: "2026-12-09" };
+  let r = await service.save(boss, listing);
+  assert.strictEqual(r.body.saved.length, 1);
+  r = await service.save(boss, { ...listing, phone: "(813) 555-0100", expires: "2026-12-20" }); // same person again
+  assert.strictEqual(r.body.saved.length, 1);
+  assert.deepStrictEqual([r.body.saved[0].name, r.body.saved[0].phone], ["Pat Lee", "(813) 555-0100"]);
+  assert.deepStrictEqual((await service.list(own)).body.saved, []); // a campmaster does not see the saved list
+  assert.strictEqual((await service.saveProfile(own, { camp: "cs", name: "X Y", phone: "8135550101" })).status, 403);
+  assert.strictEqual((await service.saveProfile(boss, { camp: "fasr", name: "X Y", phone: "8135550101" })).status, 403); // not their camp
+  assert.strictEqual((await service.saveProfile(boss, { camp: "cs", name: "Sam Roe", phone: "123" })).status, 400);
+  r = await service.saveProfile(boss, { camp: "cs", name: "Sam Roe", phone: "8135550102", owner: "samroe" });
+  assert.deepStrictEqual(r.body.saved.map((p) => p.name), ["Pat Lee", "Sam Roe"]);
+  const sam = r.body.saved[1];
+  assert.strictEqual((await service.removeProfile(own, { id: sam.id })).status, 404);
+  r = await service.removeProfile(boss, { id: sam.id });
+  assert.deepStrictEqual(r.body.saved.map((p) => p.name), ["Pat Lee"]);
+  assert.strictEqual(r.body.campmasters.length, 2); // both listings stay
+});

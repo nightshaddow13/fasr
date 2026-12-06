@@ -6,7 +6,8 @@
 //   owner:   GitHub username allowed to edit the record, or "".
 // Roles (see roles.js): a camp admin manages every listing at their camps (all camps for "campadmin");
 // a campmaster manages only records they own (one per camp), at the camps their role covers.
-// store: { list(), put(key, obj), remove(key) } as in tablestore.js
+// Saved people: { id, camp, name, phone, owner }, kept by camp admins so a person can be picked again instead of retyped.
+// Saving a listing as a camp admin saves that person too (same camp, name and phone). store/profiles: { list(), put(key, obj), remove(key) } as in tablestore.js
 
 const { randomUUID } = require("node:crypto");
 
@@ -57,12 +58,30 @@ function clean(input, today) {
   return { value: { camp, name, phone: "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6), starts, expires, owner } };
 }
 
-function createCampmasters(store, now = () => new Date()) {
+const MAX_PROFILES = 300;
+const digitsOf = (phone) => String(phone || "").replace(/\D/g, "");
+
+function createCampmasters(store, now = () => new Date(), profiles = null) {
   const all = async () => (await store.list()).map((r) => Object.assign({}, r.data, { camp: campOf(r.data) })).sort((a, b) => a.name.localeCompare(b.name));
   const stamp = (record, who) => Object.assign(record, { updated: now().toISOString(), updatedBy: who.user });
+  const allProfiles = async () => (profiles ? (await profiles.list()).map((r) => Object.assign({}, r.data, { camp: campOf(r.data) })).sort((a, b) => a.name.localeCompare(b.name)) : []);
+  // Remember a person (a listing's name, phone and GitHub name) for the camp; the same camp, name and phone is one person.
+  async function remember(value) {
+    if (!profiles) return;
+    const list = await allProfiles();
+    const same = list.find((p) => p.camp === value.camp && p.name.toLowerCase() === value.name.toLowerCase() && digitsOf(p.phone) === digitsOf(value.phone));
+    if (same) {
+      if ((value.owner || "") !== (same.owner || "") && value.owner) await profiles.put(same.id, { ...same, owner: value.owner });
+      return;
+    }
+    if (list.length >= MAX_PROFILES) return;
+    const id = randomUUID();
+    await profiles.put(id, { id, camp: value.camp, name: value.name, phone: value.phone, owner: value.owner || "" });
+  }
   const view = async (who) => {
     const list = await all(), manage = manageOf(who);
-    return reply(200, { me: { user: who.user, admin: !!who.admin, manage, post: postOf(who) }, campmasters: list.filter((c) => manage.includes(c.camp) || c.owner === who.user) });
+    const saved = manage.length ? (await allProfiles()).filter((p) => manage.includes(p.camp)) : [];
+    return reply(200, { me: { user: who.user, admin: !!who.admin, manage, post: postOf(who) }, campmasters: list.filter((c) => manage.includes(c.camp) || c.owner === who.user), saved });
   };
   const ownerTaken = (list, { owner, camp }, id) => owner && list.some((c) => c.owner === owner && c.camp === camp && c.id !== id);
 
@@ -100,6 +119,7 @@ function createCampmasters(store, now = () => new Date()) {
       if (!id && list.length >= MAX_RECORDS) return fail(400, "The list is full. Remove old listings first.");
       id = id || randomUUID();
       await store.put(id, stamp(Object.assign({ id }, value), who));
+      if (manager) await remember(value);
       return view(who);
     },
 
@@ -118,7 +138,30 @@ function createCampmasters(store, now = () => new Date()) {
         if (error || taken) return fail(400, "Line " + (i + 1) + ": " + (error || "That GitHub username already has a listing at this camp.") + " Nothing was added.");
         records.push(Object.assign({ id: randomUUID() }, value));
       }
-      for (const r of records) await store.put(r.id, stamp(r, who));
+      for (const r of records) { await store.put(r.id, stamp(r, who)); await remember(r); }
+      return view(who);
+    },
+
+    // Camp admins only, for the camps they manage: add or change a saved person without a date range.
+    async saveProfile(who, body) {
+      const v = body && typeof body === "object" ? body : {};
+      const wanted = typeof v.camp === "string" && v.camp ? v.camp : "fasr";
+      if (!manageOf(who).includes(wanted)) return fail(403, "Your account is not set up to manage saved people at this camp.");
+      const probe = clean({ ...v, camp: wanted, starts: todayEastern(now()), expires: todayEastern(now()) }, todayEastern(now()));
+      if (probe.error) return fail(400, probe.error);
+      const { camp, name, phone, owner } = probe.value;
+      const list = await allProfiles(), old = v.id && list.find((p) => p.id === v.id);
+      if (v.id && (!old || !manageOf(who).includes(old.camp))) return fail(404, "That saved person was not found.");
+      if (!old && list.length >= MAX_PROFILES) return fail(400, "The saved list is full. Remove someone first.");
+      const id = old ? old.id : randomUUID();
+      await profiles.put(id, { id, camp, name, phone, owner });
+      return view(who);
+    },
+
+    async removeProfile(who, body) {
+      const record = (await allProfiles()).find((p) => p.id === (body && body.id));
+      if (!record || !manageOf(who).includes(record.camp)) return fail(404, "That saved person was not found.");
+      await profiles.remove(record.id);
       return view(who);
     },
 
@@ -141,6 +184,8 @@ async function staffRequest(service, { method, action, principal, contentType, b
   if (!action) return service.save(who, body);
   if (action === "bulk") return service.bulk(who, body);
   if (action === "delete") return service.remove(who, body);
+  if (action === "profile") return service.saveProfile(who, body);
+  if (action === "profile-delete") return service.removeProfile(who, body);
   return fail(404, "Not found.");
 }
 

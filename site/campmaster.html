@@ -31,6 +31,11 @@
   <div id="desk" hidden>
     <div class="torn">
       <h3 id="formTitle">Your listing</h3>
+      <div id="savedField" hidden>
+        <label for="fSaved">Saved people</label>
+        <select id="fSaved"><option value="">Pick someone saved, then set the dates</option></select>
+        <p class="actions"><button class="btn danger" id="forget" type="button" hidden>Forget this person</button></p>
+      </div>
       <label for="fName">Name</label><input id="fName" maxlength="60">
       <label for="fPhone">Phone (shown on the public camp page)</label><input id="fPhone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(863) 555-0100">
       <label for="fStart">Start date</label><input id="fStart" type="date">
