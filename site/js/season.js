@@ -270,16 +270,21 @@
   }
 
   // Now and then an icicle works loose, drops, shatters on the way down, and a new one slowly grows back.
+  const dropped = new Set(); // which icicles (by position) have already fallen
   function melt() {
     const row = document.querySelector(".xg-ice");
     if (!row || !row.animate || document.hidden) return;
     const all = [...row.querySelectorAll("g.ice:not(.gone)")].filter((g) => +g.dataset.ty > 24);
-    const g = all[Math.floor(Math.random() * all.length)];
+    // Never the same icicle twice until every one has had a turn.
+    let fresh = all.filter((e) => !dropped.has(e.dataset.tx));
+    if (!fresh.length) { dropped.clear(); fresh = all; }
+    const g = fresh[Math.floor(Math.random() * fresh.length)];
     if (!g) return;
     const tx = +g.dataset.tx, ty = +g.dataset.ty;
     // It falls all the way to the bottom of the screen and breaks there. Nothing happens if the header is not in view.
     const fall = innerHeight - (row.getBoundingClientRect().top + ty) - 6;
     if (fall < 60) return;
+    dropped.add(g.dataset.tx);
     g.classList.add("gone");
     g.style.transformBox = "fill-box";
     g.style.transformOrigin = "50% 0";
