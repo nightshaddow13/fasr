@@ -1,11 +1,11 @@
 "use strict";
 // Service worker: keeps the camp pages available offline (camps have patchy signal) and shows push notifications.
 // Live data (alerts, lightning, weather, hours, events) and signed-in pages are never stored: they come from the network or not at all.
-const CACHE = "camps-v1";
+const CACHE = "camps-v2";
 const PAGES = ["/", "/flamingarrow/", "/sandhill/", "/soule/", "/brorein/", "/settings.html"];
 const FILES = [
   "/css/site.css", "/css/themes.css", "/css/weather.css", "/css/notices.css",
-  "/js/common.js", "/js/merge.js", "/js/home.js", "/js/sections.js", "/js/lightning.js", "/js/weather.js", "/js/wx.js", "/js/intro.js", "/js/alerts.js", "/js/hours.js", "/js/settings.js", "/js/pwa.js",
+  "/js/common.js", "/js/merge.js", "/js/home.js", "/js/sections.js", "/js/lightning.js", "/js/weather.js", "/js/wx.js", "/js/intro.js", "/js/alerts.js", "/js/hours.js", "/js/settings.js", "/js/pwa.js", "/js/season.js",
   "/assets/icon.png", "/assets/logo.png", "/assets/camps/council.png", "/assets/camps/shsr.png", "/assets/camps/cs.png", "/assets/camps/cojb.png",
 ];
 const NEVER = /^\/(api\/|\.auth\/|campmaster|staff\.html|tradingpost\.html|sendalert\.html|sw\.js)/; // live data and staff pages
