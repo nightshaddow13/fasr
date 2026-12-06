@@ -231,7 +231,7 @@
 
   // Icicles hanging along the edge where the header meets the page content.
   function icicles(w) {
-    const h = 62, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, class: "xg-ice" });
+    const h = 62, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, preserveAspectRatio: "none", class: "xg-ice" });
     svg.append(node("rect", { x: 0, y: 0, width: w, height: 6, fill: "#f4faff", opacity: 1 }));
     let x = 0, k = 0;
     while (x < w) {
@@ -262,11 +262,8 @@
     frameBox.setAttribute("aria-hidden", "true");
     frameBox.style.top = top + "px";
     frameBox.style.height = H + "px";
-    if (hero) {
-      const ice = icicles(w);
-      ice.style.cssText = "position:absolute;left:0;top:" + (hero.offsetHeight - 3) + "px";
-      frameBox.append(ice);
-    }
+    document.querySelectorAll(".xg-ice").forEach((e) => e.remove());
+    if (hero) hero.append(icicles(w)); // inside the header, so they move with its edge exactly (CSS positions them)
     if (garlandOn) frameBox.append(frame(w, H, full));
     pile = document.createElement("div");
     pile.className = "xmas-drift" + (calm ? "" : " grow");
@@ -278,9 +275,16 @@
   build();
   // Page height changes as sections open and content loads: lay the strand out again, once things settle.
   let later = 0;
-  const settle = () => { clearTimeout(later); later = setTimeout(build, 350); };
+  const settle = () => { place(); clearTimeout(later); later = setTimeout(build, 350); };
+  // The top of the strand follows the header immediately (before the next paint), so it does not lag when the storm banner
+  // appears; the full layout is redone a moment later.
+  function place() {
+    const hero = document.querySelector("header.hero");
+    if (!hero || !frameBox) return;
+    frameBox.style.top = hero.offsetTop + "px";
+  }
   addEventListener("resize", settle);
-  if (window.ResizeObserver) new ResizeObserver(settle).observe(document.body);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(settle); ro.observe(document.body); const h = document.querySelector("header.hero"); if (h) ro.observe(h); }
 
   if (calm) return;
   // Snow: slow flakes on a canvas that never takes clicks.
