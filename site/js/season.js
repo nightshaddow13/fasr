@@ -237,13 +237,57 @@
     while (x < w) {
       const seed = ((k * 7919) % 100) / 100, seed2 = ((k * 104729) % 100) / 100;
       const bw = 12 + seed * 12, len = 14 + Math.pow(seed2, 1.5) * 28, tip = x + bw / 2 + (seed - 0.5) * 3;
-      svg.append(node("path", { d: "M" + x.toFixed(1) + " 2 L" + (x + bw).toFixed(1) + " 2 L" + tip.toFixed(1) + " " + (3 + len).toFixed(1) + " Z", fill: "#b9dcf5", stroke: "#5f9fcb", "stroke-width": 1.1, "stroke-linejoin": "round" }));
-      svg.append(node("path", { d: "M" + (x + bw * 0.28).toFixed(1) + " 3 L" + (x + bw * 0.45).toFixed(1) + " 3 L" + (tip - 0.5).toFixed(1) + " " + (len * 0.7).toFixed(1) + " Z", fill: "#ffffff", opacity: 0.9 }));
+      const g = node("g", { class: "ice" });
+      g.dataset.tx = tip.toFixed(1);
+      g.dataset.ty = (3 + len).toFixed(1);
+      g.append(node("path", { d: "M" + x.toFixed(1) + " 2 L" + (x + bw).toFixed(1) + " 2 L" + tip.toFixed(1) + " " + (3 + len).toFixed(1) + " Z", fill: "#b9dcf5", stroke: "#5f9fcb", "stroke-width": 1.1, "stroke-linejoin": "round" }));
+      g.append(node("path", { d: "M" + (x + bw * 0.28).toFixed(1) + " 3 L" + (x + bw * 0.45).toFixed(1) + " 3 L" + (tip - 0.5).toFixed(1) + " " + (len * 0.7).toFixed(1) + " Z", fill: "#ffffff", opacity: 0.9 }));
+      svg.append(g);
       x += bw * 0.85 + 2 + seed2 * 6;
       k++;
     }
     return svg;
   }
+
+  // Now and then an icicle works loose, drops, shatters on the way down, and a new one slowly grows back.
+  function melt() {
+    const row = document.querySelector(".xg-ice");
+    if (!row || !row.animate || document.hidden) return;
+    const all = [...row.querySelectorAll("g.ice:not(.gone)")].filter((g) => +g.dataset.ty > 24);
+    const g = all[Math.floor(Math.random() * all.length)];
+    if (!g) return;
+    const tx = +g.dataset.tx, ty = +g.dataset.ty, fall = 70 + Math.random() * 40;
+    g.classList.add("gone");
+    g.style.transformBox = "fill-box";
+    g.style.transformOrigin = "50% 0";
+    const wiggle = g.animate([{ transform: "rotate(0)" }, { transform: "rotate(-4deg)" }, { transform: "rotate(4deg)" }, { transform: "rotate(-3deg)" }, { transform: "rotate(0)" }], { duration: 1400, easing: "ease-in-out" });
+    wiggle.finished.then(() => {
+      const drop = g.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + fall + "px)" }], { duration: 650, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
+      return drop.finished;
+    }).then(() => {
+      g.style.visibility = "hidden";
+      // Shatter: a few shards fly out and fade.
+      const x = tx, y = ty + fall;
+      for (let k = 0; k < 7; k++) {
+        const sh = node("path", { d: "M0 0 L" + (6 + (k % 3) * 2) + " 2 L" + ((k % 2) * 3) + " " + (8 + (k % 4) * 2) + " Z", fill: "#b9dcf5", stroke: "#4a8fbf", "stroke-width": 1, transform: "translate(" + x + " " + y + ")" });
+        row.append(sh);
+        const dx = (k - 3) * (5 + Math.random() * 4), up = -(6 + Math.random() * 14);
+        sh.animate([
+          { transform: "translate(" + x + "px," + y + "px) rotate(0)", opacity: 1 },
+          { transform: "translate(" + (x + dx * 0.6) + "px," + (y + up) + "px) rotate(" + (k * 40) + "deg)", opacity: 1, offset: 0.35 },
+          { transform: "translate(" + (x + dx) + "px," + (y + 16 + Math.random() * 10) + "px) rotate(" + (k * 90) + "deg)", opacity: 0 },
+        ], { duration: 750, easing: "ease-out", fill: "forwards" }).finished.then(() => sh.remove());
+      }
+      // A new icicle grows back from the top, slowly.
+      setTimeout(() => {
+        if (!g.isConnected) return;
+        g.getAnimations().forEach((an) => an.cancel());
+        g.style.visibility = "";
+        g.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 9000, easing: "ease-out" }).finished.then(() => { g.classList.remove("gone"); g.style.transform = ""; });
+      }, 1500);
+    }).catch(() => {});
+  }
+  if (!calm) (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
 
   let frameBox = null, pile = null, builtFor = "";
   function build() {
