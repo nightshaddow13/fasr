@@ -51,7 +51,15 @@
     if (data.note) parts.push(el("p", "", data.note));
     box.replaceChildren(...parts);
   }
-  const load = () => Promise.all([fetch("/api/tradingpost?camp=" + document.body.dataset.camp).then((r) => (r.ok ? r.json() : Promise.reject())), (window.campEvents || Promise.resolve([])).catch(() => [])]).then(([data, list]) => { events = list || []; draw(data); }).catch(() => {});
+  let last = null;
+  const load = () => Promise.all([fetch("/api/tradingpost?camp=" + document.body.dataset.camp, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())), (window.campEvents || Promise.resolve([])).catch(() => [])]).then(([data, list]) => { events = list || []; last = data; draw(data); }).catch(() => {});
   load();
-  setInterval(load, 5 * 60000);
+  // Keep "open now" honest without a reload: redraw from the last data every 30 seconds (the clock moves on), fetch fresh hours
+  // every 2 minutes, and again whenever the page comes back to the front (a phone waking up, switching tabs).
+  setInterval(() => { if (last && !document.hidden) draw(last); }, 30000);
+  setInterval(load, 2 * 60000);
+  const again = () => { if (!document.hidden) load(); };
+  document.addEventListener("visibilitychange", again);
+  addEventListener("pageshow", again);
+  addEventListener("focus", again);
 })();
