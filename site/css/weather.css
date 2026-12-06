@@ -19,7 +19,7 @@ header.hero>.wrap,header.hero>.flames{position:relative;z-index:1}
 @keyframes wx-flash{0%,90%,94%,100%{opacity:0}92%{opacity:.35}}
 .wx-badge{display:inline-flex;align-items:center;gap:8px;margin:4px auto;padding:2px 14px 2px 8px;border-radius:40px;background:rgba(0,0,0,.45);color:#fff;font-weight:700}
 .wx-badge .wx-icon{width:44px;height:44px}
-.wx-now{margin:8px 0}
+.wx-now{margin:8px auto}
 .storm{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 16px;background:#ffd23f;color:#2b1a00;border-bottom:4px solid #b36b00}
 .storm[hidden]{display:none}
 .wx-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
