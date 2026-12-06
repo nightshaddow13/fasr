@@ -27,9 +27,24 @@
 footer .install{margin-top:16px}
 footer .install[hidden]{display:none}
 footer .install .btn{color:#fff;border-color:#fff}
-/* Holiday overlay (js/season.js) */
-html.xmas body{padding-top:36px;position:relative}
-.xmas-lights{position:absolute;top:0;left:0;right:0;height:36px;z-index:40;pointer-events:none;overflow:hidden}
+/* Holiday decor (js/season.js): garland blends into the header and footer instead of sitting on a plain band */
+html.xmas body{position:relative}
+html.xmas header.hero{padding-top:58px;position:relative}
+html.xmas footer{padding-bottom:104px}
+.xmas-lights{position:absolute;z-index:40;pointer-events:none;overflow:hidden;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.xmas-lights svg{display:block}
+.xg-top{top:0;left:0;right:0;height:62px}
+.xg-bottom{bottom:28px;left:0;right:0;height:52px}
+.xmas-drift{position:absolute;bottom:0;left:0;right:0;height:46px;z-index:42;pointer-events:none;filter:drop-shadow(0 -2px 4px rgba(0,0,0,.18))}
+.xmas-drift svg{display:block}
+.xmas-drift.grow svg{transform-origin:50% 100%;animation:drift-grow 150s linear forwards}
+@keyframes drift-grow{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+.xg-side{position:fixed;top:0;bottom:0;width:40px;opacity:.92}
+.xg-left{left:0}.xg-right{right:0}
+.xo{transform-box:fill-box;transform-origin:50% 0;animation:xo-sway 4s ease-in-out infinite alternate}
+.xg-bottom .xo,.xg-side .xo{animation:none}
+@keyframes xo-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.xo{animation:none}}
 .xmas-snow{position:fixed;inset:0;width:100%;height:100%;z-index:41;pointer-events:none}
 .xl ellipse{opacity:.95}
 /* Palettes: bulbs cycle through four colors */
