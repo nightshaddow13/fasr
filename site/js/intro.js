@@ -1,6 +1,6 @@
 "use strict";
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
-// then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap or key press skips it. Off for visitors who ask for reduced motion.
+// then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
   const HOLD = 1500, MOVE = 1800;
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
@@ -94,7 +94,9 @@
     removeEventListener("wheel", finish);
     announce();
   }
-  intro.addEventListener("pointerdown", finish);
+  // Skip on the click itself, not on pointerdown: the overlay is still there when the click lands,
+  // so the tap skips the animation and does nothing to the page underneath.
+  intro.addEventListener("click", (event) => { event.preventDefault(); finish(); });
   addEventListener("keydown", finish);
   addEventListener("wheel", finish, { passive: true });
   setTimeout(finish, 8000); // never leave the page covered
