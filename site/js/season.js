@@ -153,7 +153,7 @@
       let d = "M" + part[0].map((v) => v.toFixed(1)).join(" ");
       for (let k = 1; k < part.length; k++) d += " L" + part[k][0].toFixed(1) + " " + part[k][1].toFixed(1);
       if (full) d += " Z";
-      svg.append(node("path", { d, fill: "none", stroke: CORE, "stroke-width": 13, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      svg.append(node("path", { d, fill: "none", stroke: CORE, "stroke-width": 15, "stroke-linecap": "round", "stroke-linejoin": "round" }));
       // Walk along the strand: a sprig every few pixels, a bulb every so often.
       let nextSprig = 2, nextBulb = 14, pos = 0;
       for (let k = 1; k < part.length - 1; k++) {
@@ -165,8 +165,8 @@
         while (pos >= nextSprig) {
           const sg = sprigs++, jit = ((sg * 7919) % 100) / 100, jit2 = ((sg * 104729) % 100) / 100;
           const kind = MIXPLANTS[sg % MIXPLANTS.length], shades = (GREENS[kind] || [null]).length, side = sg % 2 ? 1 : -1;
-          svg.append(node("use", { href: "#" + pid + kind + (Math.floor(jit * 7) % shades), transform: "translate(" + c[0].toFixed(1) + " " + c[1].toFixed(1) + ") rotate(" + (theta + side * (52 + jit * 30) + 90).toFixed(0) + ") scale(" + (0.85 + jit2 * 0.4).toFixed(2) + ")" }));
-          nextSprig += 6.5;
+          svg.append(node("use", { href: "#" + pid + kind + (Math.floor(jit * 7) % shades), transform: "translate(" + c[0].toFixed(1) + " " + c[1].toFixed(1) + ") rotate(" + (theta + side * (52 + jit * 30) + 90).toFixed(0) + ") scale(" + (1.05 + jit2 * 0.55).toFixed(2) + ")" }));
+          nextSprig += 3.8;
         }
         if (pos >= nextBulb) {
           const n = bulbs++, bulb = node("g", { class: "xl xl" + (n % 4) }), seed = ((n * 7919) % 100) / 100, at = (walked + pos) / total;
