@@ -129,20 +129,19 @@ test("alert staff route needs campadmin, JSON and a GitHub sign-in", async () =>
   assert.strictEqual((await call(["campadmin"])).status, 200);
 });
 
-const week = (extra) => ({ mon: { open: "09:00", close: "17:00" }, sat: { open: "08:00", close: "12:00" }, ...extra });
+const week = () => undefined; // weekly hours no longer exist; the field is ignored
 test("trading post hours: tradingpost or admin may set them, bad times are refused", async () => {
   const hours = createHours(memory(), () => clock);
   const call = (roles, body) => hoursRequest(hours, { method: "POST", action: "", principal: header("sam", roles), contentType: "application/json", body });
   assert.strictEqual((await call(["campmaster"], { camp: "cs", week: week() })).status, 403);
-  assert.strictEqual((await call(["tradingpost"], { camp: "cs", week: week({ tue: { open: "17:00", close: "09:00" } }) })).status, 400);
-  assert.strictEqual((await call(["tradingpost"], { camp: "cs", week: week({ tue: { open: "9am", close: "5pm" } }) })).status, 400);
+  assert.strictEqual((await call(["tradingpost"], { camp: "cs", special: [{ date: "2099-01-01", open: "17:00", close: "09:00" }] })).status, 400);
+  assert.strictEqual((await call(["tradingpost"], { camp: "cs", special: [{ date: "2099-01-01", open: "9am", close: "5pm" }] })).status, 400);
   assert.strictEqual((await call(["tradingpost"], { camp: "zz", week: week() })).status, 400);
   assert.strictEqual((await call(["tradingpost"], { camp: "cs", week: week(), note: "Closed Dec 25" })).status, 200);
   const shown = (await hours.publicGet("cs")).body;
-  assert.deepStrictEqual(shown.week.mon, { open: "09:00", close: "17:00" });
-  assert.strictEqual(shown.week.tue, null);
+  assert.strictEqual(shown.week, undefined); // no weekly hours
   assert.strictEqual(shown.note, "Closed Dec 25");
-  assert.deepStrictEqual((await hours.publicGet("fasr")).body, { week: null, note: "" });
+  assert.deepStrictEqual((await hours.publicGet("fasr")).body, { special: [], note: "" });
   assert.strictEqual((await call(["campadmin"], { camp: "fasr", week: week() })).status, 200);
 });
 
@@ -171,6 +170,31 @@ test("route lists in staticwebapp.config.json name every role for every camp", (
   same(roles("/sendalert.html"), roleNames("campadmin"));
   same(roles("/staff.html"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost")])]);
   same(roles("/api/staff/*"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost")])]);
+});
+
+test("trading post hours: hours are posted per date", async () => {
+  const hours = createHours(memory(), () => clock);
+  const call = (body) => hoursRequest(hours, { method: "POST", action: "", principal: header("sam", ["tradingpost_cs"]), contentType: "application/json", body });
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(clock);
+  const later = (n) => new Date(Date.parse(today + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+  const special = [
+    { date: later(9), open: "", close: "", note: "Closed for Christmas" },
+    { date: later(2), open: "10:00", close: "14:00", note: "Winter camp early hours" },
+    { date: later(-20), open: "09:00", close: "10:00", note: "Already over" },
+  ];
+  assert.strictEqual((await call({ camp: "cs", week: week(), special })).status, 200);
+  const shown = (await hours.publicGet("cs")).body;
+  assert.deepStrictEqual(shown.special.map((x) => x.date), [later(2), later(9)]); // sorted, past one dropped
+  assert.deepStrictEqual(shown.special[1], { date: later(9), open: "", close: "", note: "Closed for Christmas" });
+  for (const bad of [
+    { date: "2026-02-30" },
+    { date: later(3), open: "10:00" },
+    { date: later(3), open: "14:00", close: "10:00" },
+    { date: later(900), open: "10:00", close: "12:00" },
+  ]) assert.strictEqual((await call({ camp: "cs", week: week(), special: [bad] })).status, 400);
+  // the same date twice keeps the last one
+  await call({ camp: "cs", week: week(), special: [{ date: later(4), open: "09:00", close: "10:00" }, { date: later(4), open: "11:00", close: "12:00" }] });
+  assert.deepStrictEqual((await hours.publicGet("cs")).body.special.map((x) => x.open), ["11:00"]);
 });
 
 test("storm check: announces lightning and forecast storms once each, never repeats", async () => {
