@@ -27,3 +27,6 @@ body[data-camp="council"] .intro-logo{width:min(600px,92vw);filter:drop-shadow(0
 body[data-camp="council"] .f1{fill:#12808c}body[data-camp="council"] .f2{fill:#a5ded3}body[data-camp="council"] .f3{fill:#d9a766}
 body[data-camp="council"] .intro-fire path{animation-name:rise,drift;animation-duration:.9s,1.4s}
 .intro-bridge{position:absolute;left:0;bottom:13vh;width:100%;height:min(28vh,300px)}
+
+.intro-arrow{filter:drop-shadow(0 0 10px rgba(252,160,28,.8))}
+.intro-spark{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:#ffb23a;box-shadow:0 0 8px #ff8a1c;pointer-events:none;opacity:0}

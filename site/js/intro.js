@@ -83,6 +83,52 @@
     }
   }
 
+  // Flaming Arrow: a burning arrow arcs across the sky while the logo holds.
+  if (camp === "fasr") {
+    const NS = "http://www.w3.org/2000/svg";
+    const node = (name, attrs) => {
+      const e = document.createElementNS(NS, name);
+      for (const key in attrs) e.setAttribute(key, attrs[key]);
+      return e;
+    };
+    const arrow = node("svg", { viewBox: "0 0 220 60", width: 220, height: 60, class: "intro-bit intro-arrow" });
+    const flame = node("g", {});
+    flame.append(
+      node("path", { d: "M150 30 C160 8 190 14 214 30 C190 46 160 52 150 30 Z", fill: "#e8501a" }),
+      node("path", { d: "M152 30 C162 14 184 18 204 30 C184 42 162 46 152 30 Z", fill: "#fb9a1c" }),
+      node("path", { d: "M154 30 C164 21 178 23 190 30 C178 37 164 39 154 30 Z", fill: "#ffe27a" })
+    );
+    arrow.append(
+      node("path", { d: "M14 30 H150", stroke: "#8a5a2b", "stroke-width": 4, "stroke-linecap": "round" }),
+      node("path", { d: "M14 30 L2 18 M20 30 L8 18 M14 30 L2 42 M20 30 L8 42", stroke: "#f4efe2", "stroke-width": 4, "stroke-linecap": "round" }),
+      node("path", { d: "M138 24 L158 30 L138 36 Z", fill: "#3b3b3b" }),
+      flame
+    );
+    intro.insertBefore(arrow, logo);
+    const w = innerWidth, h = innerHeight, y0 = h * 0.62, y1 = h * 0.16, y2 = h * 0.5;
+    arrow.animate(
+      [
+        { transform: `translate(-260px,${y0}px) rotate(-24deg)`, offset: 0 },
+        { transform: `translate(${w * 0.5 - 110}px,${y1}px) rotate(0deg)`, offset: 0.5 },
+        { transform: `translate(${w + 60}px,${y2}px) rotate(26deg)`, offset: 1 },
+      ],
+      { duration: 1900, delay: 450, easing: "ease-in-out", fill: "both" }
+    );
+    flame.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.15,.8)" }], { duration: 120, iterations: Infinity, direction: "alternate" });
+    flame.style.transformOrigin = "150px 30px";
+    // Sparks falling off the tip.
+    for (let i = 0; i < 10; i++) {
+      const spark = document.createElement("span");
+      spark.className = "intro-spark";
+      intro.insertBefore(spark, logo);
+      const t = i / 10, x = -200 + (w + 300) * t, y = y0 + (y1 - y0) * Math.sin(Math.PI * t * 0.5) * 1.0 + (t > 0.5 ? (y2 - y1) * (t - 0.5) * 2 * 0.4 : 0);
+      spark.animate(
+        [{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: `translate(${x - 20}px,${y + 70}px)` }],
+        { duration: 700, delay: 450 + t * 1700, fill: "both" }
+      );
+    }
+  }
+
   let done = false, announce;
   window.introDone = new Promise((resolve) => { announce = resolve; }); // the weather waits for this
   function finish() {
@@ -108,7 +154,7 @@
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
     const dy = to.top + to.height / 2 - (from.top + from.height / 2);
     const timing = { duration: MOVE, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" };
-    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge, .intro-spark").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
     logo.animate([{ transform: "none" }, { transform: `translate(${dx}px,${dy}px) scale(${to.width / from.width})` }], timing).onfinish = finish;
   }
 

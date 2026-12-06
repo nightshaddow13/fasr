@@ -27,3 +27,24 @@
 footer .install{margin-top:16px}
 footer .install[hidden]{display:none}
 footer .install .btn{color:#fff;border-color:#fff}
+/* Holiday overlay (js/season.js) */
+html.xmas body{padding-top:36px;position:relative}
+.xmas-lights{position:absolute;top:0;left:0;right:0;height:36px;z-index:40;pointer-events:none;overflow:hidden}
+.xmas-snow{position:fixed;inset:0;width:100%;height:100%;z-index:41;pointer-events:none}
+.xl ellipse{opacity:.95}
+/* Palettes: bulbs cycle through four colors */
+.xmas-lights .xl0 ellipse{fill:#e5322d}.xmas-lights .xl1 ellipse{fill:#2fb344}.xmas-lights .xl2 ellipse{fill:#ffd23f}.xmas-lights .xl3 ellipse{fill:#3b8eea}
+.xmas-lights[data-camp="fasr"] .xl0 ellipse{fill:#e8501a}.xmas-lights[data-camp="fasr"] .xl1 ellipse{fill:#fb9a1c}.xmas-lights[data-camp="fasr"] .xl2 ellipse{fill:#ffe27a}.xmas-lights[data-camp="fasr"] .xl3 ellipse{fill:#d92b2b}
+.xmas-lights[data-camp="shsr"] .xl0 ellipse{fill:#ffe9a8}.xmas-lights[data-camp="shsr"] .xl1 ellipse{fill:#ffc94a}.xmas-lights[data-camp="shsr"] .xl2 ellipse{fill:#fff6dc}.xmas-lights[data-camp="shsr"] .xl3 ellipse{fill:#e0a030}
+.xmas-lights[data-camp="cs"] .xl0 ellipse{fill:#6fd3ff}.xmas-lights[data-camp="cs"] .xl1 ellipse{fill:#ffffff}.xmas-lights[data-camp="cs"] .xl2 ellipse{fill:#2fa8c7}.xmas-lights[data-camp="cs"] .xl3 ellipse{fill:#9ad9e8}
+.xmas-lights[data-camp="cojb"] .xl0 ellipse{fill:#d6342e}.xmas-lights[data-camp="cojb"] .xl1 ellipse{fill:#2f8f3f}.xmas-lights[data-camp="cojb"] .xl2 ellipse{fill:#f2b632}.xmas-lights[data-camp="cojb"] .xl3 ellipse{fill:#8a5a2b}
+/* Motion: durations and delays are set per bulb by season.js */
+.xmas-lights[data-mode="twinkle"] .xl{animation:xl-twinkle 2s ease-in-out infinite alternate}
+.xmas-lights[data-mode="flicker"] .xl{animation:xl-flicker .8s linear infinite}
+.xmas-lights[data-mode="chase"] .xl{animation:xl-chase 1.8s linear infinite}
+.xmas-lights[data-mode="wave"] .xl{animation:xl-wave 2.6s ease-in-out infinite}
+@keyframes xl-twinkle{from{filter:brightness(.45)}to{filter:brightness(1.3) drop-shadow(0 0 5px #fff)}}
+@keyframes xl-flicker{0%{filter:brightness(1)}15%{filter:brightness(.55)}30%{filter:brightness(1.3) drop-shadow(0 0 6px #ffb23a)}50%{filter:brightness(.8)}70%{filter:brightness(1.25) drop-shadow(0 0 5px #ffb23a)}85%{filter:brightness(.6)}100%{filter:brightness(1)}}
+@keyframes xl-chase{0%,60%,100%{filter:brightness(.4)}10%,30%{filter:brightness(1.35) drop-shadow(0 0 6px #fff)}}
+@keyframes xl-wave{0%,100%{filter:brightness(.45)}50%{filter:brightness(1.35) drop-shadow(0 0 6px #fff)}}
+@media (prefers-reduced-motion:reduce){.xmas-lights .xl{animation:none!important}}
