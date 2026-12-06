@@ -149,11 +149,12 @@
     let total = 0;
     for (const part of parts) for (let k = 1; k < part.length; k++) total += Math.hypot(part[k][0] - part[k - 1][0], part[k][1] - part[k - 1][1]);
     let walked = 0, bulbs = 0, sprigs = 0;
+    const lit = []; // bulbs go on top of the greenery, once it is all laid down
     for (const part of parts) {
       let d = "M" + part[0].map((v) => v.toFixed(1)).join(" ");
       for (let k = 1; k < part.length; k++) d += " L" + part[k][0].toFixed(1) + " " + part[k][1].toFixed(1);
       if (full) d += " Z";
-      svg.append(node("path", { d, fill: "none", stroke: CORE, "stroke-width": 13, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      svg.append(node("path", { d, fill: "none", stroke: CORE, "stroke-width": 15, "stroke-linecap": "round", "stroke-linejoin": "round" }));
       // Walk along the strand: a sprig every few pixels, a bulb every so often.
       let nextSprig = 2, nextBulb = 14, pos = 0;
       for (let k = 1; k < part.length - 1; k++) {
@@ -165,8 +166,8 @@
         while (pos >= nextSprig) {
           const sg = sprigs++, jit = ((sg * 7919) % 100) / 100, jit2 = ((sg * 104729) % 100) / 100;
           const kind = MIXPLANTS[sg % MIXPLANTS.length], shades = (GREENS[kind] || [null]).length, side = sg % 2 ? 1 : -1;
-          svg.append(node("use", { href: "#" + pid + kind + (Math.floor(jit * 7) % shades), transform: "translate(" + c[0].toFixed(1) + " " + c[1].toFixed(1) + ") rotate(" + (theta + side * (52 + jit * 30) + 90).toFixed(0) + ") scale(" + (0.85 + jit2 * 0.4).toFixed(2) + ")" }));
-          nextSprig += 6.5;
+          svg.append(node("use", { href: "#" + pid + kind + (Math.floor(jit * 7) % shades), transform: "translate(" + c[0].toFixed(1) + " " + c[1].toFixed(1) + ") rotate(" + (theta + side * (52 + jit * 30) + 90).toFixed(0) + ") scale(" + (1.05 + jit2 * 0.55).toFixed(2) + ")" }));
+          nextSprig += 3.8;
         }
         if (pos >= nextBulb) {
           const n = bulbs++, bulb = node("g", { class: "xl xl" + (n % 4) }), seed = ((n * 7919) % 100) / 100, at = (walked + pos) / total;
@@ -176,13 +177,15 @@
             else if (mode === "flicker") { bulb.style.animationDuration = (0.5 + seed * 0.9).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 2).toFixed(2) + "s"; }
             else { bulb.style.animationDuration = (1.2 + seed * 1.8).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 3).toFixed(2) + "s"; }
           }
-          bulb.append(node("ellipse", { cx: (c[0] + nx * 12).toFixed(1), cy: (c[1] + ny * 12).toFixed(1), rx: 3.6, ry: 4.8 }));
-          svg.append(bulb);
+          const bx = (c[0] + nx * 12).toFixed(1), by = (c[1] + ny * 12).toFixed(1);
+          bulb.append(node("ellipse", { class: "xh", cx: bx, cy: by, rx: 10, ry: 12 }), node("ellipse", { cx: bx, cy: by, rx: 5, ry: 6.5 }), node("ellipse", { class: "xs", cx: (+bx - 1.5).toFixed(1), cy: (+by - 2).toFixed(1), rx: 1.6, ry: 2.4 }));
+          lit.push(bulb);
           nextBulb += 28;
         }
       }
       walked += pos;
     }
+    svg.append(...lit);
     // Berries where the swags meet, moss at Brorein, then ornaments on top.
     for (const f of feats) if (f.kind === "berry") svg.append(node("circle", { cx: f.x - 4, cy: f.y + 2, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: f.x + 3, cy: f.y + 3, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: f.x, cy: f.y - 2, r: 2.2, fill: "#f2b632" }));
     if (camp === "cojb") { // Spanish moss: long grey-green wisps draped from the strand, in clumps
