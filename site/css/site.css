@@ -102,3 +102,10 @@ main > select{margin:4px 0 6px}
 .row{gap:12px;margin-top:18px}
 footer > .wrap > div{margin-top:14px}
 footer a{display:inline-block;padding:4px 2px}
+/* Campmaster cards: more room around the text and buttons */
+.cm{padding:34px 30px}
+.cm .small{margin-top:8px;line-height:1.9}
+.cm .tag{margin-left:10px}
+.cm .row{margin-top:auto;padding-top:22px;gap:12px}
+.cm .row .btn{padding:12px 22px}
+.grid{gap:28px}
