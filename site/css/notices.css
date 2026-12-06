@@ -1,0 +1,24 @@
+/* Alerts banner, trading post hours, notification settings and the staff pages for them */
+.alerts{position:sticky;top:0;z-index:90}
+.alerts:empty{display:none}
+.alert{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 16px;background:#1f5f8b;color:#fff;border-bottom:4px solid var(--sun)}
+.alert.warning{background:#ffd23f;color:#2b1a00;border-bottom-color:#b36b00}
+.alert strong{font-size:1.05rem}
+.alert small{opacity:.85}
+.tp-table{width:100%;border-collapse:collapse;margin:4px 0 10px}
+.tp-table th,.tp-table td{text-align:left;padding:6px 4px;border-bottom:1px solid #c9d6da}
+.tp-table tr.today{font-weight:700}
+.tp-now{font-weight:700;margin:0 0 8px}
+.tp-now.open{color:#2d6a31}
+.hours-row{display:grid;grid-template-columns:3.2em 1fr 1fr;gap:8px;align-items:center;margin:6px 0}
+.hours-row label{margin:0}
+.hours-row input{padding:6px}
+.checks label{display:flex;gap:10px;align-items:center;font-weight:400;margin:8px 0}
+.checks input{width:auto}
+.help{margin:12px 0;padding:10px 12px;border-left:5px solid var(--flame);background:#fff3df;color:#3b2a10}
+.help[hidden]{display:none}
+.help ol{margin:6px 0 0;padding-left:1.3em}
+.tag.warn{background:#ffd23f;color:#2b1a00}
+.status{font-weight:700;color:var(--ink)}
+.follow{margin:10px 0;padding:8px 0;border-bottom:1px solid #c9d6da}.follow>label:first-child{margin:0}.follow .small{display:block;margin:6px 0 2px}.follow input[type=date]{max-width:12em}.follow small{display:block;margin-top:2px}
+.follow:has(input[type=checkbox]:not(:checked)) .until-bits{display:none}

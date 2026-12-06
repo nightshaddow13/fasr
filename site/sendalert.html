@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Send an alert | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+<link rel="stylesheet" href="/css/notices.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <img class="logo" id="campLogo" src="/assets/camps/council.png" alt="">
+    <h1>Send an alert</h1>
+  </div>
+</header>
+<main class="wrap">
+  <h2><span>Send an alert</span></h2>
+  <p id="who" class="small">Loading…</p>
+  <p class="msg" id="loadMsg" role="alert"></p>
+  <div id="desk" hidden>
+    <div class="torn">
+      <label for="fCamp">Camp</label>
+      <select id="fCamp"><option value="all">All camps</option><option value="fasr">Flaming Arrow Scout Reservation</option><option value="shsr">Sand Hill Scout Reservation</option><option value="cs">Camp Soule</option><option value="cojb">Camp Owen J. Brorein</option></select>
+      <label for="fLevel">Kind</label>
+      <select id="fLevel"><option value="info">Notice</option><option value="warning">Warning</option></select>
+      <label for="fHours">Shows for</label>
+      <select id="fHours"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24" selected>1 day</option><option value="72">3 days</option><option value="168">7 days</option></select>
+      <label for="fMessage">Message <span id="count" class="small"></span></label>
+      <textarea id="fMessage" rows="3" maxlength="240"></textarea>
+      <div class="checks"><label><input type="checkbox" id="fPush" checked> Also send a notification to phones that follow this camp</label></div>
+      <p class="small" id="pushNote"></p>
+      <div class="row"><button class="btn" id="send">Send alert</button></div>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
+    <h2><span>Recent alerts</span></h2>
+    <div class="grid" id="list"></div>
+  </div>
+  <p class="actions"><a class="btn ghost" href="/campmaster.html">Campmaster desk</a><a class="btn ghost" href="/.auth/logout?post_logout_redirect_uri=/">Sign out</a></p>
+</main>
+<footer><div class="wrap">
+  <a href="/">All camps</a> &middot;
+  <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
+</div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/sendalert.js"></script>
+</body>
+</html>

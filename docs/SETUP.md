@@ -28,14 +28,30 @@ The table (`fasr`) is created on the first save.
 ## 4. Invite people
 Static Web App > **Settings** > **Role management** > **Invite**. Provider **GitHub**, their GitHub username, your site's domain, and a role:
 
+Each camp has its own roles, so people only see and change their own camp. `<camp>` is `fasr` (Flaming Arrow), `shsr` (Sand Hill), `cs` (Soule) or `cojb` (Brorein). A person can hold several roles: enter them comma separated, for example `campadmin_cs,tradingpost_shsr`.
+
 | Role | Can do |
 | --- | --- |
-| `campadmin` | Add, update and remove any listing; add a list |
-| `campmaster` | Create, update and remove only their own listings (one per camp, any camp) |
+| `campadmin` | Everything at every camp, including alerts to all camps |
+| `campadmin_<camp>` | At that camp: add, update and remove any campmaster listing, add a list, set trading post hours, send that camp's alerts |
+| `campmaster_<camp>` | Create, update and remove their own listing at that camp |
+| `tradingpost_<camp>` | Set trading post hours for that camp |
+| `campmaster`, `tradingpost` | Like the two above, but for any camp |
 
 Invite yourself as `campadmin` first. Send each person their link; it expires, and they must open it to accept. The Free plan allows 25 invited users.
 
 If you set up a custom domain (step 5), do it first so invitations use that domain.
+
+## 4b. Phone notifications (optional)
+Alerts always show on the site. To also send them to phones, the site needs a pair of VAPID keys.
+1. On your computer, in the `api` folder: `npx web-push generate-vapid-keys`
+2. Static Web App > **Settings** > **Environment variables** > add three values, then **Apply**:
+   - `VAPID_PUBLIC_KEY`: the public key
+   - `VAPID_PRIVATE_KEY`: the private key (keep it secret; never commit it)
+   - `VAPID_SUBJECT`: `mailto:` and your email address
+3. Redeploy or wait a minute. The **Phone alerts** page on each camp then lets visitors turn notifications on, and **Send an alert** shows how many phones are signed up.
+
+Visitors choose camps on **/settings.html**. If they block notifications, a website cannot ask again; that page shows how to allow them in the browser settings. iPhones only get notifications for a site added to the Home Screen (iOS 16.4 or newer). Visitors pick each camp and the last day they want its alerts (it starts at the end of the weekend, or the end of an event happening at the camp now), and come back to extend it. Alerts for a camp go to phones following that camp; alerts for all camps go to every phone that still follows at least one. Phones whose dates have all passed are dropped.
 
 ## 5. Custom domain (optional)
 Static Web App > **Custom domains** > **Add**. Create the CNAME record Azure shows at your DNS provider, then validate.
@@ -46,6 +62,9 @@ Static Web App > **Custom domains** > **Add**. Create the CNAME record Azure sho
 - [ ] Save a listing; it appears on the home page
 - [ ] In a private window, a GitHub account with no role gets **No access**
 - [ ] Remove the test listing
+- [ ] **Send an alert** (as `campadmin`): it appears on the camp page within a minute, then end it
+- [ ] Set and save trading post hours; they show on the camp page
+- [ ] On a phone, **Phone alerts** > turn on, send an alert with the notification box ticked, and it arrives
 
 ## 7. Lock down pull requests
 GitHub repo > **Settings** > **Rules** > **Rulesets** > **New branch ruleset**.

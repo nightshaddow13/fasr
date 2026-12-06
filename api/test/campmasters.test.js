@@ -23,7 +23,11 @@ test("only GitHub users with a staff role count", () => {
   assert.strictEqual(staffUser("not base64 json"), null);
   assert.strictEqual(staffUser(header("x", ["authenticated"])), null);
   assert.strictEqual(staffUser(header("x", ["campadmin"], "aad")), null);
-  assert.deepStrictEqual(staffUser(header("Pat", ["campmaster"])), pat);
+  const ALL = ["fasr", "shsr", "cs", "cojb"];
+  assert.deepStrictEqual(staffUser(header("Pat", ["campmaster"])), { user: "pat", admin: false, manage: [], post: ALL });
+  assert.deepStrictEqual(staffUser(header("Pat", ["campmaster_cs"])), { user: "pat", admin: false, manage: [], post: ["cs"] });
+  assert.deepStrictEqual(staffUser(header("Ann", ["campadmin_cs"])), { user: "ann", admin: false, manage: ["cs"], post: ["cs"] });
+  assert.strictEqual(staffUser(header("Sam", ["tradingpost", "campmaster_nowhere"])), null);
 });
 
 test("public list hides expired listings and private fields", async () => {
@@ -95,4 +99,24 @@ test("each camp has its own list, and older records count as Flaming Arrow", asy
   assert.strictEqual((await s.save(admin, entry({ camp: "cs", owner: "pat" }))).status, 400);
   assert.strictEqual((await s.save(admin, entry({ camp: "nowhere" }))).status, 400);
   assert.strictEqual((await s.publicList("nowhere")).status, 404);
+});
+
+test("a camp admin runs only their own camp; a camp-limited campmaster only theirs", async () => {
+  const s = setup();
+  const soule = staffUser(header("ann", ["campadmin_cs"])), arrow = staffUser(header("fay", ["campadmin_fasr"])), cm = staffUser(header("pat", ["campmaster_cs"]));
+  assert.strictEqual((await s.save(soule, entry({ camp: "cs", name: "At Soule", owner: "pat" }))).status, 200);
+  assert.strictEqual((await s.save(soule, entry({ camp: "fasr", name: "Wrong camp" }))).status, 403);
+  assert.strictEqual((await s.save(cm, entry({ camp: "fasr", name: "Wrong camp" }))).status, 403);
+  assert.strictEqual((await s.save(cm, entry({ camp: "cs", name: "Pat renamed", owner: "someone-else" }))).status, 200);
+  const seenBySoule = (await s.list(soule)).body;
+  assert.deepStrictEqual(seenBySoule.campmasters.map((c) => [c.name, c.owner]), [["Pat renamed", "pat"]]);
+  assert.deepStrictEqual(seenBySoule.me.manage, ["cs"]);
+  assert.strictEqual((await s.list(arrow)).body.campmasters.length, 0);
+  const id = seenBySoule.campmasters[0].id;
+  assert.strictEqual((await s.save(arrow, entry({ id, camp: "fasr" }))).status, 403);
+  assert.strictEqual((await s.remove(arrow, { id })).status, 404);
+  assert.strictEqual((await s.bulk(soule, { entries: [entry({ camp: "cs", name: "A", owner: "a1" }), entry({ camp: "fasr", name: "B", owner: "b1" })] })).status, 403);
+  assert.strictEqual((await s.list(soule)).body.campmasters.length, 1);
+  assert.strictEqual((await s.bulk(soule, { entries: [entry({ camp: "cs", name: "A", owner: "a1" })] })).status, 200);
+  assert.strictEqual((await s.remove(soule, { id })).status, 200);
 });
