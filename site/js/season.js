@@ -149,6 +149,7 @@
     let total = 0;
     for (const part of parts) for (let k = 1; k < part.length; k++) total += Math.hypot(part[k][0] - part[k - 1][0], part[k][1] - part[k - 1][1]);
     let walked = 0, bulbs = 0, sprigs = 0;
+    const lit = []; // bulbs go on top of the greenery, once it is all laid down
     for (const part of parts) {
       let d = "M" + part[0].map((v) => v.toFixed(1)).join(" ");
       for (let k = 1; k < part.length; k++) d += " L" + part[k][0].toFixed(1) + " " + part[k][1].toFixed(1);
@@ -176,13 +177,15 @@
             else if (mode === "flicker") { bulb.style.animationDuration = (0.5 + seed * 0.9).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 2).toFixed(2) + "s"; }
             else { bulb.style.animationDuration = (1.2 + seed * 1.8).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 3).toFixed(2) + "s"; }
           }
-          bulb.append(node("ellipse", { cx: (c[0] + nx * 12).toFixed(1), cy: (c[1] + ny * 12).toFixed(1), rx: 3.6, ry: 4.8 }));
-          svg.append(bulb);
+          const bx = (c[0] + nx * 12).toFixed(1), by = (c[1] + ny * 12).toFixed(1);
+          bulb.append(node("ellipse", { class: "xh", cx: bx, cy: by, rx: 10, ry: 12 }), node("ellipse", { cx: bx, cy: by, rx: 5, ry: 6.5 }), node("ellipse", { class: "xs", cx: (+bx - 1.5).toFixed(1), cy: (+by - 2).toFixed(1), rx: 1.6, ry: 2.4 }));
+          lit.push(bulb);
           nextBulb += 28;
         }
       }
       walked += pos;
     }
+    svg.append(...lit);
     // Berries where the swags meet, moss at Brorein, then ornaments on top.
     for (const f of feats) if (f.kind === "berry") svg.append(node("circle", { cx: f.x - 4, cy: f.y + 2, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: f.x + 3, cy: f.y + 3, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: f.x, cy: f.y - 2, r: 2.2, fill: "#f2b632" }));
     if (camp === "cojb") { // Spanish moss: long grey-green wisps draped from the strand, in clumps
