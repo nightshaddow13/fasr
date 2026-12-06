@@ -28,21 +28,18 @@ footer .install{margin-top:16px}
 footer .install[hidden]{display:none}
 footer .install .btn{color:#fff;border-color:#fff}
 /* Holiday decor (js/season.js): garland blends into the header and footer instead of sitting on a plain band */
-html.xmas body{position:relative}
-html.xmas header.hero{padding-top:82px;position:relative}
-html.xmas footer{padding-bottom:104px}
-.xmas-lights{position:absolute;z-index:40;pointer-events:none;overflow:hidden;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+html.xmas body,html.winter body{position:relative}
+.xmas-lights{position:absolute;left:0;right:0;z-index:40;pointer-events:none;overflow:hidden}
 .xmas-lights svg{display:block}
-.xg-top{top:0;left:0;right:0;height:86px}
-.xg-bottom{bottom:28px;left:0;right:0;height:72px}
+html.xmas header.hero{padding-top:82px}
+html.xmas header.hero,html.winter header.hero{position:relative}
+html.winter footer{padding-bottom:64px}
+html.xmas footer{padding-bottom:104px}
 .xmas-drift{position:absolute;bottom:0;left:0;right:0;height:46px;z-index:42;pointer-events:none;filter:drop-shadow(0 -2px 4px rgba(0,0,0,.18))}
 .xmas-drift svg{display:block}
 .xmas-drift.grow svg{transform-origin:50% 100%;animation:drift-grow 150s linear forwards}
 @keyframes drift-grow{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
-.xg-side{position:fixed;top:0;bottom:0;width:58px;opacity:.95}
-.xg-left{left:0}.xg-right{right:0}
 .xo{transform-box:fill-box;transform-origin:50% 0;animation:xo-sway 4s ease-in-out infinite alternate}
-.xg-bottom .xo,.xg-side .xo{animation:none}
 @keyframes xo-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){.xo{animation:none}}
 .xmas-snow{position:fixed;inset:0;width:100%;height:100%;z-index:41;pointer-events:none}
@@ -58,10 +55,10 @@ html.xmas footer{padding-bottom:104px}
 .xmas-lights[data-mode="flicker"] .xl{animation:xl-flicker .8s linear infinite}
 .xmas-lights[data-mode="chase"] .xl{animation:xl-chase 1.8s linear infinite}
 .xmas-lights[data-mode="wave"] .xl{animation:xl-wave 2.6s ease-in-out infinite}
-@keyframes xl-twinkle{from{filter:brightness(.45)}to{filter:brightness(1.3) drop-shadow(0 0 5px #fff)}}
-@keyframes xl-flicker{0%{filter:brightness(1)}15%{filter:brightness(.55)}30%{filter:brightness(1.3) drop-shadow(0 0 6px #ffb23a)}50%{filter:brightness(.8)}70%{filter:brightness(1.25) drop-shadow(0 0 5px #ffb23a)}85%{filter:brightness(.6)}100%{filter:brightness(1)}}
-@keyframes xl-chase{0%,60%,100%{filter:brightness(.4)}10%,30%{filter:brightness(1.35) drop-shadow(0 0 6px #fff)}}
-@keyframes xl-wave{0%,100%{filter:brightness(.45)}50%{filter:brightness(1.35) drop-shadow(0 0 6px #fff)}}
+@keyframes xl-twinkle{from{opacity:.4}to{opacity:1}}
+@keyframes xl-flicker{0%{opacity:1}15%{opacity:.5}30%{opacity:1}50%{opacity:.7}70%{opacity:1}85%{opacity:.55}100%{opacity:1}}
+@keyframes xl-chase{0%,60%,100%{opacity:.4}10%,30%{opacity:1}}
+@keyframes xl-wave{0%,100%{opacity:.4}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.xmas-lights .xl{animation:none!important}}
 
 /* Special days on the trading post desk */

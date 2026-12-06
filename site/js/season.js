@@ -1,7 +1,8 @@
 "use strict";
 // Holiday decor: garland with lights and ornaments around the page (top and bottom scroll with the page, the sides stay put on wider screens),
 // ornaments and lights that fit each camp, and falling snow.
-// Shown from the day after Thanksgiving (fourth Thursday of November) through January 7. ?season=on or ?season=off previews it.
+// Garland, lights and ornaments: day after Thanksgiving (fourth Thursday of November) through January 7. Snow and icicles stay until the end of February.
+// ?season=on, ?season=winter (snow and icicles only) or ?season=off previews it.
 (function () {
   const today = new Date();
   const year = today.getFullYear();
@@ -11,8 +12,11 @@
   };
   const day = new Date(year, today.getMonth(), today.getDate());
   const inSeason = day > thanksgiving(year) || day <= new Date(year, 0, 7);
+  // Snow and icicles stay on through the end of February, after the garland comes down.
+  const inWinter = inSeason || day < new Date(year, 2, 1);
   const force = new URLSearchParams(location.search).get("season");
-  if (force === "off" || (force !== "on" && !inSeason)) return;
+  if (force === "off" || (force !== "on" && !inWinter)) return;
+  const garlandOn = force === "on" ? true : force === "winter" ? false : inSeason;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const NS = "http://www.w3.org/2000/svg";
@@ -100,90 +104,116 @@
     return defs;
   }
 
-  // One strand of garland along a side. sign: which way it sags (into the page).
-  // Positions along it are given as (u, v): u along the edge, v out from the edge.
-  function garland(side, length, thick, { scallop, drop, ornaments, hang, tie }) {
-    const horizontal = side === "top" || side === "bottom";
-    const sign = side === "top" || side === "left" ? 1 : -1;
-    const base = 24;
-    const at = (u, v) => { const o = side === "top" || side === "left" ? base + v : thick - base - v; return horizontal ? [u, o] : [o, u]; };
-    const w = horizontal ? length : thick, h = horizontal ? thick : length;
-    const svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, class: "xg" });
-    const count = Math.ceil(length / scallop);
-    let d = "M" + at(0, 0).join(" ");
-    for (let i = 0; i < count; i++) d += " Q" + at(i * scallop + scallop / 2, drop * 2).join(" ") + " " + at((i + 1) * scallop, 0).join(" ");
-    // A thick rope of native greenery: a dark core, then sprigs fanned out on both sides along the strand.
-    const pid = "s" + strands++ + "-";
-    svg.append(sprigDefs(pid), node("path", { d, fill: "none", stroke: CORE, "stroke-width": 13, "stroke-linecap": "round" }));
-    for (let u = 2, n = 0; u < length - 2; u += 6.5, n++) {
-      const t = (u % scallop) / scallop, v = 4 * (1 - t) * t * drop, slope = (4 * drop * (1 - 2 * t)) / scallop;
-      const [x, y] = at(u, v);
-      const tx = horizontal ? 1 : sign * slope, ty = horizontal ? sign * slope : 1;
-      const theta = (Math.atan2(ty, tx) * 180) / Math.PI;
-      const side = n % 2 ? 1 : -1, jit = ((n * 7919) % 100) / 100, jit2 = ((n * 104729) % 100) / 100;
-      const kind = MIXPLANTS[n % MIXPLANTS.length], shades = (GREENS[kind] || [null]).length;
-      svg.append(node("use", { href: "#" + pid + kind + (Math.floor(jit * 7) % shades), transform: "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + (theta + side * (52 + jit * 30) + 90).toFixed(0) + ") scale(" + (0.85 + jit2 * 0.4).toFixed(2) + ")" }));
-    }
-    // Spanish moss draped from the live oaks at Brorein.
-    if (camp === "cojb") {
-      for (let i = 0; i < count; i++) {
-        const u = i * scallop + scallop * (0.3 + 0.4 * (i % 2)), [x, y] = at(u, 4 * 0.5 * 0.5 * drop);
-        const out = (n) => (horizontal ? [x + n[0], y + n[1] * sign] : [x + n[1] * sign, y + n[0]]);
-        const p = [[0, 0], [-3, 7], [3, 14], [-1, 22], [-4, 30], [0, 38]].map(out);
-        svg.append(node("path", { d: "M" + p[0].join(" ") + " C" + p[1].join(" ") + " " + p[2].join(" ") + " " + p[3].join(" ") + " S" + p[4].join(" ") + " " + p[5].join(" "), stroke: "#b9c1b6", "stroke-width": 2.2, fill: "none", opacity: 0.85, "stroke-linecap": "round" }));
+  // The garland is one continuous strand around the page: along the top (inside the header, so alert banners above it are not
+  // covered), round the corners, down both sides, along the bottom and back up. On narrower screens it is just the top and bottom.
+  const BASE = 24, BOTTOM = 56, R = 32; // centerline distance from the top/sides, from the bottom, and the corner radius
+  const polyline = (pts, from) => pts.forEach((pt) => from.push(pt));
+  function frame(w, H, full) {
+    const scallop0 = w < 500 ? 120 : 170, drop = 14;
+    const feats = []; // ornaments, berries, moss: placed once the strand is laid out
+    // Edges of the strand, as lists of points about 3 px apart, in the direction of travel (clockwise).
+    const arc = (cx, cy, a0, a1) => { const out = []; const steps = Math.max(6, Math.ceil((Math.abs(a1 - a0) * R) / 3)); for (let k = 1; k < steps; k++) { const a = a0 + ((a1 - a0) * k) / steps; out.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); } return out; };
+    function swag(x0, x1, y, dir, label) { // dir 1: sags down (top edge), -1: sags up (bottom edge); travel from x0 to x1
+      const len = Math.abs(x1 - x0), n = Math.max(1, Math.round(len / scallop0)), S = len / n, out = [], step = x1 > x0 ? 1 : -1;
+      for (let u = 0; u <= len; u += 3) {
+        const t = (u % S) / S;
+        out.push([x0 + step * u, y + dir * 4 * (1 - t) * t * drop]);
       }
+      for (let k = 0; k <= n; k++) feats.push({ kind: "berry", x: x0 + step * k * S, y });
+      for (let k = 0; k < n; k++) feats.push({ kind: "orn", side: label, i: k, x: x0 + step * (k + 0.5) * S, y: y + dir * drop, moss: k });
+      return out;
     }
-    const sagAt = (u) => { const t = (u % scallop) / scallop; return 4 * (1 - t) * t * drop; };
-    // Berries and a small bow where the swags meet.
-    for (let i = 0; i <= count; i++) {
-      const [x, y] = at(i * scallop, 0);
-      svg.append(node("circle", { cx: x - 4, cy: y + 2, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: x + 3, cy: y + 3, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: x, cy: y - 2, r: 2.2, fill: "#f2b632" }));
+    const pts = [];
+    const top = swag(full ? BASE + R : 0, full ? w - BASE - R : w, BASE, 1, "top");
+    const bottom = swag(full ? w - BASE - R : w, full ? BASE + R : 0, H - BOTTOM, -1, "bottom");
+    polyline(top, pts);
+    if (full) {
+      polyline(arc(w - BASE - R, BASE + R, -Math.PI / 2, 0), pts);
+      for (let y = BASE + R; y <= H - BOTTOM - R; y += 3) pts.push([w - BASE, y]);
+      for (let y = BASE + R + 90; y < H - BOTTOM - R - 40; y += 170) feats.push({ kind: "orn", side: "right", i: Math.round(y / 170), x: w - BASE - 20, y, from: [w - BASE, y] });
+      polyline(arc(w - BASE - R, H - BOTTOM - R, 0, Math.PI / 2), pts);
     }
-    // Ornaments at the low point of each swag: hung on a string at the top, set on the strand elsewhere.
-    if (ornaments) {
-      for (let i = 0; i < count; i++) {
-        const u = i * scallop + scallop / 2, [x, y] = at(u, tie || drop);
-        const art = MIX[i % MIX.length]();
-        const group = node("g", { class: "xo", transform: "translate(" + x + " " + y + ")" });
-        if (hang) {
-          group.append(node("path", { d: "M0 0 V" + hang, stroke: "#c9b27a", "stroke-width": 1 }));
-          art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 " + hang + ")");
-        } else if (tie) {
-          // Straight side garland: each ornament hangs from a short tie, down beside the strand.
-          const [x0, y0] = at(u, 0);
-          svg.append(node("path", { d: "M" + x0 + " " + y0 + " L" + x + " " + y, stroke: "#c9b27a", "stroke-width": 1 }));
-        } else art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 " + -5 * sign + ") scale(.8)");
-        group.append(art);
-        svg.append(group);
+    const startBottom = pts.length;
+    polyline(bottom, pts);
+    if (full) {
+      polyline(arc(BASE + R, H - BOTTOM - R, Math.PI / 2, Math.PI), pts);
+      for (let y = H - BOTTOM - R; y >= BASE + R; y -= 3) pts.push([BASE, y]);
+      for (let y = H - BOTTOM - R - 90; y > BASE + R + 40; y -= 170) feats.push({ kind: "orn", side: "left", i: Math.round(y / 170) + 3, x: BASE + 20, y, from: [BASE, y] });
+      polyline(arc(BASE + R, BASE + R, Math.PI, 1.5 * Math.PI), pts);
+    }
+    // Where the strand breaks (top to bottom when there are no sides) is handled by drawing two separate paths.
+    const parts = full ? [pts] : [pts.slice(0, startBottom), pts.slice(startBottom)];
+    const svg = node("svg", { width: w, height: H, viewBox: "0 0 " + w + " " + H, class: "xg" });
+    const pid = "s0-";
+    svg.append(sprigDefs(pid));
+    let total = 0;
+    for (const part of parts) for (let k = 1; k < part.length; k++) total += Math.hypot(part[k][0] - part[k - 1][0], part[k][1] - part[k - 1][1]);
+    let walked = 0, bulbs = 0, sprigs = 0;
+    for (const part of parts) {
+      let d = "M" + part[0].map((v) => v.toFixed(1)).join(" ");
+      for (let k = 1; k < part.length; k++) d += " L" + part[k][0].toFixed(1) + " " + part[k][1].toFixed(1);
+      if (full) d += " Z";
+      svg.append(node("path", { d, fill: "none", stroke: CORE, "stroke-width": 13, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      // Walk along the strand: a sprig every few pixels, a bulb every so often.
+      let nextSprig = 2, nextBulb = 14, pos = 0;
+      for (let k = 1; k < part.length - 1; k++) {
+        const a = part[k - 1], b = part[k + 1], c = part[k];
+        pos += Math.hypot(c[0] - a[0], c[1] - a[1]) / 2 + (k === 1 ? 0 : 0);
+        const theta = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+        const tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
+        const nx = -ty / tl, ny = tx / tl; // toward the inside of the page
+        while (pos >= nextSprig) {
+          const sg = sprigs++, jit = ((sg * 7919) % 100) / 100, jit2 = ((sg * 104729) % 100) / 100;
+          const kind = MIXPLANTS[sg % MIXPLANTS.length], shades = (GREENS[kind] || [null]).length, side = sg % 2 ? 1 : -1;
+          svg.append(node("use", { href: "#" + pid + kind + (Math.floor(jit * 7) % shades), transform: "translate(" + c[0].toFixed(1) + " " + c[1].toFixed(1) + ") rotate(" + (theta + side * (52 + jit * 30) + 90).toFixed(0) + ") scale(" + (0.85 + jit2 * 0.4).toFixed(2) + ")" }));
+          nextSprig += 6.5;
+        }
+        if (pos >= nextBulb) {
+          const n = bulbs++, bulb = node("g", { class: "xl xl" + (n % 4) }), seed = ((n * 7919) % 100) / 100, at = (walked + pos) / total;
+          if (!calm) {
+            if (mode === "chase") { bulb.style.animationDuration = "1.8s"; bulb.style.animationDelay = (-n * 0.2).toFixed(2) + "s"; }
+            else if (mode === "wave") { bulb.style.animationDuration = "2.6s"; bulb.style.animationDelay = (-at * 12).toFixed(2) + "s"; }
+            else if (mode === "flicker") { bulb.style.animationDuration = (0.5 + seed * 0.9).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 2).toFixed(2) + "s"; }
+            else { bulb.style.animationDuration = (1.2 + seed * 1.8).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 3).toFixed(2) + "s"; }
+          }
+          bulb.append(node("ellipse", { cx: (c[0] + nx * 12).toFixed(1), cy: (c[1] + ny * 12).toFixed(1), rx: 3.6, ry: 4.8 }));
+          svg.append(bulb);
+          nextBulb += 28;
+        }
       }
+      walked += pos;
     }
-    // String lights run along the strand between the ornaments.
-    for (let u = 16, n = 0; u < length - 8; u += 26, n++) {
-      const [x, y] = at(u, sagAt(u) + 4 * sign * 0);
-      const bulb = node("g", { class: "xl xl" + (n % 4) });
-      const seed = ((n * 7919) % 100) / 100; // fixed per bulb so a resize does not reshuffle the lights
-      if (!calm) {
-        if (mode === "chase") { bulb.style.animationDuration = "1.8s"; bulb.style.animationDelay = (-n * 0.2).toFixed(2) + "s"; }
-        else if (mode === "wave") { bulb.style.animationDuration = "2.6s"; bulb.style.animationDelay = (-(u / length) * 3.9).toFixed(2) + "s"; }
-        else if (mode === "flicker") { bulb.style.animationDuration = (0.5 + seed * 0.9).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 2).toFixed(2) + "s"; }
-        else { bulb.style.animationDuration = (1.2 + seed * 1.8).toFixed(2) + "s"; bulb.style.animationDelay = (-seed * 3).toFixed(2) + "s"; }
+    // Berries where the swags meet, moss at Brorein, then ornaments on top.
+    for (const f of feats) if (f.kind === "berry") svg.append(node("circle", { cx: f.x - 4, cy: f.y + 2, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: f.x + 3, cy: f.y + 3, r: 2.6, fill: "#d92b2b" }), node("circle", { cx: f.x, cy: f.y - 2, r: 2.2, fill: "#f2b632" }));
+    if (camp === "cojb") { // Spanish moss: long grey-green wisps draped from the strand, in clumps
+      const wisp = (x, y, len, k, dx) => {
+        const w = (k % 2 ? 1 : -1) * (3 + (k % 3));
+        const d = dx
+          ? "M" + x + " " + y + " q" + (len * 0.45) * dx + " " + w + " " + len * dx + " " + (w * 0.6 + 6)
+          : "M" + x + " " + y + " c" + w + " " + len * 0.3 + " " + -w + " " + len * 0.6 + " " + w * 0.5 + " " + len;
+        svg.append(node("path", { d, stroke: k % 3 ? "#aab8a4" : "#c8d1c2", "stroke-width": 2.2 + (k % 2) * 0.8, fill: "none", opacity: 0.88, "stroke-linecap": "round" }));
+      };
+      for (const f of feats) {
+        if (f.kind !== "orn" || (f.side !== "top" && f.side !== "bottom")) continue;
+        if (f.side === "bottom") continue;
+        for (let m = -2; m <= 2; m++) for (let c = 0; c < 2; c++) wisp(f.x + m * 9 + c * 3 + (f.moss % 2 ? 40 : -40), f.y - drop * 0.5 + 2, 22 + ((m * 7 + c * 5 + f.i * 3 + 20) % 5) * 7, m + c + f.i);
       }
-      const out = horizontal ? [0, 12 * sign] : [12 * sign, 0];
-      bulb.append(node("ellipse", { cx: x + out[0], cy: y + out[1], rx: 3.6, ry: 4.8 }));
-      svg.append(bulb);
+      for (const f of feats) if (f.kind === "orn" && (f.side === "left" || f.side === "right")) for (let m = 0; m < 4; m++) wisp(f.from[0] + (f.side === "left" ? 4 : -4) + m * (f.side === "left" ? 4 : -4), f.from[1] - 4 + (m % 2) * 3, 24 + ((m * 5 + f.i) % 4) * 7, m + f.i);
+    }
+    for (const f of feats) {
+      if (f.kind !== "orn") continue;
+      const art = MIX[f.i % MIX.length](), group = node("g", { transform: "translate(" + f.x.toFixed(1) + " " + f.y.toFixed(1) + ")", class: f.side === "top" ? "xo" : "" });
+      if (f.side === "top") {
+        group.append(node("path", { d: "M0 0 V22", stroke: "#c9b27a", "stroke-width": 1 }));
+        art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 22)");
+      } else if (f.side === "bottom") art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 -5) scale(.8)");
+      else svg.append(node("path", { d: "M" + f.from.join(" ") + " L" + f.x + " " + f.y, stroke: "#c9b27a", "stroke-width": 1 })); // side ornaments hang from a short tie
+      group.append(art);
+      svg.append(group);
     }
     return svg;
   }
 
-  const wrap = (cls, svg) => {
-    const box = document.createElement("div");
-    box.className = "xmas-lights " + cls;
-    box.dataset.camp = camp;
-    box.dataset.mode = mode;
-    box.setAttribute("aria-hidden", "true");
-    box.append(svg);
-    return box;
-  };
   // Snow piled along the bottom of the page. It builds up slowly while the page is open (still, for reduced motion).
   function drift(w) {
     const h = 46, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, preserveAspectRatio: "none" });
@@ -196,32 +226,58 @@
     return svg;
   }
 
-  const parts = [];
+  // Icicles hanging along the edge where the header meets the page content.
+  function icicles(w) {
+    const h = 62, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, class: "xg-ice" });
+    svg.append(node("rect", { x: 0, y: 0, width: w, height: 6, fill: "#f4faff", opacity: 1 }));
+    let x = 0, k = 0;
+    while (x < w) {
+      const seed = ((k * 7919) % 100) / 100, seed2 = ((k * 104729) % 100) / 100;
+      const bw = 12 + seed * 12, len = 14 + Math.pow(seed2, 1.5) * 28, tip = x + bw / 2 + (seed - 0.5) * 3;
+      svg.append(node("path", { d: "M" + x.toFixed(1) + " 2 L" + (x + bw).toFixed(1) + " 2 L" + tip.toFixed(1) + " " + (3 + len).toFixed(1) + " Z", fill: "#b9dcf5", stroke: "#5f9fcb", "stroke-width": 1.1, "stroke-linejoin": "round" }));
+      svg.append(node("path", { d: "M" + (x + bw * 0.28).toFixed(1) + " 3 L" + (x + bw * 0.45).toFixed(1) + " 3 L" + (tip - 0.5).toFixed(1) + " " + (len * 0.7).toFixed(1) + " Z", fill: "#ffffff", opacity: 0.9 }));
+      x += bw * 0.85 + 2 + seed2 * 6;
+      k++;
+    }
+    return svg;
+  }
+
+  let frameBox = null, pile = null, builtFor = "";
   function build() {
-    parts.forEach((p) => p.remove());
-    parts.length = 0;
-    const w = Math.max(document.documentElement.clientWidth, 320), wide = innerWidth >= 700;
-    const scallop = w < 500 ? 120 : 170;
-    const top = wrap("xg-top", garland("top", w, 86, { scallop, drop: 14, ornaments: true, hang: 22 }));
-    const bottom = wrap("xg-bottom", garland("bottom", w, 72, { scallop, drop: 12, ornaments: true, hang: 0 }));
-    const pile = document.createElement("div");
+    const w = Math.max(document.documentElement.clientWidth, 320), full = w >= 1100;
+    const hero = document.querySelector("header.hero"), top = hero ? hero.offsetTop : 0;
+    const H = Math.max(document.documentElement.scrollHeight - top, 400);
+    const key = [w, H, top].join(",");
+    if (key === builtFor) return;
+    builtFor = key;
+    if (frameBox) frameBox.remove();
+    if (pile) pile.remove();
+    frameBox = document.createElement("div");
+    frameBox.className = "xmas-lights xmas-frame";
+    frameBox.dataset.camp = camp;
+    frameBox.dataset.mode = mode;
+    frameBox.setAttribute("aria-hidden", "true");
+    frameBox.style.top = top + "px";
+    frameBox.style.height = H + "px";
+    if (hero) {
+      const ice = icicles(w);
+      ice.style.cssText = "position:absolute;left:0;top:" + (hero.offsetHeight - 3) + "px";
+      frameBox.append(ice);
+    }
+    if (garlandOn) frameBox.append(frame(w, H, full));
+    pile = document.createElement("div");
     pile.className = "xmas-drift" + (calm ? "" : " grow");
     pile.setAttribute("aria-hidden", "true");
     pile.append(drift(w));
-    parts.push(top, bottom, pile);
-    if (wide) {
-      const side = (name) => wrap("xg-side xg-" + name, garland(name, innerHeight, 58, { scallop: 170, drop: 0, ornaments: true, hang: 0, tie: 20 }));
-      parts.push(side("left"), side("right"));
-    }
-    // The top garland hangs inside the header, so alert banners above the header are not covered.
-    const hero = document.querySelector("header.hero");
-    (hero || document.body).append(top);
-    document.body.append(...parts.filter((x) => x !== top));
+    document.body.append(frameBox, pile);
   }
-  document.documentElement.classList.add("xmas");
+  document.documentElement.classList.add(garlandOn ? "xmas" : "winter");
   build();
-  let width = innerWidth, height = innerHeight;
-  addEventListener("resize", () => { if (innerWidth !== width || Math.abs(innerHeight - height) > 120) { width = innerWidth; height = innerHeight; build(); } });
+  // Page height changes as sections open and content loads: lay the strand out again, once things settle.
+  let later = 0;
+  const settle = () => { clearTimeout(later); later = setTimeout(build, 350); };
+  addEventListener("resize", settle);
+  if (window.ResizeObserver) new ResizeObserver(settle).observe(document.body);
 
   if (calm) return;
   // Snow: slow flakes on a canvas that never takes clicks.
