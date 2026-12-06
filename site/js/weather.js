@@ -29,17 +29,27 @@
     return { title: "Weekend forecast", days: weekend.length ? weekend : days.filter((d) => isWeekend(d.date)).slice(0, 2) };
   }
 
+  // Show an element by growing it open, so the page eases down instead of jumping. Only when it was hidden; not for reduced motion.
+  const reveal = (el, show) => {
+    const was = el.hidden;
+    el.hidden = !show;
+    if (!show || !was || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const h = el.offsetHeight;
+    el.style.overflow = "hidden";
+    el.animate([{ height: "0px", opacity: 0, marginTop: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0 }, { height: h + "px", opacity: 1 }], { duration: 600, easing: "ease-out" }).finished
+      .catch(() => {}).then(() => { el.style.overflow = ""; });
+  };
+
   function draw(data) {
     const ok = data.state === "ok";
     const storm = ok && data.storm && Date.parse(data.storm.end) > Date.now() ? data.storm : null;
-    $("storm").hidden = !storm;
     if (storm) {
       const start = Date.parse(storm.start) <= Date.now() ? "In the forecast now" : "Around " + when(storm.start);
       const text = start + ", until about " + when(storm.end) + (storm.chance ? " · " + storm.chance + "% chance of precipitation" : "");
       if ($("stormWhen").textContent !== text) $("stormWhen").textContent = text; // do not make screen readers repeat it
     }
+    reveal($("storm"), !!storm); // after the text is in, so its height is known
 
-    $("wxNow").hidden = !ok;
     const key = ok ? data.current.kind + data.current.night : "";
     if (key !== layerKey) {
       if (layer) layer.remove();
@@ -48,6 +58,7 @@
       layerKey = key;
     }
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
+    reveal($("wxNow"), ok); // after the badge is in, so its height is known
 
     if (!ok) return $("wxDays").replaceChildren(unavailable());
     const shown = pick(data.days);
