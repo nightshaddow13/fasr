@@ -38,7 +38,6 @@ function draw(data) {
   me = data.me;
   records = data.campmasters;
   $("who").textContent = "Signed in as " + me.user + (me.admin ? " (admin)" : me.manage.length ? " (camp admin)" : "");
-  $("staffLinks").hidden = !me.manage.length;
   // Only the camps this account is set up for.
   [...$("fCamp").options].forEach((o) => { o.hidden = o.disabled = !me.post.includes(o.value); });
   if (!me.post.includes(camp())) $("fCamp").value = me.post[0];
@@ -52,8 +51,6 @@ function drawCamp() {
   $("ownerField").hidden = !manager();
   $("bulkSection").hidden = !manager();
   $("cancel").hidden = !manager();
-  $("hoursLink").hidden = !manager();
-  $("hoursLink").href = "/tradingpost.html?camp=" + camp();
   $("listTitle").textContent = manager() ? "Everyone on file" : "On file for you";
   fill(manager() ? null : list[0]);
   $("list").replaceChildren(...list.map(card));

@@ -24,6 +24,6 @@
 .follow:has(input[type=checkbox]:not(:checked)) .until-bits{display:none}
 .offline{position:sticky;top:0;z-index:95;padding:8px 16px;text-align:center;font-weight:700;background:#3b3b3b;color:#fff;border-bottom:4px solid var(--sun)}
 .offline[hidden]{display:none}
-footer .install{margin-top:12px}
+footer .install{margin-top:16px}
 footer .install[hidden]{display:none}
 footer .install .btn{color:#fff;border-color:#fff}

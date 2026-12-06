@@ -26,6 +26,11 @@
     line.textContent = "Install this site as an app: tap Share, then Add to Home Screen.";
     line.hidden = false;
   }
+  else {
+    // Until the browser offers its own install button (or if it never does), say where to find it.
+    line.textContent = "Install this site as an app: open your browser menu and choose Install app or Add to Home screen.";
+    line.hidden = false;
+  }
   let prompt = null;
   addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
