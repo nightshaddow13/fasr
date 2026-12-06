@@ -64,6 +64,27 @@
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
+    {
+      "route": "/staff.html",
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "campmaster",
+        "campmaster_fasr",
+        "campmaster_shsr",
+        "campmaster_cs",
+        "campmaster_cojb",
+        "tradingpost",
+        "tradingpost_fasr",
+        "tradingpost_shsr",
+        "tradingpost_cs",
+        "tradingpost_cojb"
+      ],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
     { "route": "/sw.js", "headers": { "Cache-Control": "no-cache" } },
     { "route": "/api/staff/*", "allowedRoles": [
         "campadmin",
