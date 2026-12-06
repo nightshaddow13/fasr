@@ -55,3 +55,8 @@ html.xmas body{padding-top:36px;position:relative}
 .special-row .btn{justify-self:start}
 .tp-special{margin-top:0}
 h4{margin:14px 0 4px}
+/* On wider screens a special day is one row: date, opens, closes, note, remove */
+@media (min-width:760px){
+  .special-row{grid-template-columns:190px 260px 1fr auto;align-items:center;gap:12px}
+  .special-row .btn{justify-self:end}
+}

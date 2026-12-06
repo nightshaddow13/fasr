@@ -13,7 +13,7 @@ function drawCampmasters(list) {
   });
   if (!cards.length) {
     const card = el("div", "torn cm");
-    card.append(el("div", "name", "No campmaster listed right now"), el("div", "small", "Call the camp ranger, " + RANGER.name + ":"), telLink(RANGER.phone));
+    card.append(el("div", "name", "No campmaster listed right now"), el("div", "small", "Call the camp ranger, " + RANGER.name), telLink(RANGER.phone));
     cards.push(card);
   }
   $("cmList").replaceChildren(...cards);
