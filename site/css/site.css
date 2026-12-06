@@ -94,3 +94,11 @@ header h1:not(.sr-only){font:700 2rem var(--head);margin:8px 0}
 .camp strong{font:700 1.5rem var(--head);color:var(--panel)}
 .camp img{width:120px;height:120px;object-fit:contain}
 .hero.compact{padding-bottom:16px}
+
+/* Spacing for button rows and pickers on the staff pages */
+main > .actions{margin:18px 0 22px}
+.actions .btn,.row .btn{padding:12px 18px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+main > select{margin:4px 0 6px}
+.row{gap:12px;margin-top:18px}
+footer > .wrap > div{margin-top:14px}
+footer a{display:inline-block;padding:4px 2px}

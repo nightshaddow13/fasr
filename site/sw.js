@@ -8,7 +8,7 @@ const FILES = [
   "/js/common.js", "/js/merge.js", "/js/home.js", "/js/sections.js", "/js/lightning.js", "/js/weather.js", "/js/wx.js", "/js/intro.js", "/js/alerts.js", "/js/hours.js", "/js/settings.js", "/js/pwa.js",
   "/assets/icon.png", "/assets/logo.png", "/assets/camps/council.png", "/assets/camps/shsr.png", "/assets/camps/cs.png", "/assets/camps/cojb.png",
 ];
-const NEVER = /^\/(api\/|\.auth\/|campmaster|tradingpost\.html|sendalert\.html|sw\.js)/; // live data and staff pages
+const NEVER = /^\/(api\/|\.auth\/|campmaster|staff\.html|tradingpost\.html|sendalert\.html|sw\.js)/; // live data and staff pages
 const WAIT_MS = 3000; // on a weak connection, use the saved copy after this long
 
 self.addEventListener("install", (event) => {
