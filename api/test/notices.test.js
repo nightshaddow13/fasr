@@ -195,4 +195,36 @@ test("trading post hours: hours are posted per date", async () => {
   // the same date twice keeps the last one
   await call({ camp: "cs", week: week(), special: [{ date: later(4), open: "09:00", close: "10:00" }, { date: later(4), open: "11:00", close: "12:00" }] });
   assert.deepStrictEqual((await hours.publicGet("cs")).body.special.map((x) => x.open), ["11:00"]);
+
+test("storm check: announces lightning and forecast storms once each, never repeats", async () => {
+  const { createStorms } = require("../src/lib/storms");
+  const made = [], states = new Map();
+  const alerts = { create: async (who, body) => { made.push(body); return { status: 200 }; } };
+  const state = { list: async () => [...states].map(([rowKey, data]) => ({ rowKey, data })), put: async (k, v) => states.set(k, v) };
+  let lx = { state: "inactive" }, storm = null;
+  const t = new Date("2026-07-10T15:00:00Z");
+  const check = createStorms({ alerts, state, lightning: new Proxy({}, { get: (_, camp) => async () => (camp === "cs" ? lx : { state: "inactive" }) }), weather: new Proxy({}, { get: (_, camp) => async () => (camp === "cs" ? { state: "ok", storm } : { state: "ok", storm: null }) }), now: () => t });
+  await check();
+  assert.strictEqual(made.length, 0);
+  lx = { state: "active", secondsLeft: 1800 };
+  await check(); await check();
+  assert.strictEqual(made.length, 1); // announced once, not every run
+  assert.deepStrictEqual([made[0].camp, made[0].level, made[0].push], ["cs", "warning", true]);
+  lx = { state: "unknown" };
+  await check();
+  lx = { state: "active" };
+  await check();
+  assert.strictEqual(made.length, 1); // an unreadable feed in between does not reset it
+  lx = { state: "inactive" };
+  await check();
+  lx = { state: "active" };
+  await check();
+  assert.strictEqual(made.length, 2); // a new lightning alert is announced again
+  storm = { start: "2026-07-10T23:00:00Z", end: "2026-07-11T01:00:00Z", chance: 60 }; // 8 hours away
+  await check();
+  assert.strictEqual(made.length, 2);
+  storm = { start: "2026-07-10T17:00:00Z", end: "2026-07-10T19:00:00Z", chance: 60 }; // 2 hours away
+  await check(); await check();
+  assert.strictEqual(made.length, 3);
+  assert.match(made[2].message, /Thunderstorms in the forecast around/);
 });

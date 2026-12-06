@@ -1,0 +1,27 @@
+name: Storm check
+
+# Every 10 minutes (GitHub may run it a few minutes late): asks the site to check each camp's lightning
+# alert and thunderstorm forecast and notify phones that follow that camp.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: storm-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run the storm check
+        env:
+          STORM_CRON_KEY: ${{ secrets.STORM_CRON_KEY }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 2 \
+            -X POST -H "x-storm-key: $STORM_CRON_KEY" \
+            https://fasr.goss.quest/api/internal/storms
