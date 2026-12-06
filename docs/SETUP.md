@@ -53,6 +53,15 @@ Alerts always show on the site. To also send them to phones, the site needs a pa
 
 Visitors choose camps on **/settings.html**. If they block notifications, a website cannot ask again; that page shows how to allow them in the browser settings. iPhones only get notifications for a site added to the Home Screen (iOS 16.4 or newer). Visitors pick each camp and the last day they want its alerts (it starts at the end of the weekend, or the end of an event happening at the camp now), and come back to extend it. Alerts for a camp go to phones following that camp; alerts for all camps go to every phone that still follows at least one. Phones whose dates have all passed are dropped.
 
+## 4c. Automatic storm notifications (optional)
+
+A GitHub Actions job (`.github/workflows/storm-check.yml`) asks the site every 10 minutes to check each camp's lightning alert and thunderstorm forecast. When a lightning alert starts, or thunderstorms are forecast within about 3 hours, the camp page shows a warning and phones following that camp get a notification. Each storm is announced once. Needs 4b (VAPID keys) first.
+
+1. Make a long random key (PowerShell): `[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))`. Keep it private.
+2. Azure portal, the Static Web App, Settings, Environment variables: add `STORM_CRON_KEY` with that key. Save.
+3. GitHub, the repo, Settings, Secrets and variables, Actions, New repository secret: name `STORM_CRON_KEY`, same value.
+4. Actions tab, "Storm check", Run workflow, to test. A green run means the site accepted the key. Scheduled runs can be a few minutes late, and GitHub pauses schedules on a repo with no activity for 60 days (turn it back on in the Actions tab).
+
 ## 5. Custom domain (optional)
 Static Web App > **Custom domains** > **Add**. Create the CNAME record Azure shows at your DNS provider, then validate.
 
