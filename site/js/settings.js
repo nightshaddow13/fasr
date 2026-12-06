@@ -12,7 +12,9 @@
     const lab = el("label", "small", "Until"); lab.htmlFor = date.id;
     const why = el("small", "small");
     date.oninput = () => { dirty = true; why.textContent = ""; };
-    box.append(label, lab, date, why);
+    const bits = el("div", "until-bits");
+    bits.append(lab, date, why);
+    box.append(label, bits);
     $("camps").append(box);
     rows[id] = { check, date, why, fallback: null };
     check.onchange = () => { dirty = true; date.disabled = !check.checked; if (check.checked && !date.value && rows[id].fallback) { date.value = rows[id].fallback.date; why.textContent = rows[id].fallback.why; } };
