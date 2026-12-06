@@ -1,11 +1,30 @@
 "use strict";
-// Header weather, thunderstorm banner and 3-day forecast. A missing banner never means "safe".
+// Header weather, thunderstorm banner and forecast section (the weekend, or 3 days from the next camp event on a weekday). A missing banner never means "safe".
 (function () {
   const hero = document.querySelector("header.hero");
   const unavailable = () => el("p", "", "The forecast is not available right now.");
   const time = (iso) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "");
   const when = (iso) => time(iso) + (iso.slice(0, 10) === today() ? " today" : iso.slice(0, 10) === addDays(today(), 1) ? " tomorrow" : "");
-  let layer = null, layerKey = "";
+  let layer = null, layerKey = "", events = [];
+  const MEETING = /roundtable|committee|meeting|training/i; // district business is not a camp event to plan weather for
+  const isWeekend = (date) => [0, 6].includes(new Date(date + "T12:00:00").getDay());
+
+  // The days to show: a camp event that touches a weekday wins (its first 3 days); otherwise the weekend.
+  function pick(days) {
+    const dates = days.map((d) => d.date), first = dates[0], last = dates[dates.length - 1];
+    const weekdayEvent = events
+      .filter((e) => !MEETING.test(e.title) && e.end >= first && e.start <= last)
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .find((e) => dates.some((d) => d >= e.start && d <= e.end && !isWeekend(d)));
+    if (weekdayEvent) {
+      const from = dates.find((d) => d >= weekdayEvent.start) || first;
+      return { title: "Forecast for " + weekdayEvent.title, days: days.filter((d) => d.date >= from).slice(0, 3) };
+    }
+    // Saturday and Sunday together; on a Sunday, the coming weekend.
+    const start = days.find((d) => isWeekend(d.date) && !(d.date === today() && new Date().getDay() === 0 && days.length > 2)) || days.find((d) => isWeekend(d.date));
+    const next = start && addDays(start.date, 1);
+    return { title: "Weekend forecast", days: days.filter((d) => start && (d.date === start.date || (d.date === next && isWeekend(next)))) };
+  }
 
   function draw(data) {
     const ok = data.state === "ok";
@@ -28,7 +47,9 @@
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
 
     if (!ok) return $("wxDays").replaceChildren(unavailable());
-    $("wxDays").replaceChildren(...data.days.map((d) => {
+    const shown = pick(data.days);
+    $("fcTitle").textContent = shown.title;
+    $("wxDays").replaceChildren(...shown.days.map((d) => {
       const card = el("div", "torn wx-day");
       const name = d.date === today() ? (d.night ? "Tonight" : "Rest of today") : fmt(d.date, { weekday: "long", month: "short", day: "numeric" });
       card.append(el("h3", "", name), wx.icon(d.kind, d.night), el("p", "", d.text),
@@ -39,7 +60,8 @@
   }
 
   // The camp's opening animation plays first; weather appears when it is done.
-  Promise.all([window.campWeather, window.introDone]).then(([data]) => draw(data));
+  window.campEvents.catch(() => []).then((list) => { events = list; });
+  Promise.all([window.campWeather, window.introDone, window.campEvents.catch(() => [])]).then(([data]) => draw(data));
   setInterval(() => getWeather().then(draw), 10 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) getWeather().then(draw); });
 })();

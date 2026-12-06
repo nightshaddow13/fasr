@@ -67,10 +67,12 @@ $("more").onclick = () => { open = !open; drawMore(); };
 const getJson = (url) => fetch(url, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
 // If the feeds cannot be reached, Flaming Arrow still shows events.json.
 const manual = CAMP_ID === "fasr" ? getJson("/data/events.json").catch(() => null) : Promise.resolve(null);
-Promise.all([manual, getJson("/api/events?camp=" + CAMP_ID).catch(() => null)]).then(([file, feeds]) => {
+window.campEvents = Promise.all([manual, getJson("/api/events?camp=" + CAMP_ID).catch(() => null)]).then(([file, feeds]) => {
   if (!file && (!feeds || (!feeds.ok.council && !feeds.council.length))) {
     $("range").textContent = "Events could not be loaded. Please use the council calendar linked below.";
-    return;
+    return [];
   }
-  drawEvents(mergeEvents(file && file.events, feeds && feeds.heartland, feeds && feeds.council));
+  const events = mergeEvents(file && file.events, feeds && feeds.heartland, feeds && feeds.council);
+  drawEvents(events);
+  return events;
 });
