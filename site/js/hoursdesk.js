@@ -3,6 +3,7 @@
 const DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
 const SLUG = { fasr: "flamingarrow", shsr: "sandhill", cs: "soule", cojb: "brorein" };
 let records = [], allowed = [];
+const specialRows = $("specialRows");
 const asked = new URLSearchParams(location.search).get("camp");
 if (SLUG[asked]) $("fCamp").value = asked;
 const camp = () => $("fCamp").value;
@@ -16,6 +17,23 @@ $("hoursRows").replaceChildren(...DAYS.map(([key, name]) => {
   return row;
 }));
 
+// One special day: a date, optional times (empty = closed), an optional note, and a remove button.
+function specialRow(day) {
+  const row = el("div", "special-row");
+  const date = el("input"), open = el("input"), close = el("input"), note = el("input"), remove = el("button", "btn danger", "Remove");
+  date.type = "date"; open.type = close.type = "time"; note.maxLength = 80; note.placeholder = "Note (optional)";
+  date.value = (day && day.date) || ""; open.value = (day && day.open) || ""; close.value = (day && day.close) || ""; note.value = (day && day.note) || "";
+  date.setAttribute("aria-label", "Date"); open.setAttribute("aria-label", "Opens"); close.setAttribute("aria-label", "Closes"); note.setAttribute("aria-label", "Note");
+  remove.type = "button";
+  remove.onclick = () => row.remove();
+  const times = el("div", "special-times");
+  times.append(open, close);
+  row.append(date, times, note, remove);
+  row.read = () => ({ date: date.value, open: open.value, close: close.value, note: note.value });
+  return row;
+}
+$("addSpecial").onclick = () => specialRows.append(specialRow());
+
 function show() {
   const record = records.find((r) => r.camp === camp());
   for (const [key] of DAYS) {
@@ -23,6 +41,7 @@ function show() {
     $("o-" + key).value = d ? d.open : "";
     $("c-" + key).value = d ? d.close : "";
   }
+  specialRows.replaceChildren(...((record && record.special) || []).map(specialRow));
   $("fNote").value = (record && record.note) || "";
   $("back").href = "/" + SLUG[camp()] + "/";
   say("msg", "");
@@ -40,7 +59,8 @@ $("save").onclick = async () => {
   try {
     const week = {};
     for (const [key] of DAYS) week[key] = { open: $("o-" + key).value, close: $("c-" + key).value };
-    await call({ camp: camp(), week, note: $("fNote").value });
+    const special = [...specialRows.children].map((r) => r.read()).filter((x) => x.date || x.open || x.close || x.note);
+    await call({ camp: camp(), week, special, note: $("fNote").value });
     show();
     say("msg", "Saved.", true);
   } catch (e) { say("msg", e.message); }

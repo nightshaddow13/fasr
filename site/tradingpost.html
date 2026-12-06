@@ -29,8 +29,13 @@
   <p class="msg" id="loadMsg" role="alert"></p>
   <div id="desk" hidden>
     <div class="torn">
-      <p class="small">Leave both times empty for a day the trading post is closed. Times are camp time. These show on the public camp page.</p>
+      <h3>Regular hours</h3>
+      <p class="small">Leave both times empty for a weekday the trading post is closed. Times are camp time. These show on the public camp page.</p>
       <div id="hoursRows"></div>
+      <h3>Special days</h3>
+      <p class="small">A special day replaces the regular hours for that one date. Leave both times empty to mark the trading post closed that day. During a camp event the regular hours do not apply: if you post no hours for any day of the event, visitors see "not posted"; once you post any, the other days of that event show as closed. Old dates drop off on their own.</p>
+      <div id="specialRows"></div>
+      <p><button class="btn ghost" id="addSpecial" type="button">Add a special day</button></p>
       <label for="fNote">Note (optional, for example Closed Dec 25)</label><input id="fNote" maxlength="200">
       <div class="row"><button class="btn" id="save">Save hours</button></div>
       <p class="msg" id="msg" role="status"></p>
