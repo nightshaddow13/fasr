@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Trading post hours | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+<link rel="stylesheet" href="/css/notices.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <img class="logo" id="campLogo" src="/assets/camps/council.png" alt="">
+    <h1>Trading post hours</h1>
+  </div>
+</header>
+<main class="wrap">
+  <h2><span>Trading post hours</span></h2>
+  <p id="who" class="small">Loading…</p>
+  <label for="fCamp">Camp</label>
+  <select id="fCamp"><option value="fasr">Flaming Arrow Scout Reservation</option><option value="shsr">Sand Hill Scout Reservation</option><option value="cs">Camp Soule</option><option value="cojb">Camp Owen J. Brorein</option></select>
+  <p class="msg" id="loadMsg" role="alert"></p>
+  <div id="desk" hidden>
+    <div class="torn">
+      <p class="small">Leave both times empty for a day the trading post is closed. Times are camp time. These show on the public camp page.</p>
+      <div id="hoursRows"></div>
+      <label for="fNote">Note (optional, for example Closed Dec 25)</label><input id="fNote" maxlength="200">
+      <div class="row"><button class="btn" id="save">Save hours</button></div>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
+  </div>
+  <p class="actions"><a class="btn ghost" id="back" href="/">Back to camp page</a><a class="btn ghost" href="/.auth/logout?post_logout_redirect_uri=/">Sign out</a></p>
+</main>
+<footer><div class="wrap">
+  <a href="/">All camps</a> &middot;
+  <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
+</div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/hoursdesk.js"></script>
+</body>
+</html>

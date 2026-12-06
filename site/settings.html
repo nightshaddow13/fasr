@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone alerts | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+<link rel="stylesheet" href="/css/notices.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <img class="logo" id="campLogo" src="/assets/camps/council.png" alt="">
+    <h1>Phone alerts</h1>
+  </div>
+</header>
+<main class="wrap">
+  <p id="intro">Get a notification on this phone when camp staff post an alert for a camp you follow. Lightning alerts are always on each camp page, and notifications never replace them.</p>
+  <p class="status" id="status" role="status"></p>
+  <div class="help" id="iosHelp" hidden><strong>On iPhone or iPad:</strong> notifications only work for a site added to the Home Screen. Tap the Share button, choose <em>Add to Home Screen</em>, then open the site from that icon and come back to this page.</div>
+  <div class="help" id="deniedHelp" hidden>
+    <strong>Notifications are blocked for this site.</strong> A website cannot ask again once they are blocked; they have to be allowed in your browser settings.
+    <ol id="deniedSteps"></ol>
+    <p>After you change it, come back here. This page checks again on its own, or tap the button.</p>
+    <div class="row"><button class="btn ghost" id="recheck">Check again</button></div>
+  </div>
+  <div class="torn" id="panel" hidden>
+    <h3>Camps to follow</h3>
+    <div class="checks" id="camps">
+      <label><input type="checkbox" value="fasr"> Flaming Arrow Scout Reservation</label>
+      <label><input type="checkbox" value="shsr"> Sand Hill Scout Reservation</label>
+      <label><input type="checkbox" value="cs"> Camp Soule</label>
+      <label><input type="checkbox" value="cojb"> Camp Owen J. Brorein</label>
+    </div>
+    <p class="small">Alerts for all camps always come through.</p>
+    <div class="row"><button class="btn" id="enable">Turn on notifications</button><button class="btn ghost" id="save" hidden>Save camps</button><button class="btn danger" id="off" hidden>Turn off</button></div>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+  <p><a id="back" href="/">Back to camps</a></p>
+</main>
+<footer><div class="wrap">
+  <a href="/">All camps</a> &middot;
+  <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
+</div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/settings.js"></script>
+</body>
+</html>

@@ -38,6 +38,8 @@ function draw(data) {
   records = data.campmasters;
   $("who").textContent = "Signed in as " + me.user + (me.admin ? " (admin)" : "");
   $("ownerField").hidden = !me.admin;
+  $("staffLinks").hidden = !me.admin;
+  $("hoursLink").href = "/tradingpost.html?camp=" + camp();
   $("bulkSection").hidden = !me.admin;
   $("cancel").hidden = !me.admin;
   $("listTitle").textContent = me.admin ? "Everyone on file" : "On file for you";

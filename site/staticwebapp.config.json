@@ -15,7 +15,18 @@
       "allowedRoles": ["campmaster", "campadmin"],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
-    { "route": "/api/staff/*", "allowedRoles": ["campmaster", "campadmin"] }
+    {
+      "route": "/tradingpost.html",
+      "allowedRoles": ["tradingpost", "campadmin"],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
+    {
+      "route": "/sendalert.html",
+      "allowedRoles": ["campadmin"],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
+    { "route": "/sw.js", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/api/staff/*", "allowedRoles": ["campmaster", "tradingpost", "campadmin"] }
   ],
   "responseOverrides": {
     "401": { "redirect": "/.auth/login/github?post_login_redirect_uri=.referrer", "statusCode": 302 },
