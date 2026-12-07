@@ -30,3 +30,10 @@ header.hero>.wrap,header.hero>.flames{position:relative;z-index:1}
 .wx-temps{font-weight:700}
 .wx-scene,.wx-badge{animation:wx-in 1s ease-in}
 @keyframes wx-in{from{opacity:0}}
+
+/* Rain puts the fire out: smoke instead of flames */
+.wx-smoke{position:absolute;left:0;right:0;bottom:0;height:120px;overflow:hidden;pointer-events:none}
+.wx-puff{position:absolute;bottom:-40px;border-radius:50%;background:radial-gradient(circle,rgba(205,210,215,.6) 0,rgba(150,158,165,.3) 45%,transparent 70%);opacity:0;animation:wx-smoke 7s ease-out infinite}
+@keyframes wx-smoke{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:.7}100%{transform:translate(var(--drift),-110px) scale(1.9);opacity:0}}
+header.hero>.wx-smoke{z-index:1}
+header.hero>.flames{transition:opacity 1.2s}

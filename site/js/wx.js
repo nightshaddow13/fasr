@@ -97,7 +97,25 @@ const wx = (function () {
     return e;
   }
 
-  return { camp, icon, scene, badge };
+  // Smoke: grey wisps that rise, spread and fade, for a fire put out by rain. Static (a faint haze) for reduced motion.
+  function smoke() {
+    const box = document.createElement("div");
+    box.className = "wx-smoke";
+    box.setAttribute("aria-hidden", "true");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (let i = 0; i < (calm ? 6 : 16); i++) {
+      const puff = document.createElement("span");
+      puff.className = "wx-puff";
+      const size = 70 + ((i * 37) % 60);
+      puff.style.cssText = "left:" + ((i * 61.8) % 100) + "%;width:" + size + "px;height:" + size + "px;--drift:" + (((i * 29) % 70) - 20) + "px";
+      if (!calm) { puff.style.animationDuration = 6 + (i % 5) * 1.3 + "s"; puff.style.animationDelay = -(i * 0.9) + "s"; }
+      else puff.style.opacity = ".35";
+      box.append(puff);
+    }
+    return box;
+  }
+
+  return { camp, icon, scene, badge, smoke };
 })();
 
 const getWeather = () => fetch("/api/weather?camp=" + wx.camp)
