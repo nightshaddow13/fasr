@@ -274,6 +274,7 @@
     windFire(kindNow === "windy");
     windLogo(kindNow === "windy");
     fogged(kindNow === "fog");
+    hero && hero.classList.toggle("wx-lighthouse", CAMP === "cs" && kindNow === "fog"); // Soule's lighthouse only shines in fog
     window.campKind = kindNow;
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known

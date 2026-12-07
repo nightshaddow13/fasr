@@ -117,8 +117,7 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Rain (fire dies to smoke) | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain |
 | Storm (letters blow away, fire dies faster) | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm |
 | Fog (logo and text hidden; fire is only a glow) | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
-| Camp Soule lighthouse | https://fasr.goss.quest/soule/?season=off&weather=clear |
-| Fog at Camp Soule | https://fasr.goss.quest/soule/?season=off&weather=fog |
+| Camp Soule lighthouse (fog only) | https://fasr.goss.quest/soule/?season=off&weather=fog |
 | Windy (letters blow away, fire leans and is blown out, logo swings and blows off after a minute) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
