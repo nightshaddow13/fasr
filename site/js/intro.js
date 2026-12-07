@@ -24,7 +24,7 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], flock: true, birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 7 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 12 }]),
       PARTS([{ f: "shsr-b2full.png", x: 342, y: 204, w: 169, h: 66, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings beat below the body, so it flaps by stretching rather than being cut
       PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 1, piv: [388, 374], amp: 14 }]),
     ] },
@@ -149,6 +149,16 @@
       const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: cfg.flock ? "cubic-bezier(.3,.35,.45,1)" : "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
       bird.parts.forEach((part) => {
+        if (part.dir && part.piv) {
+          // Black filler under a flapping wing: a copy of the wing, left still and clipped to the shoulder, so the root never opens onto the sky.
+          const clip = document.createElementNS(NS, "clipPath"), disc = document.createElementNS(NS, "circle"), id = "wf" + bi + "-" + part.x;
+          clip.id = id; disc.setAttribute("cx", part.piv[0]); disc.setAttribute("cy", part.piv[1]); disc.setAttribute("r", part.fill || 46); clip.append(disc);
+          const under = document.createElementNS(NS, "image");
+          under.setAttribute("href", "/assets/camps/" + part.f.replace(".png", "-k.png"));
+          under.setAttribute("x", part.x); under.setAttribute("y", part.y); under.setAttribute("width", part.w); under.setAttribute("height", part.h);
+          under.setAttribute("clip-path", "url(#" + id + ")");
+          g.append(clip, under);
+        }
         const img = document.createElementNS(NS, "image");
         img.setAttribute("href", "/assets/camps/" + part.f);
         img.setAttribute("x", part.x); img.setAttribute("y", part.y); img.setAttribute("width", part.w); img.setAttribute("height", part.h);
