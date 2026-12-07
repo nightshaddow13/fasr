@@ -225,19 +225,21 @@
     }
     for (const f of feats) {
       if (f.kind !== "orn") continue;
-      const art = MIX[f.i % MIX.length](), group = node("g", { transform: "translate(" + f.x.toFixed(1) + " " + f.y.toFixed(1) + ")", class: f.side === "top" ? "xo" : "" });
-      if (f.side === "top") { // each ornament swings at its own pace, as if the air moved them separately
-        const q = (salt) => { const x = Math.sin(f.i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
-        group.style.animationDuration = (2.6 + q(1) * 3.4).toFixed(2) + "s";
-        group.style.animationDelay = (-q(2) * 6).toFixed(2) + "s";
-        group.style.setProperty("--a", (1.5 + q(3) * 3.5).toFixed(1) + "deg");
-      }
+      const art = MIX[f.i % MIX.length](), group = node("g", { transform: "translate(" + f.x.toFixed(1) + " " + f.y.toFixed(1) + ")" });
+      // Bigger than before, outlined in light and shadowed, so each ornament stands out from the greenery.
+      const big = node("g", { class: "xorn", transform: (f.side === "top" ? "translate(0 30) " : f.side === "bottom" ? "translate(0 -6) " : "") + "scale(" + (f.side === "top" ? 1.7 : 1.5) + ")" }, art);
       if (f.side === "top") {
-        group.append(node("path", { d: "M0 0 V22", stroke: "#c9b27a", "stroke-width": 1 }));
-        art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 22)");
-      } else if (f.side === "bottom") art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 -5) scale(.8)");
-      else svg.append(node("path", { d: "M" + f.from.join(" ") + " L" + f.x + " " + f.y, stroke: "#c9b27a", "stroke-width": 1 })); // side ornaments hang from a short tie
-      group.append(art);
+        // The swaying is on its own group inside the positioned one (a CSS transform would replace the position).
+        const sway = node("g", { class: "xo" }, node("path", { d: "M0 0 V30", stroke: "#e6d49a", "stroke-width": 1.2 }), big);
+        const q = (salt) => { const x = Math.sin(f.i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
+        sway.style.animationDuration = (2.6 + q(1) * 3.4).toFixed(2) + "s"; // each ornament swings at its own pace
+        sway.style.animationDelay = (-q(2) * 6).toFixed(2) + "s";
+        sway.style.setProperty("--a", (1.5 + q(3) * 3.5).toFixed(1) + "deg");
+        group.append(sway);
+      } else {
+        if (f.side !== "bottom") svg.append(node("path", { d: "M" + f.from.join(" ") + " L" + f.x + " " + f.y, stroke: "#e6d49a", "stroke-width": 1.2 })); // side ornaments hang from a short tie
+        group.append(big);
+      }
       svg.append(group);
     }
     return svg;
