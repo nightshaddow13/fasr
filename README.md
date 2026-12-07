@@ -93,7 +93,7 @@ Trading post hours and alerts are also stored in the API, not the repo. Roles ar
 
 **Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and snow and icicles until the end of February. Icicles slowly melt, shatter and regrow, and drip water while it is not raining. Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.
 
-**Weather** (`site/js/wx.js`, `weather.js`) shows the current conditions and a forecast, animates the header (sun, clouds, rain, storm, fog, wind, and stars with the occasional shooting star at night), and shows a banner when a storm is in the forecast. In rain or storms the fire along the bottom of the header is replaced with smoke.
+**Weather** (`site/js/wx.js`, `weather.js`) shows the current conditions and a forecast, animates the header (sun, clouds, rain, storm, fog, wind, and stars with the occasional shooting star at night), and shows a banner when a storm is in the forecast. In rain or storms the fire along the bottom of the header slowly dies back (faster in storms) and smoke takes its place. In wind or storms the camp description loses a letter at a time to the wind, and in wind the fire leans downwind and is slowly blown out from left to right before it catches again.
 
 **Intro** (`site/js/intro.js`) plays once at the top of the page. At Flaming Arrow the arrow flies in, lights the flame on the patch logo, then the bottom fire ignites (or, in rain, ignites and fades to smoke) before the logo glides up into the header.
 
@@ -106,6 +106,24 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 | `season` | `on`, `winter`, `off` | `on` shows garland, snow and icicles; `winter` shows snow and icicles only; `off` hides them all |
 | `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
 | `time` | `night` | With `weather`, shows the night scene |
+
+Ready-made links (swap the host for another camp page to test it there, for example `/sandhill/`):
+
+| What to check | Link |
+| --- | --- |
+| Clear, sunny | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear |
+| Partly cloudy | https://fasr.goss.quest/flamingarrow/?season=off&weather=partly |
+| Cloudy | https://fasr.goss.quest/flamingarrow/?season=off&weather=cloudy |
+| Rain (fire dies to smoke) | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain |
+| Storm (letters blow away, fire dies faster) | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm |
+| Fog | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
+| Windy (letters blow away, fire leans and is blown out) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
+| Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
+| Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
+| Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |
+| Winter: garland, snow, icicles, drips | https://fasr.goss.quest/flamingarrow/?season=on&weather=clear |
+| Winter: snow and icicles only | https://fasr.goss.quest/flamingarrow/?season=winter&weather=partly |
+| Winter in rain (drips stop) | https://fasr.goss.quest/flamingarrow/?season=on&weather=rain |
 
 Reload to replay the intro. After a deploy, hard-refresh once because the service worker (`site/sw.js`) caches the site. Bump its cache name (`camps-vN`) whenever shipped assets change.
 

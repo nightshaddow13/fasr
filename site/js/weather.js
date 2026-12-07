@@ -88,6 +88,46 @@
     })();
   }
 
+  // Windy: the fire along the bottom of the header leans and streams with the wind, and is slowly blown out from left to right,
+  // then catches again.
+  let windy = false;
+  function windFire(on) {
+    const flames = hero && hero.querySelector(":scope > .flames");
+    if (!flames || !flames.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (on === windy) return;
+    windy = on;
+    if (!on) { (flames._wind || []).forEach((a) => a.cancel()); flames._wind = null; if (flames._windCleanup) flames._windCleanup(); return; }
+    const grad = "linear-gradient(to right, transparent 0, transparent 45%, #000 55%, #000 100%)";
+    flames.style.webkitMaskImage = flames.style.maskImage = grad;
+    flames.style.webkitMaskSize = flames.style.maskSize = "300% 100%";
+    flames.style.webkitMaskRepeat = flames.style.maskRepeat = "no-repeat";
+    const lit = "85% 0", out = "15% 0";
+    const sweep = flames.animate([
+      { maskPosition: lit, webkitMaskPosition: lit, opacity: 1, transform: "scaleY(1)", offset: 0 },
+      { maskPosition: lit, webkitMaskPosition: lit, opacity: 1, transform: "scaleY(1)", offset: 0.25 },
+      { maskPosition: out, webkitMaskPosition: out, opacity: 1, transform: "scaleY(.9)", offset: 0.62 },
+      { maskPosition: out, webkitMaskPosition: out, opacity: 0, transform: "scaleY(.9)", offset: 0.68 },
+      { maskPosition: lit, webkitMaskPosition: lit, opacity: 0, transform: "scaleY(.3)", offset: 0.76 },
+      { maskPosition: lit, webkitMaskPosition: lit, opacity: 1, transform: "scaleY(1)", offset: 0.86 },
+      { maskPosition: lit, webkitMaskPosition: lit, opacity: 1, transform: "scaleY(1)", offset: 1 },
+    ], { duration: 44000, iterations: Infinity, easing: "ease-in-out" });
+    sweep.__flames = true;
+    flames.style.transformOrigin = "50% 100%";
+    // Each layer of flame leans downwind by a different, wavering amount.
+    const lean = [...flames.querySelectorAll("path")].map((path, i) => {
+      path.style.transformBox = "view-box";
+      path.style.transformOrigin = "50% 100%";
+      const a = 28 + i * 6, b = a + 14 + i * 3;
+      return path.animate([
+        { transform: "skewX(-" + a + "deg) scaleY(.92)" },
+        { transform: "skewX(-" + b + "deg) scaleY(.82)", offset: 0.5 },
+        { transform: "skewX(-" + (a + 4) + "deg) scaleY(.95)" },
+      ], { duration: 1500 - i * 350, delay: -i * 400, iterations: Infinity, easing: "ease-in-out" });
+    });
+    flames._wind = [sweep, ...lean];
+    flames._windCleanup = () => { flames.style.webkitMaskImage = flames.style.maskImage = ""; flames.style.transformOrigin = ""; };
+  }
+
   function draw(data) {
     const ok = data.state === "ok";
     const storm = ok && data.storm && Date.parse(data.storm.end) > Date.now() ? data.storm : null;
@@ -130,6 +170,7 @@
     const kindNow = ok ? data.current.kind : "";
     document.body.classList.toggle("wx-storming", kindNow === "storm");
     gusts(kindNow === "windy" || kindNow === "storm");
+    windFire(kindNow === "windy");
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known
 
