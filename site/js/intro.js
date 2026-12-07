@@ -23,7 +23,7 @@
       GULL(2, { x: 135, y: 331, w: 28, h: 31 }, { x: 163, y: 331, w: 28, h: 31 }, [163, 345]),
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
-    shsr: { w: 640, h: 588, from: [-1, -0.05], birds: [
+    shsr: { w: 640, h: 588, from: [-1, -0.05], flock: true, birds: [
       PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 16 }]),
       PARTS([{ f: "shsr-b2full.png", x: 342, y: 204, w: 169, h: 66, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings beat below the body, so it flaps by stretching rather than being cut
       PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 1, piv: [388, 374], amp: 14 }]),
@@ -166,8 +166,10 @@
       const g = document.createElementNS(NS, "g");
       g.style.transformBox = "view-box";
       svg.append(g);
-      const dur = 2300 + bi * 350, delay = 250 + bi * 300;
-      const sx = cfg.from[0] * (cfg.w + 400 + bi * 160), sy = cfg.from[1] * cfg.h - bi * 40;
+      // A flock arrives as one, near its final formation, same speed and start; the gulls keep their staggered arrivals.
+      const k = cfg.flock ? 0 : bi;
+      const dur = 2300 + k * 350, delay = 250 + k * 300;
+      const sx = cfg.from[0] * (cfg.w + 400 + k * 160) + (cfg.flock ? cfg.from[0] * bi * 25 : 0), sy = cfg.from[1] * cfg.h - k * 40;
       const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
       bird.parts.forEach((part) => {
