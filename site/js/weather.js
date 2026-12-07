@@ -40,6 +40,54 @@
       .catch(() => {}).then(() => { el.style.overflow = ""; });
   };
 
+
+  // Windy or stormy: the camp description loses a letter at a time to the wind. Each one tumbles off, then comes back.
+  let gustTimer = null, gustText = null;
+  function gusts(on) {
+    const p = hero && hero.querySelector(".wrap > p:not(.wx-now)");
+    if (!p || !p.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!on) {
+      clearTimeout(gustTimer); gustTimer = null;
+      if (gustText !== null) { p.textContent = gustText; gustText = null; }
+      return;
+    }
+    if (gustTimer) return;
+    gustText = p.textContent;
+    p.textContent = "";
+    const sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.textContent = gustText;
+    const vis = document.createElement("span");
+    vis.setAttribute("aria-hidden", "true");
+    const letters = [];
+    gustText.split(" ").forEach((word, i, all) => {
+      const w = document.createElement("span");
+      w.style.cssText = "display:inline-block;white-space:nowrap";
+      for (const ch of word) { const l = document.createElement("span"); l.textContent = ch; l.style.display = "inline-block"; w.append(l); letters.push(l); }
+      vis.append(w);
+      if (i < all.length - 1) vis.append(" ");
+    });
+    p.append(sr, vis);
+    (function blow() {
+      const fast = document.body.classList.contains("wx-storming");
+      gustTimer = setTimeout(() => {
+        const l = letters[Math.floor(Math.random() * letters.length)];
+        if (!l.getAnimations().length) {
+          const dx = 160 + Math.random() * 220, dy = -50 + Math.random() * 90, r = 90 + Math.random() * 250;
+          l.animate([
+            { transform: "none", opacity: 1 },
+            { transform: "translate(" + dx * 0.15 + "px," + dy * 0.1 + "px) rotate(" + r * 0.1 + "deg)", opacity: 1, offset: 0.05 },
+            { transform: "translate(" + dx + "px," + dy + "px) rotate(" + r + "deg)", opacity: 0, offset: 0.22 },
+            { transform: "translate(0," + 10 + "px)", opacity: 0, offset: 0.23 },
+            { transform: "translate(0," + 10 + "px)", opacity: 0, offset: 0.7 },
+            { transform: "none", opacity: 1 },
+          ], { duration: 6000, easing: "ease-in" });
+        }
+        blow();
+      }, (fast ? 350 : 800) + Math.random() * (fast ? 500 : 900));
+    })();
+  }
+
   function draw(data) {
     const ok = data.state === "ok";
     const storm = ok && data.storm && Date.parse(data.storm.end) > Date.now() ? data.storm : null;
@@ -79,6 +127,9 @@
         if (haze) haze.remove();
       }
     }
+    const kindNow = ok ? data.current.kind : "";
+    document.body.classList.toggle("wx-storming", kindNow === "storm");
+    gusts(kindNow === "windy" || kindNow === "storm");
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known
 
