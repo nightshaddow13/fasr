@@ -91,7 +91,7 @@ Trading post hours and alerts are also stored in the API, not the repo. Roles ar
 
 ## Seasons, weather and the intro
 
-**Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and snow and icicles until the end of February. Icicles slowly melt, shatter and regrow. At Flaming Arrow only, they also drip water down to the snow while the fire is burning or it is sunny (not in rain, storms or fog, and never on the camp chooser). Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.
+**Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and icicles until the end of February. Icicles slowly melt, shatter and regrow. At Flaming Arrow only, they also drip water down to the snow while the fire is burning or it is sunny (not in rain, storms or fog, and never on the camp chooser). Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.
 
 **Weather** (`site/js/wx.js`, `weather.js`) shows the current conditions and a forecast, animates the header (sun, clouds, rain, storm, fog, wind, and stars with the occasional shooting star at night), and shows a banner when a storm is in the forecast. In rain or storms the fire along the bottom of the header slowly dies back (faster in storms) and smoke takes its place. In wind or storms the camp description loses a letter at a time to the wind, and in wind the fire leans downwind and is slowly blown out from left to right before it catches again.
 
@@ -103,7 +103,7 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 
 | Parameter | Values | Effect |
 | --- | --- | --- |
-| `season` | `on`, `winter`, `off` | `on` shows garland, snow and icicles; `winter` shows snow and icicles only; `off` hides them all |
+| `season` | `on`, `winter`, `off` | `on` shows garland and icicles; `winter` shows icicles only; `off` hides them all |
 | `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
 | `time` | `night` | With `weather`, shows the night scene |
 
@@ -116,7 +116,7 @@ The best effects, one click each:
 - Storm: https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night
 - Fog, everything vanishes but a glow: https://fasr.goss.quest/flamingarrow/?season=off&weather=fog
 - Starry night with shooting stars: https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night
-- Winter: garland, snow, icicles and drips: https://fasr.goss.quest/flamingarrow/?season=on&weather=clear
+- Winter: garland, icicles and drips: https://fasr.goss.quest/flamingarrow/?season=on&weather=clear
 - Camp Soule's lighthouse at night: https://fasr.goss.quest/soule/?season=off&weather=clear&time=night
 - Camp Soule's lighthouse in fog: https://fasr.goss.quest/soule/?season=off&weather=fog
 
@@ -136,8 +136,8 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
 | Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |
-| Winter: garland, snow, icicles, drips | https://fasr.goss.quest/flamingarrow/?season=on&weather=clear |
-| Winter: snow and icicles only | https://fasr.goss.quest/flamingarrow/?season=winter&weather=partly |
+| Winter: garland, garland, icicles, drips | https://fasr.goss.quest/flamingarrow/?season=on&weather=clear |
+| Winter: icicles only | https://fasr.goss.quest/flamingarrow/?season=winter&weather=partly |
 | Winter in rain (drips stop) | https://fasr.goss.quest/flamingarrow/?season=on&weather=rain |
 
 Reload to replay the intro. After a deploy, hard-refresh once because the service worker (`site/sw.js`) caches the site. Bump its cache name (`camps-vN`) whenever shipped assets change.
