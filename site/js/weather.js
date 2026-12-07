@@ -193,24 +193,40 @@
     })();
   }
 
-  // Camp Soule: a lighthouse behind the logo sweeps its beam across the header.
+  // Camp Soule: a lighthouse behind the logo, seen from the side. Its beam turns in a flat circle at the height of the lamp, so we see it
+  // as a streak that sweeps out to one side, shrinks to a flash as it swings toward us, goes out the other side, and passes behind the logo.
   function lighthouse() {
     const logo = hero && hero.querySelector(".wrap > .logo");
     if (CAMP !== "cs" || !logo) return;
-    const box = document.createElement("div");
-    box.className = "lh";
-    box.setAttribute("aria-hidden", "true");
-    box.innerHTML = '<div class="lh-glow"></div><div class="lh-beam"></div>';
-    hero.insertBefore(box, hero.firstChild);
+    const mk = (cls) => {
+      const box = document.createElement("div");
+      box.className = "lh " + cls;
+      box.setAttribute("aria-hidden", "true");
+      box.innerHTML = '<div class="lh-glow"></div><div class="lh-beam"></div>';
+      return box;
+    };
+    const back = mk("lh-back"), front = mk("lh-front");
+    hero.insertBefore(back, hero.firstChild);
+    hero.append(front);
     const place = () => {
       const h = hero.getBoundingClientRect(), l = logo.getBoundingClientRect();
-      box.style.setProperty("--lx", l.left - h.left + l.width / 2 + "px");
-      box.style.setProperty("--ly", l.top - h.top + l.height * 0.42 + "px");
+      [back, front].forEach((b) => {
+        b.style.setProperty("--lx", l.left - h.left + l.width / 2 + "px");
+        b.style.setProperty("--ly", l.top - h.top + l.height * 0.36 + "px");
+      });
     };
     place();
     window.addEventListener("resize", place);
     logo.addEventListener("load", place);
     if (window.ResizeObserver) new ResizeObserver(place).observe(hero);
+    if (!hero.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const N = 90, PERIOD = 9000;
+    const frames = (el, fn) => el.animate(Array.from({ length: N + 1 }, (_, i) => fn(i / N * 2 * Math.PI, i / N)), { duration: PERIOD, iterations: Infinity, easing: "linear" });
+    // theta 0 points right, sin(theta) > 0 is toward the viewer (in front of the logo), < 0 is away (behind it)
+    [[back, (sy) => Math.min(1, Math.max(0, 0.5 - sy * 1.5)) * 0.9], [front, (sy) => Math.min(1, Math.max(0, 0.5 + sy * 1.5))]].forEach(([box, vis]) => {
+      frames(box.querySelector(".lh-beam"), (th, o) => ({ transform: "scaleX(" + Math.cos(th).toFixed(3) + ")", opacity: vis(Math.sin(th)).toFixed(3), offset: o }));
+      frames(box.querySelector(".lh-glow"), (th, o) => ({ opacity: (0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(th)), 2) * (box === front ? 1 : 0)).toFixed(3), transform: "scale(" + (0.9 + 0.35 * vis(Math.sin(th))).toFixed(3) + ")", offset: o }));
+    });
   }
 
   function draw(data) {
