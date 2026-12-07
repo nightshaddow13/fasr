@@ -107,6 +107,18 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 | `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
 | `time` | `night` | With `weather`, shows the night scene |
 
+### Highlights for the crew
+
+The best effects, one click each:
+
+- Rain, the fire dies to smoke: https://fasr.goss.quest/flamingarrow/?season=off&weather=rain
+- Wind, the whole page blows away over a minute: https://fasr.goss.quest/flamingarrow/?season=off&weather=windy
+- Storm: https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night
+- Fog, everything vanishes but a glow: https://fasr.goss.quest/flamingarrow/?season=off&weather=fog
+- Starry night with shooting stars: https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night
+- Winter: garland, snow, icicles and drips: https://fasr.goss.quest/flamingarrow/?season=on&weather=clear
+- Camp Soule's lighthouse (shines in fog): https://fasr.goss.quest/soule/?season=off&weather=fog
+
 Ready-made links (swap the host for another camp page to test it there, for example `/sandhill/`):
 
 | What to check | Link |
@@ -118,7 +130,7 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Storm (letters blow away, fire dies faster) | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm |
 | Fog (logo and text hidden; fire is only a glow) | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
 | Camp Soule lighthouse (fog only) | https://fasr.goss.quest/soule/?season=off&weather=fog |
-| Windy (letters blow away, fire leans and is blown out, logo swings and blows off after a minute) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
+| Windy (over one minute: letters blow away one at a time, the fire leans and is blown out, the logo swings and blows off for good) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
 | Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |
