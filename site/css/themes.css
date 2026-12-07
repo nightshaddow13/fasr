@@ -32,7 +32,7 @@ body[data-camp="council"] .intro-fire path{animation-name:rise,drift;animation-d
 .intro-spark{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;background:#ffb23a;box-shadow:0 0 8px #ff8a1c;pointer-events:none;opacity:0}
 
 /* Brorein's intro sunset (js/intro.js sunset): a tall sky that scrolls from day to dusk, a sinking sun and fireflies. */
-.intro-sunset{background:linear-gradient(180deg,#ffe7a0 0,#fdb813 16%,#f59a1b 30%,#e86d1f 44%,#8a4a1c 60%,#2d3a22 76%,#0a3a25 88%,#10231a 100%);background-size:100% 320%}
+.intro-sunset{background:linear-gradient(180deg,#ffe7a0 0,#ffd25a 25%,#fcb712 66%,#e86c1e 100%);background-size:100% 300%}
 .intro-sun{position:absolute;left:50%;top:6%;width:min(34vw,170px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fffbe0 0,#ffe27a 35%,#fdb813 62%,#e86d1f 100%);box-shadow:0 0 60px 20px rgba(253,184,19,.55)}
 .intro-firefly{position:absolute;width:6px;height:6px;border-radius:50%;background:#f4ff9a;box-shadow:0 0 10px 4px rgba(224,255,110,.7);pointer-events:none}
 body[data-camp="cs"] header.hero{border-bottom-color:#0a4f7a} /* the water ends in blue, not the green rule that looked like a bank */
