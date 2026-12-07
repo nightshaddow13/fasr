@@ -290,9 +290,9 @@
       const rain = ok && (data.current.kind === "rain" || data.current.kind === "storm");
       const haze = hero.querySelector(":scope > .wx-smoke");
       if (rain && !flames.dataset.dying) {
-        // The fire dies down gradually: about a minute in rain, half that in a storm. It shrinks and dims in stages,
+        // The fire dies down gradually: about 30 seconds in rain, half that in a storm. It shrinks and dims in stages,
         // flaring up a couple of times on the way, while the smoke thickens. If the intro already had it sputtering, carry on from there.
-        const dur = data.current.kind === "storm" ? 30000 : 60000, from = window.introSputter ? 0.9 : 1;
+        const dur = data.current.kind === "storm" ? 15000 : 30000, from = window.introSputter ? 0.9 : 1;
         flames.dataset.dying = "1";
         flames.style.transformOrigin = "50% 100%";
         flames._die = flames.animate([
