@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cojb" ? 4300 : document.body.dataset.camp === "shsr" ? 6600 : document.body.dataset.camp === "cs" ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4850 : (document.body.dataset.camp === "cojb" ? 4300 : document.body.dataset.camp === "shsr" ? 6600 : document.body.dataset.camp === "cs" ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
@@ -243,7 +243,19 @@
     const mover = node("g", { opacity: 0 }, holder);
     // The full logo (its flames and its arrow) sits invisible under the effects and fades in as the arrow lands.
     const full = node("image", { href: fullLogo.src, x: 0, y: 0, width: 640, height: 671, opacity: 0 });
-    svg.append(full, glow, flame, mover);
+    // The target: the "o" starts as an archery target, which the arrow hits before anything catches fire.
+    const [ox, oy] = [385, 371];
+    const target = node("g", {});
+    [[40, "#f4f1e8", "#2a2a2a"], [32, "#1d1d1d", null], [24, "#2f86c8", null], [16, "#d8322a", null], [8, "#ffd23f", null]].forEach(([r, fill, stroke]) =>
+      target.append(node("circle", Object.assign({ cx: ox, cy: oy, r, fill }, stroke ? { stroke, "stroke-width": 2.5 } : {}))));
+    [36, 28, 20, 12].forEach((r) => target.append(node("circle", { cx: ox, cy: oy, r, fill: "none", stroke: "rgba(255,255,255,.35)", "stroke-width": 0.8 })));
+    const char = node("circle", { cx: ox, cy: oy, r: 41, fill: "#2a160c", opacity: 0 });
+    target.append(char);
+    target.style.transformOrigin = ox + "px " + oy + "px";
+    // The arrow quivers about its tip when it lands.
+    const quiver = node("g", {}, mover);
+    quiver.style.transformOrigin = TIP[0] + "px " + TIP[1] + "px";
+    svg.append(full, target, glow, flame, quiver);
     intro.insertBefore(svg, logo.nextSibling);
     // Fly in: start far down the arrow's own line, swing slightly, and arrive tip-first.
     const D = 1100, sx = ux * D, sy = uy * D, bow = 0; // straight along its own line
@@ -257,25 +269,26 @@
       ],
       { duration: 1100, delay: 350, easing: "cubic-bezier(.4,0,.8,.7)", fill: "both" }
     );
-    // Embers shed along the way.
-    for (let i = 0; i < 14; i++) {
-      const f = 0.95 - (i / 14) * 0.95, x = TIP[0] + sx * f, y = TIP[1] + sy * f - bow * 0.5 * Math.sin(Math.PI * (1 - f) * 0.9 + 0.2) * 0.9;
-      const ember = node("circle", { cx: x, cy: y, r: 3 + (i % 3), fill: i % 2 ? "#ffd23f" : "#fb9a1c", opacity: 0 });
-      svg.append(ember);
-      ember.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.2 }, { opacity: 0, transform: "translate(-16px," + (30 + i * 3) + "px)" }], { duration: 700, delay: 350 + (1 - f) * 1000, fill: "both" });
-    }
-    // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
+    // Thunk: the arrow lands in the bullseye; the target jolts back along the arrow's line and the arrow quivers.
     const hit = 350 + 1100;
+    target.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.06)", offset: 0.7 }, { opacity: 1, transform: "scale(1)" }], { duration: 420, delay: 60, easing: "ease-out", fill: "backwards" });
+    target.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + -ux * 7 + "px," + -uy * 7 + "px) rotate(-2deg)", offset: 0.18 }, { transform: "translate(" + ux * 2 + "px," + uy * 2 + "px) rotate(1deg)", offset: 0.45 }, { transform: "translate(0,0)" }], { duration: 380, delay: hit, easing: "ease-out" });
+    quiver.animate([0, 4, -3.2, 2.4, -1.6, 1, -0.5, 0].map((deg, i, all) => ({ transform: "rotate(" + deg + "deg)", offset: i / (all.length - 1) })), { duration: 520, delay: hit, easing: "linear" });
+    // A beat later it catches: the glow flashes, the target chars and burns away, the flame leaps up from the tip and settles,
+    // then it all gives way to the logo's own.
+    const lit = hit + 650;
+    char.animate([{ opacity: 0 }, { opacity: 0.75 }], { duration: 500, delay: lit - 100, easing: "ease-in", fill: "both" });
+    target.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(.88)" }], { duration: 650, delay: lit + 250, easing: "ease-in", fill: "forwards" });
     // The flames along the bottom catch from the arrow, slowly: embers to full fire.
     const fire = intro.querySelector(".intro-fire");
     if (fire) {
       // Nothing burns until the arrow lands. Then the fire catches, embers to flame.
       const ignite = [{ opacity: 0, transform: "scaleY(.3)", filter: "brightness(.3) saturate(.7)" }, { opacity: 1, transform: "scaleY(.65)", filter: "brightness(.7) saturate(1)", offset: 0.3 }, { opacity: 1, transform: "scaleY(1)", filter: "brightness(1) saturate(1)" }];
-      fire.animate(ignite, { duration: 2600, delay: hit, easing: "ease-in-out", fill: "both" });
+      fire.animate(ignite, { duration: 2600, delay: lit, easing: "ease-in-out", fill: "both" });
       if (raining) {
         // Rain at camp: the fire dies back slowly (faster in a storm) and smoke takes its place.
         window.introDied = true; // the page behind starts with the fire already out
-        const start = hit + 1800, dur = raining === "storm" ? 3200 : 5200;
+        const start = lit + 1800, dur = raining === "storm" ? 3200 : 5200;
         fire.style.transformOrigin = "50% 100%";
         fire.animate([{ transform: "scaleY(1)", opacity: 1, filter: "brightness(1)" }, { transform: "scaleY(.6)", opacity: 0.9, filter: "brightness(.7)", offset: 0.55 }, { transform: "scaleY(.15)", opacity: 0, filter: "brightness(.35)" }], { duration: dur, delay: start, easing: "ease-in", fill: "forwards" });
         const smoke = wx.smoke();
@@ -286,8 +299,8 @@
       }
     }
     // The arrow lights the flame first; once that is burning, the full logo (the rest of the flames, and the logo's own arrow) fades in over the bare one, same size and position, and replaces it for the glide.
-    full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit + 900, easing: "ease-in-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
-    glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
+    full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: lit + 900, easing: "ease-in-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
+    glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: lit - 80, fill: "both" }).onfinish = () => glow.remove();
     glow.style.transformBox = "fill-box";
     glow.style.transformOrigin = "50% 50%";
     flame.animate(
@@ -298,15 +311,15 @@
         { opacity: 1, transform: "scale(1.05,1.12)", offset: 0.6 },
         { opacity: 0, transform: "scale(1.02,1.04)" },
       ],
-      { duration: 2200, delay: hit - 40, fill: "both", easing: "ease-out" }
+      { duration: 2200, delay: lit - 40, fill: "both", easing: "ease-out" }
     );
-    arrow.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1500, delay: hit, fill: "both" });
+    arrow.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1500, delay: lit, fill: "both" });
     // Sparks thrown off by the impact.
     for (let i = 0; i < 16; i++) {
       const ang = (-170 + i * 22 + (i % 3) * 7) * (Math.PI / 180), far = 50 + (i % 5) * 22;
       const spark = node("circle", { cx: TIP[0], cy: TIP[1], r: 2.4 + (i % 3) * 0.8, fill: i % 2 ? "#ffe27a" : "#ff8a1c", opacity: 0 });
       svg.append(spark);
-      spark.animate([{ opacity: 1, transform: "translate(0,0)" }, { opacity: 0, transform: "translate(" + Math.cos(ang) * far + "px," + (Math.sin(ang) * far - 20) + "px)" }], { duration: 700 + (i % 4) * 120, delay: hit, easing: "ease-out", fill: "both" });
+      spark.animate([{ opacity: 1, transform: "translate(0,0)" }, { opacity: 0, transform: "translate(" + Math.cos(ang) * far + "px," + (Math.sin(ang) * far - 20) + "px)" }], { duration: 700 + (i % 4) * 120, delay: lit, easing: "ease-out", fill: "both" });
     }
   }
 
