@@ -302,7 +302,8 @@
           { transform: "translate(" + (x + dx) + "px," + (y + 4 + Math.random() * 8) + "px) rotate(" + (k * 90) + "deg)", opacity: 0 },
         ], { duration: 750, easing: "ease-out", fill: "forwards" }).finished.then(() => sh.remove());
       }
-      // A new icicle grows back from the top, slowly.
+      // A new icicle grows back from the top, slowly, unless it is above 40°F out: then it is gone for good.
+      if (window.campTemp > 40) return;
       setTimeout(() => {
         if (!g.isConnected) return;
         g.getAnimations().forEach((an) => an.cancel());
@@ -311,8 +312,12 @@
       }, 1500);
     }).catch(() => {});
   }
-  // Drips are for Flaming Arrow only, and only while its fire burns or the sun is out: not in rain, storms or fog, and never on the camp chooser.
-  const dripsAllowed = () => document.body.dataset.camp === "fasr" && window.campKind !== undefined && !["rain", "storm", "fog"].includes(window.campKind) && !document.querySelector("header.hero > .wx-smoke");
+  // Icicles drip when the sun is out on them (clear or partly cloudy, in the daytime) at any camp,
+  // and at Flaming Arrow also while its fire burns (not in rain, storms or fog, and not once rain has turned it to smoke).
+  // Nothing drips without a weather reading (e.g. the camp chooser), so the page never guesses.
+  const sunny = () => window.campKind !== undefined && ["clear", "partly"].includes(window.campKind) && !window.campNight;
+  const fireBurns = () => document.body.dataset.camp === "fasr" && window.campKind !== undefined && !["rain", "storm", "fog"].includes(window.campKind) && !document.querySelector("header.hero > .wx-smoke");
+  const dripsAllowed = () => fireBurns() || sunny();
   // Water drips from the icicles: a drop swells at the tip, lets go, and falls.
   function drip(size) {
     const row = document.querySelector(".xg-ice");
@@ -336,7 +341,7 @@
   }
   if (!calm) {
     (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
-    (function again() { setTimeout(() => { if (dripsAllowed()) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => drip(1.8 + Math.random() * 1.2), i * 140); } again(); }, 250 + Math.random() * 450); })();
+    (function again() { setTimeout(() => { if (dripsAllowed() && (fireBurns() || Math.random() < 0.45)) { const n = fireBurns() ? 2 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) setTimeout(() => drip(1.8 + Math.random() * 1.2), i * 140); } again(); }, 250 + Math.random() * 450); })();
   }
 
   let frameBox = null, builtFor = "";
