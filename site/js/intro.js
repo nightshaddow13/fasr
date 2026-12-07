@@ -17,7 +17,7 @@
   // Each bird is cut from the logo in pieces (wings flap about the body), positioned in the logo's own pixel space.
   const GULL = (n, l, r, piv) => ({ piv, parts: [{ f: "cs-gull" + n + "l.png", dir: 1, ...l }, { f: "cs-gull" + n + "r.png", dir: -1, ...r }] });
   const BIRDS = {
-    cs: { w: 601, h: 640, from: [-1, 0.1], birds: [
+    cs: { w: 601, h: 640, from: [1, 0.1], birds: [
       GULL(1, { x: 74, y: 328, w: 34, h: 40 }, { x: 108, y: 328, w: 34, h: 40 }, [108, 344]),
       GULL(2, { x: 135, y: 331, w: 28, h: 31 }, { x: 163, y: 331, w: 28, h: 31 }, [163, 345]),
     ] },
