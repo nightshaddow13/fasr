@@ -42,16 +42,16 @@
 
 
   // Windy or stormy: the camp description loses a letter at a time to the wind. Each one tumbles off, then comes back.
-  let gustTimer = null, gustText = null;
+  let gustTimer = null, gustText = null, gustDone = false;
   function gusts(on) {
     const p = hero && hero.querySelector(".wrap > p:not(.wx-now)");
     if (!p || !p.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!on) {
-      clearTimeout(gustTimer); gustTimer = null;
+      clearTimeout(gustTimer); gustTimer = null; gustDone = false;
       if (gustText !== null) { p.textContent = gustText; gustText = null; }
       return;
     }
-    if (gustTimer) return;
+    if (gustTimer || gustDone) return;
     gustText = p.textContent;
     p.textContent = "";
     const sr = document.createElement("span");
@@ -68,23 +68,22 @@
       if (i < all.length - 1) vis.append(" ");
     });
     p.append(sr, vis);
+    // One letter at a time, in random order, spread over the first minute so the whole line is gone by then. They do not come back.
+    const order = letters.slice().sort(() => Math.random() - 0.5);
+    const storm = document.body.classList.contains("wx-storming");
+    const span = (storm ? 26000 : 52000) / order.length;
+    let k = 0;
     (function blow() {
-      const fast = document.body.classList.contains("wx-storming");
       gustTimer = setTimeout(() => {
-        const l = letters[Math.floor(Math.random() * letters.length)];
-        if (!l.getAnimations().length) {
-          const dx = 160 + Math.random() * 220, dy = -50 + Math.random() * 90, r = 90 + Math.random() * 250;
-          l.animate([
-            { transform: "none", opacity: 1 },
-            { transform: "translate(" + dx * 0.15 + "px," + dy * 0.1 + "px) rotate(" + r * 0.1 + "deg)", opacity: 1, offset: 0.05 },
-            { transform: "translate(" + dx + "px," + dy + "px) rotate(" + r + "deg)", opacity: 0, offset: 0.22 },
-            { transform: "translate(0," + 10 + "px)", opacity: 0, offset: 0.23 },
-            { transform: "translate(0," + 10 + "px)", opacity: 0, offset: 0.7 },
-            { transform: "none", opacity: 1 },
-          ], { duration: 6000, easing: "ease-in" });
-        }
-        blow();
-      }, (fast ? 350 : 800) + Math.random() * (fast ? 500 : 900));
+        const l = order[k++];
+        const dx = 160 + Math.random() * 220, dy = -50 + Math.random() * 90, r = 90 + Math.random() * 250;
+        l.animate([
+          { transform: "none", opacity: 1 },
+          { transform: "translate(" + dx * 0.15 + "px," + dy * 0.1 + "px) rotate(" + r * 0.1 + "deg)", opacity: 1, offset: 0.12 },
+          { transform: "translate(" + dx + "px," + dy + "px) rotate(" + r + "deg)", opacity: 0 },
+        ], { duration: 1600, easing: "ease-in", fill: "forwards" });
+        if (k < order.length) blow(); else { gustTimer = null; gustDone = true; }
+      }, k === 0 ? 2000 : span * (0.75 + Math.random() * 0.5));
     })();
   }
 
@@ -169,27 +168,21 @@
     const alive = () => token === windToken;
     const run = (kf, opt) => { const a = logo.animate(kf, opt); logo._windAnims.push(a); return a.finished.catch(() => {}); };
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    (async function cycle() {
-      while (alive()) {
-        logo.style.transformOrigin = "50% 100%";
-        await wait(10000);
-        if (!alive()) return;
-        const N = 120, frames = [];
-        for (let i = 0; i <= N; i++) {
-          const t = i / N, amp = 3 + 42 * t * t; // swings wider as the wind picks up
-          const angle = amp * (0.55 * Math.sin(t * 50 / 3.2 * 2 * Math.PI) + 0.45);
-          frames.push({ transform: "rotate(" + angle.toFixed(2) + "deg)", offset: t });
-        }
-        await run(frames, { duration: 50000, easing: "linear", fill: "forwards" });
-        if (!alive()) return;
-        await run([{ transform: "rotate(30deg)", opacity: 1 }, { transform: "translate(140vw,-70vh) rotate(260deg)", opacity: 0 }], { duration: 2200, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
-        if (!alive()) return;
-        await wait(7000);
-        if (!alive()) return;
-        logo._windAnims.forEach((a) => a.cancel());
-        logo._windAnims = [];
-        await run([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 2500, easing: "ease-out" });
+    // Once per spell of wind, and all within a minute: still for 5s, swinging wider for 38s, blown away at ~45s and gone for good.
+    (async function once() {
+      logo.style.transformOrigin = "50% 100%";
+      await wait(5000);
+      if (!alive()) return;
+      const N = 120, frames = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, amp = 3 + 42 * t * t; // swings wider as the wind picks up
+        const angle = amp * (0.55 * Math.sin(t * 38 / 3 * 2 * Math.PI) + 0.45);
+        frames.push({ transform: "rotate(" + angle.toFixed(2) + "deg)", offset: t });
       }
+      await run(frames, { duration: 38000, easing: "linear", fill: "forwards" });
+      if (!alive()) return;
+      await run([{ transform: "rotate(30deg)", opacity: 1 }, { transform: "translate(140vw,-70vh) rotate(260deg)", opacity: 0 }], { duration: 2000, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
+      // Gone for good (until the weather changes or the page is reloaded).
     })();
   }
 
