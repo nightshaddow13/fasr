@@ -348,7 +348,10 @@
   function build() {
     const w = Math.max(document.documentElement.clientWidth, 320), full = w >= 1100;
     const hero = document.querySelector("header.hero"), top = hero ? hero.offsetTop : 0;
+    // Measure the page without the frame itself, or an opened-then-closed section would leave the page (and the frame) stretched.
+    if (frameBox) frameBox.style.display = "none";
     const H = Math.max(document.documentElement.scrollHeight - top, 400);
+    if (frameBox) frameBox.style.display = "";
     const key = [w, H, top].join(",");
     if (key === builtFor) return;
     builtFor = key;
