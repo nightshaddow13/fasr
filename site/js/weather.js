@@ -299,7 +299,8 @@
       layerKey = key;
     }
     // Rain puts out the fire along the bottom of the header (Flaming Arrow): smoke instead of flames.
-    const flames = hero && hero.querySelector(":scope > .flames");
+    // Only Flaming Arrow's strip is a fire; the other camps' strips (water, reeds, pines) have their own weather (see flood, edgeMotion).
+    const flames = CAMP === "fasr" && hero && hero.querySelector(":scope > .flames");
     if (flames) {
       const rain = ok && (data.current.kind === "rain" || data.current.kind === "storm");
       const haze = hero.querySelector(":scope > .wx-smoke");
