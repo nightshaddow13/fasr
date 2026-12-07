@@ -24,9 +24,9 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 145, y: 147, w: 195, h: 94, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 129, w: 100, h: 80, dir: -1, piv: [238, 196], amp: 16 }]),
-      PARTS([{ f: "shsr-b2full.png", x: 342, y: 203, w: 167, h: 67, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings are beating below the body, so it flaps by stretching rather than being cut
-      PARTS([{ f: "shsr-b3body.png", x: 217, y: 327, w: 295, h: 121, dir: 0 }, { f: "shsr-b3w0.png", x: 199, y: 238, w: 156, h: 190, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 288, w: 88, h: 101, dir: 1, piv: [388, 374], amp: 14 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 16 }]),
+      PARTS([{ f: "shsr-b2full.png", x: 342, y: 204, w: 169, h: 66, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings beat below the body, so it flaps by stretching rather than being cut
+      PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 1, piv: [388, 374], amp: 14 }]),
     ] },
   };
 
