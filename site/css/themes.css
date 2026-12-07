@@ -51,7 +51,12 @@ body[data-camp="council"] .flames .f2{animation-name:bay-roll-b;animation-durati
 /* Sand Hill's spring runs down the right-hand margin (js/spring.js). No icicles over it. */
 body[data-camp="shsr"] main.wrap{position:relative}
 .spring{position:absolute;pointer-events:none;overflow:visible}
-.spring-bub{opacity:0;transform-box:fill-box;animation:spring-bub 3s ease-in infinite}
-@keyframes spring-bub{0%{transform:translate(0,2px) scale(.6);opacity:0}25%{opacity:.85}100%{transform:translate(1px,-6px) scale(1.1);opacity:0}}
+.cv-fall{animation:cv-flow 1.2s linear infinite}
+.cv-run{animation:cv-flow 1.8s linear infinite reverse}
+@keyframes cv-flow{to{stroke-dashoffset:-32}}
+.cv-ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:cv-ring 1.6s ease-out infinite}
+@keyframes cv-ring{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.cv-drip{opacity:0;animation:cv-drip 6s ease-in infinite}
+@keyframes cv-drip{0%,70%{transform:translateY(0) scaleY(.6);opacity:0}74%{opacity:1;transform:translateY(0) scaleY(1)}96%{transform:translateY(var(--fall));opacity:1}100%{transform:translateY(var(--fall));opacity:0}}
 .xg-ice g.ice.spring-melted{display:none}
-@media (prefers-reduced-motion:reduce){.spring-bub{display:none}}
+@media (prefers-reduced-motion:reduce){.spring *{animation:none!important}}

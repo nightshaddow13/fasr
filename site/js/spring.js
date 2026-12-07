@@ -1,132 +1,160 @@
-// Sand Hill's spring: water wells up at the header's edge and runs down the right-hand margin of the page as a little stream,
-// wandering between sandy banks, then disappears into a cave mouth (the Florida aquifer swallowing it again). Only the bubbles move.
-// It needs room in the margin, so narrow screens don't get it. No icicles hang over where it rises.
+// Sand Hill's spring, as a cutaway through the limestone down the right-hand margin (the Florida aquifer under the camp).
+// Water seeps in through a crack at the header's edge and runs down through a chain of cavern chambers: each has a pool on its floor
+// and stalactites on its roof, and the water spills from pool to pool through narrow falls, then away down a dark tunnel.
+// Moving: the falls, rings where they land, drips from the stalactites. It needs room in the margin; no icicles hang over it.
 (function () {
   "use strict";
   if (document.body.dataset.camp !== "shsr") return;
   const NS = "http://www.w3.org/2000/svg";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const hero = document.querySelector("header.hero"), main = document.querySelector("main.wrap");
   if (!hero || !main) return;
   const node = (name, attrs) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  // A fixed pseudo-random sequence, so the stream has the same bends every time (and between redraws).
+  // A fixed pseudo-random sequence, so the cave is the same shape every time (and between redraws).
   const rnd = (i) => { const x = Math.sin(i * 91.7 + 13.1) * 43758.5453; return x - Math.floor(x); };
+  const f = (n) => n.toFixed(1);
   let svg = null, x0 = null;
 
-  // Icicles right over the spring would freeze it: hide the few nearest it.
+  // Icicles over the cave would be odd: hide those over it.
   function clearIce() {
     const row = hero.querySelector(".xg-ice");
     if (!row) return;
     row.querySelectorAll("g.ice").forEach((g) => {
-      const r = g.getBoundingClientRect(), over = x0 !== null && r.right > x0 - 40;
+      const r = g.getBoundingClientRect(), over = x0 !== null && r.right > x0 - 6; // from the rock to the page edge
       g.classList.toggle("spring-melted", over);
       if (over) g.classList.add("gone"); // never chosen to fall or drip
     });
   }
 
-  // A smooth path through points (Catmull-Rom as cubic Béziers).
-  const smooth = (pts) => {
-    let d = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-      d += " C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + " " + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + " " +
-        (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + " " + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+  // A smooth closed or open path through points (Catmull-Rom as cubic Béziers).
+  const smooth = (pts, closed) => {
+    const p = closed ? [pts[pts.length - 1], ...pts, pts[0], pts[1]] : [pts[0], ...pts, pts[pts.length - 1]];
+    let d = "M" + f(p[1][0]) + " " + f(p[1][1]);
+    for (let i = 1; i < p.length - 2; i++) {
+      const [a, b, c, e] = [p[i - 1], p[i], p[i + 1], p[i + 2]];
+      d += " C" + f(b[0] + (c[0] - a[0]) / 6) + " " + f(b[1] + (c[1] - a[1]) / 6) + " " + f(c[0] - (e[0] - b[0]) / 6) + " " + f(c[1] - (e[1] - b[1]) / 6) + " " + f(c[0]) + " " + f(c[1]);
     }
-    return d;
+    return d + (closed ? " Z" : "");
   };
+  // An irregular rounded blob (a chamber), as points around a centre.
+  const blob = (cx, cy, rx, ry, n, seed) => Array.from({ length: n }, (_, k) => {
+    const a = (k / n) * Math.PI * 2, j = 0.84 + rnd(k + seed) * 0.26;
+    return [cx + Math.cos(a) * rx * j, cy + Math.sin(a) * ry * j];
+  });
 
   function build() {
     if (svg) svg.remove();
     svg = null;
     x0 = null;
     const vw = document.documentElement.clientWidth, wrap = main.getBoundingClientRect();
-    const frame = vw >= 1100 ? 44 : 0; // the holiday frame covers the outer edge on wide screens
-    const W = vw - wrap.right - frame;
-    if (W < 70) { clearIce(); return; }
-    const mid = W / 2;
-    x0 = wrap.right + mid;
+    const frame = vw >= 1100 ? 40 : 0; // the holiday frame covers the outer edge on wide screens
+    const W = Math.min(150, vw - wrap.right - frame + 10);
+    if (W < 84) { clearIce(); return; }
+    x0 = wrap.right - 10;
     const top = hero.getBoundingClientRect().bottom - wrap.top; // the header's edge, in main's coordinates
-    const H = Math.max(300, main.offsetHeight * 0.74 - top) + 20;
+    const H = Math.max(340, main.offsetHeight * 0.8 - top);
     svg = node("svg", { class: "spring", width: W, height: H, viewBox: "0 0 " + W + " " + H, "aria-hidden": "true" });
-    svg.style.left = wrap.width + "px";
+    svg.style.left = wrap.width - 10 + "px";
     svg.style.top = top + "px";
-
-    // The course: a centre line that wanders a little, irregularly, and a width that swells and narrows like a real run.
-    const caveY = H - 34, swing = Math.min(mid - 16, 24), pts = [], widths = [];
-    const N = Math.max(10, Math.round(caveY / 26));
-    for (let i = 0; i <= N; i++) {
-      const t = i / N, y = 6 + t * (caveY - 6);
-      const drift = Math.sin(t * 7.3 + 0.6) * 0.75 + Math.sin(t * 2.1 + 1.7) * 0.25 + (rnd(i) - 0.5) * 0.35;
-      pts.push([mid + drift * swing * Math.min(1, t * 5) * (1 - Math.max(0, t - 0.9) * 6), y]);
-      widths.push(6 + rnd(i + 40) * 5 + (i === 0 ? 5 : 0) - t * 1.5);
-    }
-    // Banks: offset each side by half the width, along the line's normal (a little uneven).
-    const side = (s, extra) => pts.map(([x, y], i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-      const w = widths[i] / 2 + extra + (extra ? (rnd(i * 3 + (s > 0 ? 7 : 11)) - 0.3) * extra * 1.4 : 0);
-      return [x - (dy / len) * w * s, y + (dx / len) * w * s];
-    });
-    const body = (extra) => smooth(side(1, extra)) + " L" + smooth(side(-1, extra).reverse()).slice(1) + " Z";
-    const centre = smooth(pts);
-
     const defs = node("defs", {});
-    const grad = node("linearGradient", { id: "springWater", x1: "0", y1: "0", x2: "1", y2: "0" });
-    grad.append(node("stop", { offset: "0", "stop-color": "#1f8fbf" }), node("stop", { offset: ".5", "stop-color": "#4cc0e3" }), node("stop", { offset: "1", "stop-color": "#1f8fbf" }));
-    defs.append(grad);
     svg.append(defs);
-
-    // Damp sand, then the bank, then the water.
-    svg.append(node("path", { d: body(5), fill: "#e4cf9f", opacity: ".6" }));
-    svg.append(node("path", { d: body(2.5), fill: "#b08a55" }));
-    svg.append(node("path", { d: body(0), fill: "url(#springWater)" }));
-    // A few pebbles along the banks.
-    for (let i = 1; i < N; i += 2) {
-      const s = rnd(i + 70) > 0.5 ? 1 : -1, p = side(s, 4)[i], r = 1.6 + rnd(i + 90) * 1.8;
-      svg.append(node("ellipse", { cx: p[0].toFixed(1), cy: p[1].toFixed(1), rx: r.toFixed(1), ry: (r * 0.7).toFixed(1), fill: rnd(i + 5) > 0.5 ? "#8c7a66" : "#a39582" }));
-    }
-    // Glints of light on the water, uneven.
-    svg.append(node("path", { d: centre, fill: "none", stroke: "#d8f6ff", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-dasharray": "4 15 2 9 6 24", opacity: ".7" }));
-
-    // Where it rises: a little spring boil at the header's edge.
-    const [sx, sy] = pts[0];
-    svg.append(node("ellipse", { cx: sx, cy: sy + 2, rx: widths[0] / 2 + 3, ry: 4, fill: "#64cbe8" }));
-    svg.append(node("ellipse", { cx: sx - 1, cy: sy + 2, rx: 3, ry: 1.3, fill: "#e8fbff", opacity: ".8" }));
-    // Bubbles: the only thing that moves. A few at the boil, and the odd one further down. (None for reduced motion: see the CSS.)
-    [[sx - 3, sy + 4, 0], [sx + 2, sy + 5, 1.1], [sx, sy + 3, 2.3]].concat([3, 6, 9].filter((i) => i < N).map((i, k) => [pts[i][0] + (rnd(i + 120) - 0.5) * widths[i] * 0.6, pts[i][1], 0.6 + k * 1.3]))
-      .forEach(([x, y, delay], k) => {
-        const b = node("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (k < 3 ? 1.4 : 1.1).toFixed(1), fill: "#effcff", class: "spring-bub" });
-        b.style.animationDelay = delay + "s";
-        b.style.animationDuration = 2.6 + rnd(k + 150) * 1.6 + "s";
-        svg.append(b);
-      });
-
-    // Where it goes: down into a cave, seen from above: a dark opening ringed with rocks, the water pouring over the lip into it.
-    const [cx, cy0] = pts[pts.length - 1], cy = cy0 + 12, rx = Math.min(W / 2 - 10, 20), ry = 13;
-    const blob = (r1, r2, n, seed) => {
-      const ring = [];
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2, j = 0.82 + rnd(k + seed) * 0.3;
-        ring.push([cx + Math.cos(a) * r1 * j, cy + Math.sin(a) * r2 * j]);
-      }
-      ring.push(ring[0], ring[1], ring[2]);
-      return smooth(ring.slice(1)) + " Z";
+    const grad = (id, type, attrs, stops) => {
+      const g = node(type, Object.assign({ id }, attrs));
+      stops.forEach(([o, c, a]) => g.append(node("stop", { offset: o, "stop-color": c, "stop-opacity": a === undefined ? 1 : a })));
+      defs.append(g);
+      return "url(#" + id + ")";
     };
-    svg.append(node("path", { d: blob(rx + 9, ry + 8, 11, 200), fill: "#8a7764", stroke: "#4a3b2e", "stroke-width": 1.4 }));
-    svg.append(node("path", { d: blob(rx + 3, ry + 3, 10, 230), fill: "#5c4a3a" }));
-    const hole = node("radialGradient", { id: "springCave", cx: ".5", cy: ".35", r: ".65" });
-    hole.append(node("stop", { offset: "0", "stop-color": "#000" }), node("stop", { offset: ".7", "stop-color": "#140d08" }), node("stop", { offset: "1", "stop-color": "#2e2117" }));
-    defs.append(hole);
-    svg.append(node("path", { d: blob(rx, ry, 9, 260), fill: "url(#springCave)" }));
-    // The water spilling over the lip and fading into the dark.
-    const fall = node("linearGradient", { id: "springFall", x1: "0", y1: "0", x2: "0", y2: "1" });
-    fall.append(node("stop", { offset: "0", "stop-color": "#4cc0e3" }), node("stop", { offset: "1", "stop-color": "#1f8fbf", "stop-opacity": "0" }));
-    defs.append(fall);
-    const wE = widths[N] / 2 + 1;
-    svg.append(node("path", { d: "M" + (cx - wE) + " " + (cy0 - 4) + " L" + (cx + wE) + " " + (cy0 - 4) + " C" + (cx + wE) + " " + (cy + 2) + " " + (cx + 3) + " " + (cy + 6) + " " + (cx + 2) + " " + (cy + 9) + " L" + (cx - 2) + " " + (cy + 9) + " C" + (cx - 3) + " " + (cy + 6) + " " + (cx - wE) + " " + (cy + 2) + " " + (cx - wE) + " " + (cy0 - 4) + " Z", fill: "url(#springFall)" }));
-    // A few loose rocks.
-    [[-rx - 12, -2, 3.2], [rx + 11, 5, 2.6], [rx + 4, ry + 9, 2.2], [-rx + 2, ry + 9, 2.8]].forEach(([dx, dy, r], k) => {
-      svg.append(node("ellipse", { cx: (cx + dx).toFixed(1), cy: (cy + dy).toFixed(1), rx: r, ry: (r * 0.75).toFixed(1), fill: k % 2 ? "#a39582" : "#8c7a66", stroke: "#4a3b2e", "stroke-width": 0.8 }));
+    const rockFill = grad("cvRock", "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, "#d8c095", 0], [0.18, "#d1b583"], [1, "#b8955f"]]);
+    const darkFill = grad("cvDark", "radialGradient", { cx: 0.5, cy: 0.42, r: 0.62 }, [[0, "#1a120c"], [0.75, "#2a1d14"], [1, "#4a3424"]]);
+    const waterFill = grad("cvWater", "linearGradient", { x1: 0, y1: 0, x2: 0, y2: 1 }, [[0, "#4cc0e3"], [1, "#16608a"]]);
+    const fallFill = grad("cvFall", "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 0 }, [[0, "#2a9fd0"], [0.5, "#9fe3f5"], [1, "#2a9fd0"]]);
+
+    // The limestone: a band down the margin whose inner edge is ragged and fades into the page.
+    const edge = [];
+    for (let y = 0, i = 0; y <= H; y += 22, i++) edge.push([10 + rnd(i + 300) * 12, y]);
+    svg.append(node("path", { d: "M" + W + " 0 L" + f(edge[0][0]) + " 0 " + smooth(edge).replace(/^M[^C]*/, "") + " L" + W + " " + H + " Z", fill: rockFill }));
+    // Layers in the rock, and a few fossils/pits.
+    for (let y = 30, i = 0; y < H; y += 38 + rnd(i + 330) * 26, i++) {
+      svg.append(node("path", { d: "M" + f(16 + rnd(i + 340) * 10) + " " + f(y) + " q" + f(W * 0.3) + " " + f((rnd(i + 350) - 0.5) * 10) + " " + f(W * 0.85) + " " + f((rnd(i + 360) - 0.5) * 8), fill: "none", stroke: "#a3804d", "stroke-width": 1, opacity: 0.45 }));
+      svg.append(node("circle", { cx: f(24 + rnd(i + 370) * (W - 34)), cy: f(y + 14), r: f(1 + rnd(i + 380) * 1.4), fill: "#9c7a49", opacity: 0.6 }));
+    }
+
+    // The chambers, stepping down the band and a little side to side.
+    const n = Math.max(2, Math.floor((H - 40) / 150)), step = (H - 40) / n, cw = (W - 22) / 2;
+    const rooms = [];
+    for (let k = 0; k < n; k++) {
+      const cx = 12 + W / 2 + (k % 2 ? -1 : 1) * Math.min(10, W * 0.07), cy = 40 + step * k + step * 0.5;
+      rooms.push({ cx, cy, rx: cw * (0.82 + rnd(k + 400) * 0.14), ry: Math.min(54, step * 0.34) * (0.85 + rnd(k + 410) * 0.25), lip: k % 2 ? -1 : 1 });
+    }
+    // Cracks joining them: from the surface to the first chamber, each pool's lip to the next roof, and the last one out through a tunnel.
+    const cracks = [];
+    const r0 = rooms[0];
+    cracks.push([[r0.cx - r0.lip * 6, -2], [r0.cx - r0.lip * 9, r0.cy * 0.45], [r0.cx - r0.lip * 4, r0.cy - r0.ry * 0.8]]);
+    for (let k = 0; k < n - 1; k++) {
+      const a = rooms[k], b = rooms[k + 1], lx = a.cx + a.lip * a.rx * 0.72;
+      cracks.push([[lx, a.cy + a.ry * 0.35], [lx + a.lip * 3, (a.cy + a.ry + b.cy - b.ry) / 2], [b.cx + a.lip * b.rx * 0.45, b.cy - b.ry * 0.75]]);
+    }
+    const last = rooms[n - 1];
+    const tunnel = [[last.cx + last.rx * 0.6, last.cy + last.ry * 0.45], [last.cx + last.rx + 8, last.cy + last.ry * 0.75], [W + 4, last.cy + last.ry * 0.9]];
+    cracks.forEach((c) => svg.append(node("path", { d: smooth(c), fill: "none", stroke: "#2a1d14", "stroke-width": 9, "stroke-linecap": "round" })));
+    svg.append(node("path", { d: smooth(tunnel), fill: "none", stroke: "#2a1d14", "stroke-width": 20, "stroke-linecap": "round" }));
+
+    rooms.forEach((r, k) => {
+      const pts = blob(r.cx, r.cy, r.rx, r.ry, 11, k * 17 + 20), shape = smooth(pts, true), id = "cvRoom" + k;
+      const clip = node("clipPath", { id }); clip.append(node("path", { d: shape })); defs.append(clip);
+      svg.append(node("path", { d: shape, fill: darkFill, stroke: "#7a5a36", "stroke-width": 2.2 }));
+      // The pool on its floor, level.
+      const level = r.cy + r.ry * 0.3;
+      const g = node("g", { "clip-path": "url(#" + id + ")" });
+      g.append(node("rect", { x: 0, y: f(level), width: W, height: f(r.ry + 10), fill: waterFill, opacity: 0.92 }));
+      g.append(node("rect", { x: 0, y: f(level - 0.8), width: W, height: 1.8, fill: "#c9f3ff", opacity: 0.85 }));
+      // Stalagmites rising from the floor at the pool's edges.
+      [-0.62, 0.66].forEach((s, j) => {
+        const bx = r.cx + s * r.rx, hgt = 7 + rnd(k * 5 + j + 500) * 7;
+        g.append(node("path", { d: "M" + f(bx - 5) + " " + f(r.cy + r.ry) + " Q" + f(bx - 1) + " " + f(r.cy + r.ry - hgt) + " " + f(bx) + " " + f(r.cy + r.ry - hgt - 2) + " Q" + f(bx + 1) + " " + f(r.cy + r.ry - hgt) + " " + f(bx + 5) + " " + f(r.cy + r.ry) + " Z", fill: "#a8875a" }));
+      });
+      svg.append(g);
+      // Stalactites hanging from the roof.
+      const tips = [];
+      for (let j = 0; j < 5; j++) {
+        const t = (j + 0.6 + rnd(k * 9 + j + 600) * 0.6) / 6.2, sx = r.cx - r.rx * 0.78 + t * r.rx * 1.56;
+        const roof = r.cy - r.ry * Math.sqrt(Math.max(0, 1 - Math.pow((sx - r.cx) / r.rx, 2))) * 0.9;
+        const len = 6 + rnd(k * 9 + j + 650) * Math.min(16, r.ry * 0.45), w = 2.4 + rnd(k * 9 + j + 700) * 2;
+        svg.append(node("path", { d: "M" + f(sx - w) + " " + f(roof - 3) + " Q" + f(sx - w * 0.3) + " " + f(roof + len * 0.6) + " " + f(sx) + " " + f(roof + len) + " Q" + f(sx + w * 0.3) + " " + f(roof + len * 0.6) + " " + f(sx + w) + " " + f(roof - 3) + " Z", fill: "#bf9d69" }));
+        tips.push([sx, roof + len, level]);
+      }
+      r.tips = tips;
+      r.level = level;
     });
+
+    // Water in the cracks: falling, and the stream out through the tunnel.
+    const flow = (d, width, cls) => {
+      svg.append(node("path", { d, fill: "none", stroke: fallFill, "stroke-width": width, "stroke-linecap": "round", opacity: 0.95 }));
+      svg.append(node("path", { d, fill: "none", stroke: "#e8fbff", "stroke-width": Math.max(1, width * 0.35), "stroke-linecap": "round", "stroke-dasharray": "3 9 6 14", class: cls }));
+    };
+    cracks.forEach((c) => flow(smooth(c), 3.4, "cv-fall"));
+    flow(smooth([[last.cx + last.rx * 0.55, last.level + 2], ...tunnel.slice(1)]), 6, "cv-run");
+
+    if (!calm) {
+      // Rings where each fall lands in a pool.
+      cracks.forEach((c, k) => {
+        const r = rooms[k], [lx] = c[c.length - 1];
+        for (let j = 0; j < 2; j++) {
+          const ring = node("ellipse", { cx: f(lx), cy: f(r.level + 1), rx: 7, ry: 1.8, fill: "none", stroke: "#e8fbff", "stroke-width": 1, class: "cv-ring" });
+          ring.style.animationDelay = j * 0.8 + rnd(k + 800) * 0.6 + "s";
+          svg.append(ring);
+        }
+      });
+      // Now and then a drop falls from a stalactite into the pool below.
+      rooms.forEach((r, k) => r.tips.filter((_, j) => j % 2 === 0).forEach(([sx, sy, ly], j) => {
+        if (ly - sy < 6) return;
+        const drop = node("ellipse", { cx: f(sx), cy: f(sy), rx: 1.1, ry: 1.6, fill: "#c9f3ff", class: "cv-drip" });
+        drop.style.setProperty("--fall", f(ly - sy) + "px");
+        drop.style.animationDelay = rnd(k * 7 + j + 900) * 5 + "s";
+        drop.style.animationDuration = 4 + rnd(k * 7 + j + 950) * 4 + "s";
+        svg.append(drop);
+      }));
+    }
 
     main.append(svg);
     clearIce();
