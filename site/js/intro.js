@@ -337,7 +337,7 @@
     const dx = to.left + to.width / 2 - (from.left + from.width / 2);
     const dy = to.top + to.height / 2 - (from.top + from.height / 2);
     const timing = { duration: MOVE, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" };
-    intro.querySelectorAll(".intro-sky, .intro-fire, .intro-bit, .intro-bridge, .intro-spark").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+    intro.querySelectorAll(".intro-sky, .intro-endsky, .intro-sun, .intro-fire, .intro-bit, .intro-bridge, .intro-spark").forEach((e) => e.animate([{ opacity: 1 }, { opacity: 0 }], timing));
     logo.animate([{ transform: "none" }, { transform: `translate(${dx}px,${dy}px) scale(${to.width / from.width})` }], timing).onfinish = finish;
   }
 
