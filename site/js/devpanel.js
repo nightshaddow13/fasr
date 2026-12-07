@@ -1,10 +1,10 @@
-// Developer preview dashboard: pick a camp, weather, time of day, season and temperature, and see that page live below.
+// Developer preview dashboard: pick a camp, weather, time of day, season and temperature, and open that page in a new tab.
+// (The site forbids being shown in a frame, its own pages included, so the preview always opens in its own tab.)
 // It only appears for signed-in people with the "developer" role (camp admins too), at the bottom of the home page,
 // and always on /developer (which the site itself restricts to those roles). The preview settings are the same URL parameters
 // anyone can use (see the README), so this is a convenience, not a gate.
 (function () {
   "use strict";
-  if (window.top !== window) return; // never inside its own preview frame
   const always = document.body.dataset.devpanel === "always";
   const CAMPS = [["", "Home page"], ["flamingarrow", "Flaming Arrow"], ["sandhill", "Sand Hill"], ["soule", "Soule"], ["brorein", "Brorein"]];
   const WEATHER = [["", "Real weather"], ["clear", "Sunny"], ["partly", "Partly cloudy"], ["cloudy", "Cloudy"], ["rain", "Rain"], ["storm", "Thunderstorms"], ["windy", "Windy"], ["fog", "Fog"]];
@@ -31,14 +31,10 @@
       select("devTime", "Time", [["", "Day"], ["night", "Night"]]), select("devSeason", "Season", SEASON),
       el("div", { class: "dev-field" }, el("label", { for: "devTemp", text: "Temperature °F" }), el("input", { id: "devTemp", type: "number", min: "-20", max: "120", step: "1", placeholder: "72" })));
     const url = el("input", { id: "devUrl", type: "text", readonly: "", "aria-label": "Preview address" });
-    const open = el("a", { class: "btn", target: "_blank", rel: "noopener", text: "Open in new tab" });
-    const replay = el("button", { type: "button", class: "btn", text: "Replay" });
-    const frame = el("iframe", { class: "dev-frame", title: "Page preview", loading: "lazy" });
-    const size = el("select", { id: "devSize", "aria-label": "Preview size" });
-    [["100%", "Full width"], ["1280px", "Desktop 1280"], ["820px", "Tablet 820"], ["390px", "Phone 390"]].forEach(([v, t]) => size.append(el("option", { value: v, text: t })));
+    const open = el("a", { class: "btn", target: "_blank", rel: "noopener", text: "Preview in a new tab" });
     box.append(el("h2", { id: "devTitle", text: "Developer preview" }),
-      el("p", { class: "small", text: "Pick a camp and the conditions to see the page as it would look. Only this preview changes; the live forecast isn't touched." }),
-      form, el("div", { class: "dev-actions" }, url, size, replay, open), el("div", { class: "dev-stage" }, frame));
+      el("p", { class: "small", text: "Pick a camp and the conditions, then open the preview. Only that tab changes; the live forecast isn't touched." }),
+      form, el("div", { class: "dev-actions" }, url, open));
 
     const $ = (id) => box.querySelector("#" + id);
     for (const k of ["devCamp", "devWx", "devTime", "devSeason", "devTemp"]) if (saved[k] !== undefined) $(k).value = saved[k];
@@ -60,14 +56,11 @@
       const path = "/" + (camp ? camp + "/" : "") + (q.toString() ? "?" + q : "");
       url.value = location.origin + path;
       open.href = path;
-      if (frame.getAttribute("src") !== path) frame.src = path;
       try { localStorage.setItem("devpanel", JSON.stringify(Object.fromEntries(["devCamp", "devWx", "devTime", "devSeason", "devTemp"].map((k) => [k, $(k).value])))); } catch (e) { /* private mode */ }
     }
     form.addEventListener("input", build);
-    form.addEventListener("submit", (e) => e.preventDefault());
-    replay.addEventListener("click", () => { frame.src = "about:blank"; setTimeout(() => { frame.src = open.getAttribute("href"); }, 30); });
+    form.addEventListener("submit", (e) => { e.preventDefault(); window.open(open.getAttribute("href"), "_blank", "noopener"); });
     url.addEventListener("focus", () => url.select());
-    size.addEventListener("input", () => { frame.style.width = size.value; });
 
     const spot = document.querySelector("main") || document.body;
     spot.append(box);
