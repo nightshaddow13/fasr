@@ -6,7 +6,7 @@
     "logo.png", "logo-bare.png", "arrow.png", "icon.png",
     "camps/council.png", "camps/shsr.png", "camps/shsr-bare.png", "camps/cs.png", "camps/cs-bare.png", "camps/cojb.png", "camps/cojb-bare.png",
     "camps/cs-gull1l.png", "camps/cs-gull1r.png", "camps/cs-gull2l.png", "camps/cs-gull2r.png",
-    "camps/shsr-b1body.png", "camps/shsr-b1w0.png", "camps/shsr-b2body.png", "camps/shsr-b2w0.png", "camps/shsr-b2w1.png", "camps/shsr-b3body.png", "camps/shsr-b3w0.png", "camps/shsr-b3w1.png",
+    "camps/shsr-b1body.png", "camps/shsr-b1w0.png", "camps/shsr-b2full.png", "camps/shsr-b3body.png", "camps/shsr-b3w0.png", "camps/shsr-b3w1.png",
   ];
   const keep = [];
   function go() {

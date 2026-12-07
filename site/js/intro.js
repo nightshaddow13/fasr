@@ -24,9 +24,9 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 145, y: 146, w: 195, h: 98, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 129, w: 100, h: 80, dir: -1, piv: [238, 196], amp: 16 }]),
-      PARTS([{ f: "shsr-b2body.png", x: 342, y: 203, w: 167, h: 50, dir: 0 }, { f: "shsr-b2w0.png", x: 374, y: 234, w: 53, h: 29, dir: 1, piv: [420, 237], amp: 16 }, { f: "shsr-b2w1.png", x: 434, y: 222, w: 38, h: 48, dir: 1, piv: [440, 229], amp: 16 }]),
-      PARTS([{ f: "shsr-b3body.png", x: 217, y: 234, w: 295, h: 214, dir: 0 }, { f: "shsr-b3w0.png", x: 199, y: 238, w: 156, h: 190, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 288, w: 88, h: 101, dir: 1, piv: [388, 374], amp: 14 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 145, y: 147, w: 195, h: 94, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 129, w: 100, h: 80, dir: -1, piv: [238, 196], amp: 16 }]),
+      PARTS([{ f: "shsr-b2full.png", x: 342, y: 203, w: 167, h: 67, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings are beating below the body, so it flaps by stretching rather than being cut
+      PARTS([{ f: "shsr-b3body.png", x: 217, y: 327, w: 295, h: 121, dir: 0 }, { f: "shsr-b3w0.png", x: 199, y: 238, w: 156, h: 190, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 288, w: 88, h: 101, dir: 1, piv: [388, 374], amp: 14 }]),
     ] },
   };
 
@@ -170,12 +170,12 @@
         img.style.transformBox = "view-box";
         if (part.piv) img.style.transformOrigin = part.piv[0] + "px " + part.piv[1] + "px";
         g.append(img);
-        if (!part.dir) return;
+        if (!part.dir && !part.sy) return;
         // Flap, with the wings beating less and less as it glides in, so it lands in exactly the pose the logo has.
         const N = 48, beats = 6 + bi, frames = [];
         for (let i = 0; i <= N; i++) {
-          const t = i / N, amp = part.amp * Math.pow(1 - t, 1.4);
-          frames.push({ transform: "rotate(" + (part.dir * amp * Math.sin(t * beats * 2 * Math.PI)).toFixed(2) + "deg)", offset: t });
+          const t = i / N, env = Math.pow(1 - t, 1.4), beat = Math.sin(t * beats * 2 * Math.PI);
+          frames.push({ transform: part.sy ? "scale(1," + (1 + part.sy * env * beat).toFixed(3) + ")" : "rotate(" + (part.dir * part.amp * env * beat).toFixed(2) + "deg)", offset: t });
         }
         img.animate(frames, { duration: dur, delay, easing: "linear", fill: "both" });
       });
