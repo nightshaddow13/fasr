@@ -144,6 +144,9 @@
     }
     // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
     const hit = 350 + 1100;
+    // The flames along the bottom catch from the arrow, slowly: embers to full fire.
+    const fire = intro.querySelector(".intro-fire");
+    if (fire) fire.animate([{ transform: "scaleY(.3)", filter: "brightness(.3) saturate(.7)" }, { transform: "scaleY(.65)", filter: "brightness(.7) saturate(1)", offset: 0.45 }, { transform: "scaleY(1)", filter: "brightness(1) saturate(1)" }], { duration: 2600, delay: hit, easing: "ease-in-out", fill: "forwards" });
     // The arrow lights the flame first; once that is burning, the full logo (the rest of the flames, and the logo's own arrow) fades in over the bare one, same size and position, and replaces it for the glide.
     full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit + 900, easing: "ease-in-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
     glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
@@ -204,6 +207,8 @@
     const fire = flames.cloneNode(true);
     fire.setAttribute("class", "intro-fire");
     intro.insertBefore(fire, logo);
+    // At Flaming Arrow the fire along the bottom starts as low, dark embers and is set alight by the arrow (see patchArrow).
+    if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.filter = "brightness(.3) saturate(.7)"; }
     (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); setTimeout(move, HOLD); });
   });
 })();
