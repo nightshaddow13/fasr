@@ -42,7 +42,7 @@ html.xmas footer{padding-bottom:104px}
 .xmas-drift.grow svg{transform-origin:50% 100%;animation:drift-grow 150s linear forwards}
 @keyframes drift-grow{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
 .xo{transform-box:fill-box;transform-origin:50% 0;animation:xo-sway 4s ease-in-out infinite alternate}
-@keyframes xo-sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes xo-sway{from{transform:rotate(calc(var(--a,3deg) * -1))}to{transform:rotate(var(--a,3deg))}}
 @media (prefers-reduced-motion:reduce){.xo{animation:none}}
 .xmas-snow{position:fixed;inset:0;width:100%;height:100%;z-index:41;pointer-events:none}
 .xl ellipse{opacity:.95}
