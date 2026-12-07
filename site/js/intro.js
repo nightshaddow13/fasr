@@ -41,6 +41,7 @@
   const fullLogo = new Image();
   if (camp === "fasr") { fullLogo.src = "/assets/logo.png"; new Image().src = "/assets/arrow.png"; }
   if (camp === "cojb") fullLogo.src = "/assets/camps/cojb.png";
+  if (camp === "council") fullLogo.src = "/assets/camps/council.png";
   // Everything the opening animation draws is fetched and decoded first (but never for more than a couple of seconds), so no piece pops in late.
   const loadImg = (url) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = url; if (i.decode) i.decode().then(ok, ok); });
   let assetsReady = Promise.resolve();
@@ -49,8 +50,9 @@
     assetsReady = Promise.all([loadImg(fullLogo.src), ...BIRDS[camp].birds.flatMap((b) => b.parts.map((p) => loadImg("/assets/camps/" + p.f)))]);
   }
   if (camp === "cojb") assetsReady = loadImg("/assets/camps/cojb.png");
+  if (camp === "council") assetsReady = Promise.all(["council", "council-bare", "council-sun", "council-top"].map((n) => loadImg("/assets/camps/" + n + ".png")));
   assetsReady = Promise.race([assetsReady, new Promise((r) => setTimeout(r, 2500))]);
-  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : camp === "cojb" ? "/assets/camps/cojb-bare.png" : BIRDS[camp] ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
+  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : camp === "cojb" ? "/assets/camps/cojb-bare.png" : BIRDS[camp] || camp === "council" ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
   document.body.prepend(intro);
@@ -61,32 +63,6 @@
   const LEAF = "M2 15 C16 -3 40 -1 52 13 L60 15 L52 17 C40 31 16 33 2 15 Z";
   const BITS = {
   };
-  // Home page: the sun rises and the bridge cables draw in, like the council patch.
-  if (camp === "council") {
-    const NS = "http://www.w3.org/2000/svg";
-    const node = (name, attrs) => {
-      const e = document.createElementNS(NS, name);
-      for (const key in attrs) e.setAttribute(key, attrs[key]);
-      return e;
-    };
-    const bridge = node("svg", { class: "intro-bridge", viewBox: "0 0 400 160", preserveAspectRatio: "xMidYMax meet" });
-    const sun = node("circle", { cx: 200, cy: 125, r: 62, fill: "#ffd23f", opacity: 0.85 });
-    bridge.append(sun);
-    sun.animate([{ transform: "translateY(75px)" }, { transform: "none" }], { duration: 1800, easing: "ease-out", fill: "both" });
-    const draw = (d, color, width, delay) => {
-      const line = node("path", { d, stroke: color, "stroke-width": width, fill: "none", pathLength: 1, "stroke-dasharray": 1 });
-      bridge.append(line);
-      line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, delay, fill: "both" });
-    };
-    [20, 70, 330, 380].forEach((x) => draw(`M${x} 160 V122`, "#fff", 5, 0));
-    draw("M-200 120 H600", "#1b1b1b", 5, 100);
-    [120, 280].forEach((x) => {
-      draw(`M${x} 160 V22`, "#fff", 6, 300);
-      for (let i = 1; i <= 7; i++) [-1, 1].forEach((side) => draw(`M${x} ${22 + i * 5} L${x + side * i * 11} 118`, "#fff", 1.2, 600 + i * 70));
-    });
-    intro.insertBefore(bridge, logo);
-  }
-
   const bits = BITS[camp];
   for (let i = 0; bits && i < bits.count; i++) {
     const NS = "http://www.w3.org/2000/svg";
@@ -195,6 +171,22 @@
       logo.src = fullLogo.src;
       setTimeout(() => svg.remove(), 120);
     }).catch(() => {});
+  }
+
+  // Home page: the patch's sun is lifted off the patch and rises from under the water, behind the bridge, then the whole patch takes over.
+  function patchSunrise() {
+    const NS = "http://www.w3.org/2000/svg", rect = logo.getBoundingClientRect(), W = logo.offsetWidth, H = logo.offsetHeight;
+    if (!W || !H) return;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 800 364"); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("class", "intro-bit intro-patch");
+    svg.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;overflow:visible";
+    svg.innerHTML = '<defs><clipPath id="csun"><circle cx="399" cy="238" r="134"/></clipPath><clipPath id="cwater"><rect x="0" y="0" width="800" height="226"/></clipPath></defs>' +
+      '<g clip-path="url(#cwater)"><g clip-path="url(#csun)"><image class="csun" href="/assets/camps/council-sun.png" width="800" height="364"/></g></g>' +
+      '<image href="/assets/camps/council-top.png" width="800" height="364"/>';
+    intro.insertBefore(svg, logo.nextSibling);
+    const rise = svg.querySelector(".csun").animate([{ transform: "translateY(140px)" }, { transform: "translateY(0)" }], { duration: 3400, delay: 400, easing: "cubic-bezier(.3,.1,.2,1)", fill: "both" });
+    rise.finished.then(() => { if (done) return; logo.src = fullLogo.src; setTimeout(() => svg.remove(), 120); }).catch(() => {});
   }
 
   // Flaming Arrow: the arrow from the patch is shot in from the lower right over the "o" and bursts into its flame.
@@ -339,6 +331,6 @@
     intro.insertBefore(fire, logo);
     // At Flaming Arrow the fire along the bottom starts as low, dark embers and is set alight by the arrow (see patchArrow).
     if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.opacity = "0"; fire.style.filter = "brightness(.3) saturate(.7)"; }
-    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => assetsReady).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); else if (camp === "cojb" && !done) sunset(); setTimeout(move, HOLD); });
+    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => assetsReady).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); else if (camp === "cojb" && !done) sunset(); else if (camp === "council" && !done) patchSunrise(); setTimeout(move, HOLD); });
   });
 })();
