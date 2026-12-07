@@ -71,7 +71,7 @@
     // One letter at a time, in random order, spread over the first minute so the whole line is gone by then. They do not come back.
     const order = letters.slice().sort(() => Math.random() - 0.5);
     const storm = document.body.classList.contains("wx-storming");
-    const span = (storm ? 20000 : 40000) / order.length;
+    const span = (storm ? 15000 : 26000) / order.length;
     let k = 0;
     (function blow() {
       gustTimer = setTimeout(() => {
@@ -168,20 +168,22 @@
     const alive = () => token === windToken;
     const run = (kf, opt) => { const a = logo.animate(kf, opt); logo._windAnims.push(a); return a.finished.catch(() => {}); };
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    // Once per spell of wind, and all within a minute: still for 4s, swinging wider for 33s, blown away at ~37s and gone for good.
+    // Once per spell of wind, and all within a minute: still for 3s, swinging wider for 24s, blown away at ~29s, all done by 30s and gone for good.
     (async function once() {
       logo.style.transformOrigin = "50% 100%";
-      await wait(4000);
+      await wait(3000);
       if (!alive()) return;
-      const N = 120, frames = [];
+      const N = 720, frames = [];
       let last = 0;
       for (let i = 0; i <= N; i++) {
         const t = i / N, amp = 3 + 42 * t * t; // swings wider as the wind picks up
-        const angle = amp * (0.55 * Math.sin(t * 33 / 3 * 2 * Math.PI) + 0.45);
+        // Smooth sine (many frames, no kinks), leaning mostly one way; the swing back to the left eases off gently instead of stopping dead.
+        const s = Math.sin(t * 8 * 2 * Math.PI);
+        const angle = amp * (0.55 * s + 0.45 - 0.08 * s * s);
         last = angle;
         frames.push({ transform: "translate(0,0) rotate(" + angle.toFixed(2) + "deg)", offset: t });
       }
-      await run(frames, { duration: 33000, easing: "linear", fill: "forwards" });
+      await run(frames, { duration: 24000, easing: "linear", fill: "forwards" });
       if (!alive()) return;
       // It carries on turning the same way (clockwise) as it is torn off and tumbles away.
       await run([{ transform: "translate(0,0) rotate(" + last.toFixed(2) + "deg)", opacity: 1 }, { transform: "translate(140vw,-70vh) rotate(" + (last + 540).toFixed(2) + "deg)", opacity: 0 }], { duration: 2200, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });

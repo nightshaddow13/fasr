@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : document.body.dataset.camp === "cs" ? 3800 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
@@ -10,6 +10,17 @@
   let extended = false;
   const watchRain = () => {
   if (window.campWeather) window.campWeather.then((d) => { raining = d.state === "ok" && (d.current.kind === "rain" || d.current.kind === "storm") ? d.current.kind : false; }).catch(() => {});
+  };
+
+
+  // Camps whose patch has birds in it: the logo starts without them and they fly in and settle into place, wings flapping (see patchBirds).
+  // Each bird is cut from the logo in pieces (wings flap about the body), positioned in the logo's own pixel space.
+  const GULL = (n, l, r, piv) => ({ piv, parts: [{ f: "cs-gull" + n + "l.png", dir: 1, ...l }, { f: "cs-gull" + n + "r.png", dir: -1, ...r }] });
+  const BIRDS = {
+    cs: { w: 601, h: 640, from: [-1, 0.1], birds: [
+      GULL(1, { x: 74, y: 328, w: 34, h: 40 }, { x: 108, y: 328, w: 34, h: 40 }, [108, 344]),
+      GULL(2, { x: 135, y: 331, w: 28, h: 31 }, { x: 163, y: 331, w: 28, h: 31 }, [163, 345]),
+    ] },
   };
 
   const intro = document.createElement("div");
@@ -22,7 +33,8 @@
   // At Flaming Arrow the intro starts with a logo that has no arrow and no flames: the shot arrow sets them alight (see patchArrow).
   const fullLogo = new Image();
   if (camp === "fasr") { fullLogo.src = "/assets/logo.png"; new Image().src = "/assets/arrow.png"; }
-  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : "/assets/camps/" + camp + ".png";
+  if (BIRDS[camp]) { fullLogo.src = "/assets/camps/" + camp + ".png"; BIRDS[camp].birds.forEach((b) => b.parts.forEach((p) => { new Image().src = "/assets/camps/" + p.f; })); }
+  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : BIRDS[camp] ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
   document.body.prepend(intro);
@@ -33,7 +45,6 @@
   const LEAF = "M2 15 C16 -3 40 -1 52 13 L60 15 L52 17 C40 31 16 33 2 15 Z";
   const BITS = {
     shsr: { count: 3, path: BIRD, size: [90, 70, 56], colors: ["#1c0d08"] },
-    cs: { count: 4, path: BIRD, size: [46, 36, 52, 30], colors: ["#10233a", "#ffffff"] },
     cojb: { count: 16, path: LEAF, size: [44, 32, 56, 38], colors: ["#fdb813", "#e86d1f", "#9fa374"] },
   };
   // Home page: the sun rises and the bridge cables draw in, like the council patch.
@@ -90,6 +101,53 @@
       );
       shape.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(.35)" }], { duration: 260 + i * 40, iterations: Infinity, direction: "alternate" });
     }
+  }
+
+
+  // The patch's own birds fly in from the side with flapping wings, slow to a glide, and settle exactly where the logo has them.
+  function patchBirds() {
+    const cfg = BIRDS[camp], NS = "http://www.w3.org/2000/svg";
+    const rect = logo.getBoundingClientRect(), W = logo.offsetWidth, H = logo.offsetHeight;
+    if (!cfg || !W || !H) return;
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + cfg.w + " " + cfg.h);
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    svg.setAttribute("class", "intro-bit intro-patch");
+    svg.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;overflow:visible";
+    intro.insertBefore(svg, logo.nextSibling);
+    const last = [];
+    cfg.birds.forEach((bird, bi) => {
+      const g = document.createElementNS(NS, "g");
+      g.style.transformBox = "view-box";
+      svg.append(g);
+      const dur = 2300 + bi * 350, delay = 250 + bi * 300;
+      const sx = cfg.from[0] * (cfg.w + 400 + bi * 160), sy = cfg.from[1] * cfg.h - bi * 40;
+      const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
+      last.push(fly);
+      bird.parts.forEach((part) => {
+        const img = document.createElementNS(NS, "image");
+        img.setAttribute("href", "/assets/camps/" + part.f);
+        img.setAttribute("x", part.x); img.setAttribute("y", part.y); img.setAttribute("width", part.w); img.setAttribute("height", part.h);
+        img.style.transformBox = "view-box";
+        img.style.transformOrigin = bird.piv[0] + "px " + bird.piv[1] + "px";
+        g.append(img);
+        if (!part.dir) return;
+        // Flap, with the wings beating less and less as it glides in, so it lands in exactly the pose the logo has.
+        const N = 48, beats = 6 + bi, frames = [];
+        for (let i = 0; i <= N; i++) {
+          const t = i / N, amp = 34 * Math.pow(1 - t, 1.4);
+          frames.push({ transform: "rotate(" + (part.dir * amp * Math.sin(t * beats * 2 * Math.PI)).toFixed(2) + "deg)", offset: t });
+        }
+        img.animate(frames, { duration: dur, delay, easing: "linear", fill: "both" });
+      });
+    });
+    // Once they have all landed the real logo takes over (same pixels) and the overlay goes.
+    Promise.all(last.map((a) => a.finished)).then(() => {
+      if (done) return;
+      logo.src = fullLogo.src;
+      setTimeout(() => svg.remove(), 120);
+    }).catch(() => {});
   }
 
   // Flaming Arrow: the arrow from the patch is shot in from the lower right over the "o" and bursts into its flame.
@@ -234,6 +292,6 @@
     intro.insertBefore(fire, logo);
     // At Flaming Arrow the fire along the bottom starts as low, dark embers and is set alight by the arrow (see patchArrow).
     if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.opacity = "0"; fire.style.filter = "brightness(.3) saturate(.7)"; }
-    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); setTimeout(move, HOLD); });
+    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); setTimeout(move, HOLD); });
   });
 })();
