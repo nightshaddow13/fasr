@@ -119,6 +119,9 @@ body > footer{flex-shrink:0}
 .devpanel h2{margin:0 0 4px}
 .dev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 14px;margin:12px 0}
 .dev-field{display:flex;flex-direction:column;gap:4px}
+.dev-wide{grid-column:span 2}
+.devpanel h3{margin:22px 0 4px}
+.dev-field input[type=checkbox]{width:22px;height:22px}
 .dev-field label{font-weight:700;font-size:.85rem}
 .dev-grid select:disabled,.dev-grid input:disabled{opacity:.45}
 .dev-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}

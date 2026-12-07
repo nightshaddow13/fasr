@@ -272,7 +272,7 @@
     const storm = ok && data.storm && Date.parse(data.storm.end) > Date.now() ? data.storm : null;
     if (storm) {
       const start = Date.parse(storm.start) <= Date.now() ? "In the forecast now" : "Around " + when(storm.start);
-      const text = start + ", until about " + when(storm.end) + (storm.chance ? " · " + storm.chance + "% chance of precipitation" : "");
+      const text = start + ", until about " + when(storm.end) + (storm.chance ? " · " + storm.chance + "% chance of precipitation" : "") + (storm.preview ? " (preview)" : "");
       if ($("stormWhen").textContent !== text) $("stormWhen").textContent = text; // do not make screen readers repeat it
     }
     reveal($("storm"), !!storm); // after the text is in, so its height is known

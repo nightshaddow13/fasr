@@ -4,16 +4,22 @@
   const box = $("alerts");
   const camp = document.body.dataset.camp === "council" ? "all" : document.body.dataset.camp;
   const at = (iso) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+  // &notice=info|warning&noticeText=... previews a staff notice (marked "Preview") without posting one.
+  const q = new URLSearchParams(location.search), level = q.get("notice");
+  const sample = level === "info" || level === "warning"
+    ? { level, camp, message: (q.get("noticeText") || "This is a test notice.").slice(0, 240), created: new Date().toISOString(), preview: true } : null;
   function draw(list) {
+    if (sample) list = [sample, ...list];
     box.replaceChildren(...list.map((a) => {
       const row = el("div", "alert" + (a.level === "warning" ? " warning" : ""));
       row.setAttribute("role", a.level === "warning" ? "alert" : "status");
-      row.append(el("strong", "", a.message), el("small", "", (a.camp === "all" && camp !== "all" ? "All camps · " : "") + "Posted " + at(a.created)));
+      row.append(el("strong", "", a.message), el("small", "", (a.preview ? "Preview · " : "") + (a.camp === "all" && camp !== "all" ? "All camps · " : "") + "Posted " + at(a.created)));
       return row;
     }));
   }
   // A failed refresh keeps what is showing: an alert should not vanish because of a bad signal.
   const load = () => fetch("/api/alerts?camp=" + camp, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => draw(d.alerts)).catch(() => {});
+  if (sample) draw([]);
   load();
   setInterval(load, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

@@ -161,6 +161,11 @@ const getWeather = () => fetch("/api/weather?camp=" + wx.camp)
   .then((r) => (r.ok ? r.json() : { state: "unknown" }))
   .catch(() => ({ state: "unknown" }))
   .then((d) => {
+    // &storm=on previews the thunderstorm forecast banner (marked "preview") over whatever weather is showing.
+    if (previewWx.get("storm") === "on") {
+      const t = Date.now();
+      d = { ...d, storm: { start: new Date(t - 600000).toISOString(), end: new Date(t + 3 * 3600000).toISOString(), chance: 80, preview: true } };
+    }
     const kind = previewWx.get("weather");
     if (!WX_TEXT[kind]) return d;
     const night = previewWx.get("time") === "night";
