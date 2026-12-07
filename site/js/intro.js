@@ -7,7 +7,6 @@
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
   let raining = false; // "rain" or "storm" once known
-  let extended = false;
   const watchRain = () => {
   if (window.campWeather) window.campWeather.then((d) => { raining = d.state === "ok" && (d.current.kind === "rain" || d.current.kind === "storm") ? d.current.kind : false; }).catch(() => {});
   };
@@ -286,16 +285,16 @@
       const ignite = [{ opacity: 0, transform: "scaleY(.3)", filter: "brightness(.3) saturate(.7)" }, { opacity: 1, transform: "scaleY(.65)", filter: "brightness(.7) saturate(1)", offset: 0.3 }, { opacity: 1, transform: "scaleY(1)", filter: "brightness(1) saturate(1)" }];
       fire.animate(ignite, { duration: 2600, delay: lit, easing: "ease-in-out", fill: "both" });
       if (raining) {
-        // Rain at camp: the fire dies back slowly (faster in a storm) and smoke takes its place.
-        window.introDied = true; // the page behind starts with the fire already out
-        const start = lit + 1800, dur = raining === "storm" ? 3200 : 5200;
+        // Rain at camp: once it's alight the fire only starts to sputter here, with the first wisps of smoke.
+        // It dies down slowly on the page afterwards (see weather.js), so it isn't out before anyone sees it burn.
+        window.introSputter = true;
         fire.style.transformOrigin = "50% 100%";
-        fire.animate([{ transform: "scaleY(1)", opacity: 1, filter: "brightness(1)" }, { transform: "scaleY(.6)", opacity: 0.9, filter: "brightness(.7)", offset: 0.55 }, { transform: "scaleY(.15)", opacity: 0, filter: "brightness(.35)" }], { duration: dur, delay: start, easing: "ease-in", fill: "forwards" });
+        fire.animate([{ transform: "scaleY(1)", filter: "brightness(1)" }, { transform: "scaleY(.9)", filter: "brightness(.88)", offset: 0.45 }, { transform: "scaleY(.96)", filter: "brightness(.95)", offset: 0.6 }, { transform: "scaleY(.9)", filter: "brightness(.88)" }], { duration: 1600, delay: lit + 2600, easing: "ease-in-out", fill: "forwards", composite: "replace" });
         const smoke = wx.smoke();
         smoke.classList.add("intro-bit");
         smoke.style.cssText += ";top:auto;left:0;right:0;bottom:0;height:34vh;opacity:0";
         intro.insertBefore(smoke, logo);
-        smoke.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay: start, easing: "ease-in", fill: "forwards" });
+        smoke.animate([{ opacity: 0 }, { opacity: 0.15 }], { duration: 1600, delay: lit + 2600, easing: "ease-in", fill: "forwards" });
       }
     }
     // The arrow lights the flame first; once that is burning, the full logo (the rest of the flames, and the logo's own arrow) fades in over the bare one, same size and position, and replaces it for the glide.
@@ -343,7 +342,6 @@
 
   function move() {
     // In rain, wait for the fire to die back before the logo leaves.
-    if (raining && camp === "fasr" && !extended) { extended = true; return setTimeout(move, raining === "storm" ? 2800 : 4800); }
     const target = document.querySelector(".hero .logo");
     if (done || !target || scrollY > 0) return finish();
     const from = logo.getBoundingClientRect(), to = target.getBoundingClientRect();
