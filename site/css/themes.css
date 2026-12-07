@@ -67,3 +67,15 @@ body[data-camp="council"] .flames .f2{animation-name:bay-roll-b;animation-durati
 @keyframes cave-shine{from{transform:translateX(-3px)}to{transform:translateX(4px)}}
 @media (prefers-reduced-motion:reduce){.sink *{animation:none!important}}
 body:not([data-camp="shsr"]) .sink{display:none}
+/* Sand Hill's spring runs down the right-hand margin (js/spring.js). No icicles over it. */
+body[data-camp="shsr"] main.wrap{position:relative}
+.spring{position:absolute;pointer-events:none;overflow:visible}
+.spring-flow{animation:spring-flow 1.1s linear infinite}
+.spring-bub{opacity:0;animation:spring-bub 2.6s ease-in infinite}
+@keyframes spring-flow{to{stroke-dashoffset:-19}}
+@keyframes spring-bub{0%{transform:translateY(3px);opacity:0}30%{opacity:.9}100%{transform:translateY(-7px);opacity:0}}
+.sink .cave-run{display:none}
+.sink:not(.spring-wide) .cave-drop{display:none}
+.sink.spring-wide .cave-drop{height:46px}
+.xg-ice g.ice.spring-melted{display:none}
+@media (prefers-reduced-motion:reduce){.spring *{animation:none!important}}
