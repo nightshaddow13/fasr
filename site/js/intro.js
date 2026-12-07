@@ -131,7 +131,7 @@
     svg.append(full, glow, flame, mover);
     intro.insertBefore(svg, logo.nextSibling);
     // Fly in: start far down the arrow's own line, swing slightly, and arrive tip-first.
-    const D = 1100, sx = ux * D, sy = uy * D, bow = 140;
+    const D = 1100, sx = ux * D, sy = uy * D, bow = 0; // straight along its own line
     const at = (f, lift) => "translate(" + sx * f + "px," + (sy * f - lift) + "px)"; // f: 1 at the start, 0 at the tip
     const fly = mover.animate(
       [
