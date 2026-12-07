@@ -143,16 +143,12 @@
     // handover to the finished logo has no colour jump.
     // The sky itself settles on the patch's exact colours at the patch's own heights: gold down to where the tree starts (49% of the patch),
     // orange from where it ends (56%). The blend between them is hidden behind the tree, and reads as the horizon either side of the patch.
-    // Only inside the patch: its exact gold and orange, cut to the logo's own shape (so nothing shows outside it), placed on the logo's
-    // final layout box (not its on-screen box, which is still scaling in at this point). It fades in slowly as the sun goes down.
-    const lx = logo.offsetLeft, ly = logo.offsetTop;
+    const top0 = rect.top + rect.height / 2 - H / 2, goldEnd = top0 + H * 0.49, orgStart = top0 + H * 0.535, vh = innerHeight;
     const endSky = document.createElement("div");
     endSky.className = "intro-endsky";
-    endSky.style.cssText = "left:" + lx + "px;top:" + ly + "px;width:" + W + "px;height:" + H + "px;right:auto;bottom:auto;" +
-      "background:linear-gradient(180deg,#fcb712 0,#fcb712 49%,#e86c1e 53.5%,#e86c1e 100%);" +
-      "-webkit-mask:url(/assets/camps/cojb.png) 0 0/100% 100% no-repeat;mask:url(/assets/camps/cojb.png) 0 0/100% 100% no-repeat";
+    endSky.style.background = "linear-gradient(180deg,#ffd25a 0," + "#fcb712 " + Math.max(0, top0 + H * 0.3) / vh * 100 + "%,#fcb712 " + goldEnd / vh * 100 + "%,#e86c1e " + orgStart / vh * 100 + "%,#e86c1e 100%)";
     intro.insertBefore(endSky, logo); // in front of the sinking sun, so it sets behind the horizon
-    endSky.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2600, delay: dur - 2800, easing: "cubic-bezier(.4,0,.3,1)", fill: "both" });
+    endSky.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1500, delay: dur - 1700, easing: "ease-in-out", fill: "both" });
     const fade = done_.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: dur - 200, easing: "ease-in-out", fill: "both" });
     fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; logo.style.filter = ""; done_.remove(); } }).catch(() => {});
   }
