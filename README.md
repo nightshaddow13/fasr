@@ -133,6 +133,10 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Camp Soule lighthouse (fog) | https://fasr.goss.quest/soule/?season=off&weather=fog |
 | Camp Soule lighthouse (night) | https://fasr.goss.quest/soule/?season=off&weather=clear&time=night |
 | Windy (over 30 seconds: letters blow away one at a time, the fire leans and is blown out, the logo swings and blows off for good) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
+| Soule water: calm / windy / storm | https://fasr.goss.quest/soule/?season=off&weather=clear , https://fasr.goss.quest/soule/?season=off&weather=windy , https://fasr.goss.quest/soule/?season=off&weather=storm |
+| Sand Hill sawgrass: calm / windy | https://fasr.goss.quest/sandhill/?season=off&weather=clear , https://fasr.goss.quest/sandhill/?season=off&weather=windy |
+| Brorein oaks: calm / windy | https://fasr.goss.quest/brorein/?season=off&weather=clear , https://fasr.goss.quest/brorein/?season=off&weather=windy |
+| Brorein hero sky at night (fireflies) | https://fasr.goss.quest/brorein/?season=off&weather=clear&time=night |
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
 | Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |
