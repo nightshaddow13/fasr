@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cs" || document.body.dataset.camp === "cojb" || document.body.dataset.camp === "shsr") ? 3800 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cojb" ? 4300 : (document.body.dataset.camp === "cs" || document.body.dataset.camp === "shsr") ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
@@ -40,8 +40,9 @@
   // At Flaming Arrow the intro starts with a logo that has no arrow and no flames: the shot arrow sets them alight (see patchArrow).
   const fullLogo = new Image();
   if (camp === "fasr") { fullLogo.src = "/assets/logo.png"; new Image().src = "/assets/arrow.png"; }
+  if (camp === "cojb") fullLogo.src = "/assets/camps/cojb.png";
   if (BIRDS[camp]) { fullLogo.src = "/assets/camps/" + camp + ".png"; BIRDS[camp].birds.forEach((b) => b.parts.forEach((p) => { new Image().src = "/assets/camps/" + p.f; })); }
-  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : BIRDS[camp] ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
+  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : camp === "cojb" ? "/assets/camps/cojb-bare.png" : BIRDS[camp] ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
   document.body.prepend(intro);
@@ -120,16 +121,17 @@
     sun.className = "intro-sun";
     intro.insertBefore(sun, logo);
     sun.animate([{ top: "6%", opacity: 1, transform: "translateX(-50%) scale(.9)" }, { top: "58%", opacity: 1, transform: "translateX(-50%) scale(1.25)", offset: .75 }, { top: "74%", opacity: 0, transform: "translateX(-50%) scale(1.3)" }], { duration: dur, easing: "ease-in", fill: "both" });
-    for (let i = 0; i < 16; i++) {
-      const r = (k) => { const x = Math.sin(i * 91.7 + k * 17.3) * 43758.5453; return x - Math.floor(x); };
-      const f = document.createElement("div");
-      f.className = "intro-firefly intro-bit";
-      f.style.cssText = "left:" + (6 + r(1) * 88).toFixed(1) + "%;top:" + (28 + r(2) * 55).toFixed(1) + "%";
-      intro.insertBefore(f, logo);
-      const dx = (r(3) - 0.5) * 70, dy = (r(4) - 0.5) * 50;
-      f.animate([{ opacity: 0, transform: "translate(0,0)" }, { opacity: 0, offset: .45 }, { opacity: 1, offset: .6 + r(5) * .15 }, { opacity: .25 }, { opacity: 1 }], { duration: dur + 1400, delay: 0, easing: "ease-in-out", fill: "both" });
-      f.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + dx.toFixed(0) + "px," + dy.toFixed(0) + "px)" }], { duration: 4200 + r(6) * 2500, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
-    }
+    // The patch's gold and orange sky is see-through in the opening logo, so the sunset shows through it. When the sky has settled on those same
+    // colours the finished patch fades in over it (same pixels) and the intro carries on.
+    const rect = logo.getBoundingClientRect(), W = logo.offsetWidth, H = logo.offsetHeight;
+    const done_ = document.createElement("img");
+    done_.src = "/assets/camps/cojb.png";
+    done_.alt = "";
+    done_.className = "intro-bit";
+    done_.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;width:" + W + "px;height:" + H + "px;opacity:0;filter:drop-shadow(0 0 26px rgba(252,184,28,.6))";
+    intro.insertBefore(done_, logo.nextSibling);
+    const fade = done_.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: dur - 200, easing: "ease-in-out", fill: "both" });
+    fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; done_.remove(); } }).catch(() => {});
   }
 
   // The patch's own birds fly in from the side with flapping wings, slow to a glide, and settle exactly where the logo has them.
