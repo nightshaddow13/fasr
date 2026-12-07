@@ -1,7 +1,7 @@
 "use strict";
 // Service worker: keeps the camp pages available offline (camps have patchy signal) and shows push notifications.
 // Live data (alerts, lightning, weather, hours, events) and signed-in pages are never stored: they come from the network or not at all.
-const CACHE = "camps-v37";
+const CACHE = "camps-v39";
 const PAGES = ["/", "/flamingarrow/", "/sandhill/", "/soule/", "/brorein/", "/settings.html"];
 const FILES = [
   "/css/site.css", "/css/themes.css", "/css/weather.css", "/css/notices.css",
