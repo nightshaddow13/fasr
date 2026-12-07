@@ -123,7 +123,7 @@
       node("path", { d: "M-6 -5 L16 4 L-4 8 Z", fill: "#3a2a28" })
     );
     
-    const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ") rotate(" + ANGLE + ")" }, arrow);
+    const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ")" }, arrow); // the arrow is already drawn at its own angle
     // The flight is animated on an outer group so it moves along the screen line, not along the arrow's rotated axes.
     const mover = node("g", { opacity: 0 }, holder);
     // The full logo (its flames and its arrow) sits invisible under the effects and fades in as the arrow lands.
