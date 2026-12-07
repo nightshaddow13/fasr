@@ -315,7 +315,28 @@
       }, 1500);
     }).catch(() => {});
   }
-  if (!calm) (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
+  // Water drips from the icicles: a drop swells at the tip, lets go, and falls.
+  function drip() {
+    const row = document.querySelector(".xg-ice");
+    if (!row || !row.animate || document.hidden) return;
+    const all = [...row.querySelectorAll("g.ice:not(.gone)")];
+    const g = all[Math.floor(Math.random() * all.length)];
+    if (!g) return;
+    const x = +g.dataset.tx, y = +g.dataset.ty;
+    const drop = node("path", { d: "M0 -3.6 C2.6 0 3 1.6 0 3 C-3 1.6 -2.6 0 0 -3.6 Z", fill: "#a9dcff", stroke: "#5f9fcb", "stroke-width": 0.6, opacity: 0 });
+    drop.style.transformBox = "fill-box";
+    row.append(drop);
+    const fall = 50 + Math.random() * 70;
+    drop.animate([
+      { transform: "translate(" + x + "px," + (y - 1) + "px) scale(.2)", opacity: 0 },
+      { transform: "translate(" + x + "px," + (y + 1) + "px) scale(1)", opacity: 1, offset: 0.55, easing: "ease-in" },
+      { transform: "translate(" + x + "px," + (y + 1 + fall) + "px) scale(.9,1.3)", opacity: 0 },
+    ], { duration: 1400 + fall * 4 }).finished.then(() => drop.remove(), () => drop.remove());
+  }
+  if (!calm) {
+    (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
+    (function again() { setTimeout(() => { drip(); again(); }, 500 + Math.random() * 1100); })();
+  }
 
   let frameBox = null, pile = null, builtFor = "";
   function build() {
