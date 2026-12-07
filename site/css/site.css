@@ -114,3 +114,17 @@ footer a{display:inline-block;padding:4px 2px}
 body{min-height:100vh;display:flex;flex-direction:column}
 body > main{flex:1 0 auto;width:100%}
 body > footer{flex-shrink:0}
+/* Developer preview dashboard (js/devpanel.js) */
+.devpanel{margin:36px 0 10px;padding:18px;border:2px dashed #7d9aa5;border-radius:12px;background:rgba(255,255,255,.6)}
+.devpanel h2{margin:0 0 4px}
+.dev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 14px;margin:12px 0}
+.dev-field{display:flex;flex-direction:column;gap:4px}
+.dev-field label{font-weight:700;font-size:.85rem}
+.dev-grid select:disabled,.dev-grid input:disabled{opacity:.45}
+.dev-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.dev-actions input{flex:1 1 260px;font-family:ui-monospace,monospace;font-size:.85rem}
+.dev-actions select{width:auto}
+.dev-stage{overflow:auto;border:1px solid #7d9aa5;border-radius:10px;background:#222;text-align:center}
+.dev-frame{display:block;margin:0 auto;width:100%;height:80vh;border:0;background:#fff}
+.dev-page .devpanel{margin-top:20px}
+@media (max-width:600px){.dev-grid{grid-template-columns:1fr 1fr}}
