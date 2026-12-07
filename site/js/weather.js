@@ -194,22 +194,23 @@
   function lighthouse() {
     const logo = hero && hero.querySelector(".wrap > .logo");
     if (CAMP !== "cs" || !logo) return;
-    const mk = (cls) => {
-      const box = document.createElement("div");
-      box.className = "lh " + cls;
-      box.setAttribute("aria-hidden", "true");
-      box.innerHTML = '<div class="lh-glow"></div><div class="lh-beam"></div>';
-      return box;
-    };
-    const back = mk("lh-back"), front = mk("lh-front");
-    hero.insertBefore(back, hero.firstChild);
-    hero.append(front);
+    // Everything sits behind the logo. A dark copy of the logo's shape sits over the beam, so the logo blocks the light behind it.
+    const box = document.createElement("div");
+    box.className = "lh";
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML = '<div class="lh-glow"></div><div class="lh-beam"></div>';
+    const block = document.createElement("img");
+    block.className = "lh-block";
+    block.alt = "";
+    block.src = logo.currentSrc || logo.src;
+    box.append(block);
+    hero.insertBefore(box, hero.firstChild);
     const place = () => {
       const h = hero.getBoundingClientRect(), l = logo.getBoundingClientRect();
-      [back, front].forEach((b) => {
-        b.style.setProperty("--lx", l.left - h.left + l.width / 2 + "px");
-        b.style.setProperty("--ly", l.top - h.top + l.height * 0.36 + "px");
-      });
+      box.style.setProperty("--lx", l.left - h.left + l.width / 2 + "px");
+      box.style.setProperty("--ly", l.top - h.top + l.height * 0.36 + "px");
+      block.style.cssText = "left:" + (l.left - h.left) + "px;top:" + (l.top - h.top) + "px;width:" + l.width + "px;height:" + l.height + "px";
+      if (!block.src.endsWith(logo.currentSrc || logo.src)) block.src = logo.currentSrc || logo.src;
     };
     place();
     window.addEventListener("resize", place);
@@ -218,11 +219,10 @@
     if (!hero.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const N = 90, PERIOD = 9000;
     const frames = (el, fn) => el.animate(Array.from({ length: N + 1 }, (_, i) => fn(i / N * 2 * Math.PI, i / N)), { duration: PERIOD, iterations: Infinity, easing: "linear" });
-    // theta 0 points right, sin(theta) > 0 is toward the viewer (in front of the logo), < 0 is away (behind it)
-    [[back, (sy) => Math.min(1, Math.max(0, 0.5 - sy * 1.5)) * 0.9], [front, (sy) => Math.min(1, Math.max(0, 0.5 + sy * 1.5))]].forEach(([box, vis]) => {
-      frames(box.querySelector(".lh-beam"), (th, o) => ({ transform: "scaleX(" + Math.cos(th).toFixed(3) + ")", opacity: vis(Math.sin(th)).toFixed(3), offset: o }));
-      frames(box.querySelector(".lh-glow"), (th, o) => ({ opacity: (0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(th)), 2) * (box === front ? 1 : 0)).toFixed(3), transform: "scale(" + (0.9 + 0.35 * vis(Math.sin(th))).toFixed(3) + ")", offset: o }));
-    });
+    // The beam turns in a flat circle: it streaks out to a side, closes to a point as it swings toward or away from us, and comes out the other side.
+    frames(box.querySelector(".lh-beam"), (th, o) => ({ transform: "scaleX(" + Math.cos(th).toFixed(3) + ")", offset: o }));
+    // As it swings toward us the lamp flares behind the logo.
+    frames(box.querySelector(".lh-glow"), (th, o) => ({ opacity: (0.3 + 0.7 * Math.pow(Math.max(0, Math.sin(th)), 2)).toFixed(3), transform: "scale(" + (0.9 + 0.4 * Math.max(0, Math.sin(th))).toFixed(3) + ")", offset: o }));
   }
 
   function draw(data) {
@@ -270,6 +270,7 @@
     windFire(kindNow === "windy");
     windLogo(kindNow === "windy");
     fogged(kindNow === "fog");
+    hero && hero.classList.toggle("wx-lighthouse", CAMP === "cs" && (kindNow === "fog" || (ok && data.current.night))); // Soule's lighthouse shines at night and in fog
     window.campKind = kindNow;
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known
