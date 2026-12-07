@@ -164,6 +164,6 @@ const getWeather = () => fetch("/api/weather?camp=" + wx.camp)
     const kind = previewWx.get("weather");
     if (!WX_TEXT[kind]) return d;
     const night = previewWx.get("time") === "night";
-    return { ...d, state: "ok", days: d.days || [], current: { temp: 72, text: WX_TEXT[kind] + (night ? " (preview)" : ""), kind, night } };
+    return { ...d, state: "ok", days: d.days || [], current: { temp: Number.isFinite(parseFloat(previewWx.get("temp"))) ? parseFloat(previewWx.get("temp")) : 72, text: WX_TEXT[kind] + (night ? " (preview)" : ""), kind, night } };
   });
 window.campWeather = getWeather();
