@@ -69,12 +69,18 @@ const wx = (function () {
         layer.append(e);
       }
     };
-    const spread = (i, count) => ((i * 61.8) % 100) * (count ? 1 : 0) + "%";
-    const clouds = (count) => add("wx-cloud", count, (s, i) => { s.top = (i * 17) % 55 + "%"; s.animationDelay = -i * 7 + "s"; s.animationDuration = 26 + (i % 3) * 8 + "s"; });
+    // Every moving thing gets its own pseudo-random position, size, speed and phase (a hash of its number, so a redraw looks the same),
+    // so nothing moves in step or lines up in rows. A salt picks a different number for each trait.
+    const rnd = (i, salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const clouds = (count) => add("wx-cloud", count, (s, i) => {
+      s.top = rnd(i, 11) * 55 + "%";
+      s.scale = (0.7 + rnd(i, 12) * 0.7).toFixed(2); // some big, some small
+      s.animationDuration = 22 + rnd(i, 13) * 28 + "s";
+      s.animationDelay = -rnd(i, 14) * 50 + "s";
+    });
     if (kind === "clear" || kind === "partly") {
       if (current.night) {
         // Scattered, not in rows: a hash of the star's number gives each one its own spot, size and twinkle (stable between redraws).
-        const rnd = (i, salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
         add("wx-star", 60, (s, i) => {
           const size = 1.5 + Math.pow(rnd(i, 3), 2.2) * 3.2; // mostly small, a few bright ones
           s.left = rnd(i, 1) * 100 + "%";
@@ -90,10 +96,28 @@ const wx = (function () {
     }
     if (kind === "partly") clouds(3);
     if (kind === "cloudy" || kind === "rain" || kind === "storm") clouds(5);
-    if (kind === "rain" || kind === "storm") add("wx-drop", 45, (s, i) => { s.left = spread(i, 45); s.animationDelay = -(i % 11) * 0.13 + "s"; s.animationDuration = 0.8 + (i % 4) * 0.12 + "s"; });
-    if (kind === "storm") add("wx-flash", 1, () => {});
-    if (kind === "fog") add("wx-mist", 3, (s, i) => { s.top = 25 + i * 25 + "%"; s.animationDelay = -i * 4 + "s"; });
-    if (kind === "windy") add("wx-gust", 8, (s, i) => { s.top = (i * 29) % 80 + "%"; s.animationDelay = -i * 0.5 + "s"; });
+    if (kind === "rain" || kind === "storm") add("wx-drop", 60, (s, i) => {
+      s.left = rnd(i, 21) * 110 - 5 + "%";
+      s.height = 10 + rnd(i, 22) * 16 + "px";
+      s.opacity = 0.35 + rnd(i, 23) * 0.5;
+      s.animationDuration = 0.55 + rnd(i, 24) * 0.7 + "s"; // quicker drops are the closer ones
+      s.animationDelay = -rnd(i, 25) * 2 + "s";
+    });
+    if (kind === "storm") add("wx-flash", 1, (s) => { s.animationDuration = 6 + Math.random() * 6 + "s"; s.animationDelay = -Math.random() * 6 + "s"; });
+    if (kind === "fog") add("wx-mist", 3, (s, i) => {
+      s.top = 15 + i * 25 + rnd(i, 31) * 12 + "%";
+      s.height = 34 + rnd(i, 32) * 30 + "px";
+      s.animationDuration = 7 + rnd(i, 33) * 8 + "s";
+      s.animationDelay = -rnd(i, 34) * 10 + "s";
+      s.animationDirection = i % 2 ? "alternate-reverse" : "alternate";
+    });
+    if (kind === "windy") add("wx-gust", 10, (s, i) => {
+      s.top = rnd(i, 41) * 85 + "%";
+      s.width = 50 + rnd(i, 42) * 130 + "px";
+      s.animationDuration = 1.8 + rnd(i, 43) * 3.4 + "s";
+      s.animationDelay = -rnd(i, 44) * 5 + "s";
+      s.opacity = 0.3 + rnd(i, 45) * 0.5;
+    });
     return layer;
   }
 
@@ -116,9 +140,10 @@ const wx = (function () {
     for (let i = 0; i < (calm ? 6 : 16); i++) {
       const puff = document.createElement("span");
       puff.className = "wx-puff";
-      const size = 70 + ((i * 37) % 60);
-      puff.style.cssText = "left:" + ((i * 61.8) % 100) + "%;width:" + size + "px;height:" + size + "px;--drift:" + (((i * 29) % 70) - 20) + "px";
-      if (!calm) { puff.style.animationDuration = 6 + (i % 5) * 1.3 + "s"; puff.style.animationDelay = -(i * 0.9) + "s"; }
+      const h = (salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
+      const size = 60 + h(1) * 80;
+      puff.style.cssText = "left:" + h(2) * 100 + "%;width:" + size + "px;height:" + size + "px;--drift:" + (h(3) * 90 - 30).toFixed(0) + "px";
+      if (!calm) { puff.style.animationDuration = 5 + h(4) * 5 + "s"; puff.style.animationDelay = -h(5) * 10 + "s"; }
       else puff.style.opacity = ".35";
       box.append(puff);
     }

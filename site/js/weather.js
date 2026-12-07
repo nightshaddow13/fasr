@@ -225,6 +225,40 @@
     frames(box.querySelector(".lh-glow"), (th, o) => ({ opacity: (0.3 + 0.7 * Math.pow(Math.max(0, Math.sin(th)), 2)).toFixed(3), transform: "scale(" + (0.9 + 0.4 * Math.max(0, Math.sin(th))).toFixed(3) + ")", offset: o }));
   }
 
+
+  // The artwork along the bottom of the header moves like what it is, and answers the weather (Flaming Arrow's is fire, handled above):
+  // Camp Soule's water rolls, and swells into big waves in wind; Sand Hill's sawgrass sways and bends downwind; Brorein's oaks stir and lean.
+  // Every layer has its own pace and phase so nothing moves in step.
+  let edgeKind = null;
+  function edgeMotion(kind) {
+    const svg = hero && hero.querySelector(":scope > .flames");
+    if (!svg || CAMP === "fasr" || !svg.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const level = kind === "storm" ? 2 : kind === "windy" ? 1 : kind === "rain" ? 0.5 : 0; // how hard the weather is blowing
+    if (level === edgeKind) return;
+    edgeKind = level;
+    (svg._edge || []).forEach((a) => a.cancel());
+    svg._edge = [];
+    svg.style.overflow = CAMP === "cs" && level >= 1 ? "visible" : "";
+    svg.style.zIndex = CAMP === "cs" && level >= 1 ? "0" : ""; // big waves swell up behind the buttons, not over them
+    const r = (i, salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
+    [...svg.querySelectorAll("path")].forEach((path, i) => {
+      path.style.transformBox = "view-box";
+      path.style.transformOrigin = "50% 100%";
+      const add = (kf, dur, salt) => svg._edge.push(path.animate(kf, { duration: dur, delay: -r(i, salt) * dur, iterations: Infinity, easing: "ease-in-out", direction: "alternate" }));
+      if (CAMP === "cs") { // water
+        const sway = 40 + i * 25 + level * 110, heave = 1 + level * 0.55 + i * 0.05;
+        add([{ translate: -sway + "px 0" }, { translate: sway + "px 0" }], (8 - level * 2.2) * (0.8 + r(i, 1) * 0.5) * 1000, 1);
+        add([{ scale: "1 " + (0.92 - level * 0.08) }, { scale: "1 " + heave }], (4.2 - level * 1.2) * (0.8 + r(i, 2) * 0.5) * 1000, 2);
+      } else if (CAMP === "shsr") { // sawgrass
+        const lean = level * -9, amp = 2.5 + level * 6 + i;
+        add([{ transform: "skewX(" + (lean - amp) + "deg)" }, { transform: "skewX(" + (lean + amp * 0.6) + "deg) scaleY(" + (1 - level * 0.05) + ")" }], (3.2 - level * 1.1) * (0.7 + r(i, 3) * 0.6) * 1000, 3);
+      } else { // cojb, oaks
+        const lean = level * -5, amp = 0.9 + level * 3.5;
+        add([{ transform: "skewX(" + (lean - amp) + "deg) scaleY(1)" }, { transform: "skewX(" + (lean + amp) + "deg) scaleY(" + (1 + 0.02 + level * 0.03) + ")" }], (6 - level * 1.8) * (0.7 + r(i, 4) * 0.6) * 1000, 4);
+      }
+    });
+  }
+
   function draw(data) {
     const ok = data.state === "ok";
     const storm = ok && data.storm && Date.parse(data.storm.end) > Date.now() ? data.storm : null;
@@ -267,7 +301,8 @@
     const kindNow = ok ? data.current.kind : "";
     document.body.classList.toggle("wx-storming", kindNow === "storm");
     gusts(kindNow === "windy" || kindNow === "storm");
-    windFire(kindNow === "windy");
+    windFire(kindNow === "windy" && CAMP === "fasr"); // only fire is blown out
+    edgeMotion(kindNow);
     windLogo(kindNow === "windy");
     fogged(kindNow === "fog");
     hero && hero.classList.toggle("wx-lighthouse", CAMP === "cs" && (kindNow === "fog" || (ok && data.current.night))); // Soule's lighthouse shines at night and in fog
@@ -295,7 +330,7 @@
 
   // The camp's opening animation plays first; weather appears when it is done.
   window.campEvents.catch(() => []).then((list) => { events = list; });
-  flicker();
+  if (CAMP === "fasr") flicker();
   lighthouse();
   Promise.all([window.campWeather, window.introDone, window.campEvents.catch(() => [])]).then(([data]) => draw(data));
   setInterval(() => getWeather().then(draw), 10 * 60000);
