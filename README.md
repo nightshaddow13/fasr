@@ -106,6 +106,9 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 | `season` | `on`, `winter`, `off` | `on` shows garland and icicles; `winter` shows icicles only; `off` hides them all |
 | `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
 | `time` | `night` | With `weather`, shows the night scene |
+| `temp` | a number (°F) | With `weather`, sets the preview temperature (default 72) |
+
+People with the `developer` role (or `campadmin`) get a dashboard for these at the bottom of the home page, and at `/developer`: pick a camp and conditions and the page previews live.
 
 ### Highlights for the crew
 

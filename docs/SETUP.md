@@ -37,6 +37,7 @@ Each camp has its own roles, so people only see and change their own camp. `<cam
 | `campmaster_<camp>` | Create, update and remove their own listing at that camp |
 | `tradingpost_<camp>` | Set trading post hours for that camp |
 | `campmaster`, `tradingpost` | Like the two above, but for any camp |
+| `developer` | Sees the developer preview dashboard (bottom of the home page, and `/developer`) to preview any camp's weather, time, season and temperature. Camp admins (`campadmin`) see it too |
 
 Invite yourself as `campadmin` first. Send each person their link; it expires, and they must open it to accept. The Free plan allows 25 invited users.
 

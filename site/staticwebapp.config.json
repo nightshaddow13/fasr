@@ -64,6 +64,12 @@
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
+    { "route": "/developer", "allowedRoles": ["developer", "campadmin"], "rewrite": "/developer.html" },
+    {
+      "route": "/developer.html",
+      "allowedRoles": ["developer", "campadmin"],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
     {
       "route": "/staff.html",
       "allowedRoles": [
