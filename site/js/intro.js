@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cojb" ? 4300 : (document.body.dataset.camp === "cs" || document.body.dataset.camp === "shsr") ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cojb" ? 4300 : document.body.dataset.camp === "shsr" ? 5800 : document.body.dataset.camp === "cs" ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
@@ -24,7 +24,7 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], flock: true, birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 16 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 7 }]),
       PARTS([{ f: "shsr-b2full.png", x: 342, y: 204, w: 169, h: 66, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings beat below the body, so it flaps by stretching rather than being cut
       PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 1, piv: [388, 374], amp: 14 }]),
     ] },
@@ -168,7 +168,7 @@
       svg.append(g);
       // A flock arrives as one, near its final formation, same speed and start; the gulls keep their staggered arrivals.
       const k = cfg.flock ? 0 : bi;
-      const dur = 2300 + k * 350, delay = 250 + k * 300;
+      const dur = (cfg.flock ? 4400 : 2300) + k * 350, delay = 250 + k * 300;
       const sx = cfg.from[0] * (cfg.w + 400 + k * 160) + (cfg.flock ? cfg.from[0] * bi * 25 : 0), sy = cfg.from[1] * cfg.h - k * 40;
       const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
@@ -181,7 +181,7 @@
         g.append(img);
         if (!part.dir && !part.sy) return;
         // Flap, with the wings beating less and less as it glides in, so it lands in exactly the pose the logo has.
-        const N = 48, beats = 6 + bi, frames = [];
+        const N = 48, beats = (cfg.flock ? 5 : 6) + bi, frames = [];
         for (let i = 0; i <= N; i++) {
           const t = i / N, env = Math.pow(1 - t, 1.4), beat = Math.sin(t * beats * 2 * Math.PI);
           frames.push({ transform: part.sy ? "scale(1," + (1 + part.sy * env * beat).toFixed(3) + ")" : "rotate(" + (part.dir * part.amp * env * beat).toFixed(2) + "deg)", offset: t });
