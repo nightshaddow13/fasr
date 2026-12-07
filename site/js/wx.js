@@ -118,7 +118,16 @@ const wx = (function () {
   return { camp, icon, scene, badge, smoke };
 })();
 
+// Preview any weather: ?weather=clear|partly|cloudy|rain|storm|fog|windy, with &time=night for after dark.
+const previewWx = new URLSearchParams(location.search);
+const WX_TEXT = { clear: "Sunny", partly: "Partly Cloudy", cloudy: "Cloudy", rain: "Rain Showers", storm: "Thunderstorms", fog: "Fog", windy: "Windy" };
 const getWeather = () => fetch("/api/weather?camp=" + wx.camp)
   .then((r) => (r.ok ? r.json() : { state: "unknown" }))
-  .catch(() => ({ state: "unknown" }));
+  .catch(() => ({ state: "unknown" }))
+  .then((d) => {
+    const kind = previewWx.get("weather");
+    if (!WX_TEXT[kind]) return d;
+    const night = previewWx.get("time") === "night";
+    return { ...d, state: "ok", days: d.days || [], current: { temp: 72, text: WX_TEXT[kind] + (night ? " (preview)" : ""), kind, night } };
+  });
 window.campWeather = getWeather();
