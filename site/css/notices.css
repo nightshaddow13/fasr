@@ -78,3 +78,6 @@ h4{margin:14px 0 4px}
 .decor-toggle{margin:12px 0 0}
 .decor-toggle button{background:none;border:0;padding:6px 8px;font:inherit;font-size:.9em;color:inherit;opacity:.8;text-decoration:underline;cursor:pointer}
 .decor-toggle button:hover,.decor-toggle button:focus-visible{opacity:1}
+
+/* Garland ornaments: a light edge and a shadow lift them off the greenery */
+.xorn{filter:drop-shadow(0 0 1.4px rgba(255,255,255,.95)) drop-shadow(0 2px 2.5px rgba(0,0,0,.55))}
