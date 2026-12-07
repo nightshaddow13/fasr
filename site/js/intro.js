@@ -41,7 +41,15 @@
   const fullLogo = new Image();
   if (camp === "fasr") { fullLogo.src = "/assets/logo.png"; new Image().src = "/assets/arrow.png"; }
   if (camp === "cojb") fullLogo.src = "/assets/camps/cojb.png";
-  if (BIRDS[camp]) { fullLogo.src = "/assets/camps/" + camp + ".png"; BIRDS[camp].birds.forEach((b) => b.parts.forEach((p) => { new Image().src = "/assets/camps/" + p.f; })); }
+  // Everything the opening animation draws is fetched and decoded first (but never for more than a couple of seconds), so no piece pops in late.
+  const loadImg = (url) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = () => ok(); i.src = url; if (i.decode) i.decode().then(ok, ok); });
+  let assetsReady = Promise.resolve();
+  if (BIRDS[camp]) {
+    fullLogo.src = "/assets/camps/" + camp + ".png";
+    assetsReady = Promise.all([loadImg(fullLogo.src), ...BIRDS[camp].birds.flatMap((b) => b.parts.map((p) => loadImg("/assets/camps/" + p.f)))]);
+  }
+  if (camp === "cojb") assetsReady = loadImg("/assets/camps/cojb.png");
+  assetsReady = Promise.race([assetsReady, new Promise((r) => setTimeout(r, 2500))]);
   logo.src = camp === "fasr" ? "/assets/logo-bare.png" : camp === "cojb" ? "/assets/camps/cojb-bare.png" : BIRDS[camp] ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
@@ -322,6 +330,6 @@
     intro.insertBefore(fire, logo);
     // At Flaming Arrow the fire along the bottom starts as low, dark embers and is set alight by the arrow (see patchArrow).
     if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.opacity = "0"; fire.style.filter = "brightness(.3) saturate(.7)"; }
-    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); else if (camp === "cojb" && !done) sunset(); setTimeout(move, HOLD); });
+    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => assetsReady).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); else if (camp === "cojb" && !done) sunset(); setTimeout(move, HOLD); });
   });
 })();
