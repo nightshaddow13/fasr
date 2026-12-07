@@ -113,7 +113,7 @@
     flame.style.transformOrigin = "50% 100%";
     const glow = node("circle", { cx: TIP[0], cy: TIP[1], r: 30, fill: "rgba(255,200,80,.9)", opacity: 0 });
     // The arrow, pointing up and to the left, drawn along +x from its tip at (0,0).
-    const arrow = node("g", { opacity: 0 });
+    const arrow = node("g", {});
     arrow.append(
       node("path", { d: "M0 0 L228 95", stroke: "#8c1d0f", "stroke-width": 7, "stroke-linecap": "round" }),
       node("path", { d: "M0 -1.5 L228 93.5", stroke: "#c4412a", "stroke-width": 2, "stroke-linecap": "round" }),
@@ -122,14 +122,16 @@
       node("path", { d: "M214 89 L238 99 L232 107 L210 98 Z", fill: "#8a8f93" }),
       node("path", { d: "M-6 -5 L16 4 L-4 8 Z", fill: "#3a2a28" })
     );
-    arrow.style.transformOrigin = "0 0";
+    
     const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ") rotate(" + ANGLE + ")" }, arrow);
-    svg.append(glow, flame, holder);
+    // The flight is animated on an outer group so it moves along the screen line, not along the arrow's rotated axes.
+    const mover = node("g", { opacity: 0 }, holder);
+    svg.append(glow, flame, mover);
     intro.insertBefore(svg, logo.nextSibling);
     // Fly in: start far down the arrow's own line, swing slightly, and arrive tip-first.
     const D = 1100, sx = ux * D, sy = uy * D, bow = 140;
     const at = (f, lift) => "translate(" + sx * f + "px," + (sy * f - lift) + "px)"; // f: 1 at the start, 0 at the tip
-    const fly = arrow.animate(
+    const fly = mover.animate(
       [
         { transform: at(1, bow * 0.2), opacity: 0 },
         { transform: at(0.8, bow * 0.5), opacity: 1, offset: 0.12 },
