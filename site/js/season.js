@@ -226,6 +226,12 @@
     for (const f of feats) {
       if (f.kind !== "orn") continue;
       const art = MIX[f.i % MIX.length](), group = node("g", { transform: "translate(" + f.x.toFixed(1) + " " + f.y.toFixed(1) + ")", class: f.side === "top" ? "xo" : "" });
+      if (f.side === "top") { // each ornament swings at its own pace, as if the air moved them separately
+        const q = (salt) => { const x = Math.sin(f.i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
+        group.style.animationDuration = (2.6 + q(1) * 3.4).toFixed(2) + "s";
+        group.style.animationDelay = (-q(2) * 6).toFixed(2) + "s";
+        group.style.setProperty("--a", (1.5 + q(3) * 3.5).toFixed(1) + "deg");
+      }
       if (f.side === "top") {
         group.append(node("path", { d: "M0 0 V22", stroke: "#c9b27a", "stroke-width": 1 }));
         art.setAttribute("transform", (art.getAttribute("transform") || "") + " translate(0 22)");
