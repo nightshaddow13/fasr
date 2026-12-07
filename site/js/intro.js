@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 3300 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
 
@@ -144,20 +144,20 @@
     }
     // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
     const hit = 350 + 1100;
-    // As it lands the flames take hold: the full logo fades in over the bare one (same size and position), then replaces it for the glide.
-    full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit - 20, easing: "ease-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
+    // The arrow lights the flame first; once that is burning, the full logo (the rest of the flames, and the logo's own arrow) fades in over the bare one, same size and position, and replaces it for the glide.
+    full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit + 900, easing: "ease-in-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
     glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
     glow.style.transformBox = "fill-box";
     glow.style.transformOrigin = "50% 50%";
     flame.animate(
       [
         { opacity: 0, transform: "scale(.2,.05)" },
-        { opacity: 1, transform: "scale(1.15,1.3)", offset: 0.3 },
-        { opacity: 1, transform: "scale(1,1)", offset: 0.5 },
-        { opacity: 1, transform: "scale(1.04,1.1)", offset: 0.7 },
-        { opacity: 0, transform: "scale(1,1)" },
+        { opacity: 1, transform: "scale(1.15,1.3)", offset: 0.2 },
+        { opacity: 1, transform: "scale(1,1)", offset: 0.34 },
+        { opacity: 1, transform: "scale(1.05,1.12)", offset: 0.6 },
+        { opacity: 0, transform: "scale(1.02,1.04)" },
       ],
-      { duration: 1500, delay: hit - 40, fill: "both", easing: "ease-out" }
+      { duration: 2200, delay: hit - 40, fill: "both", easing: "ease-out" }
     );
     arrow.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 1500, delay: hit, fill: "both" });
     // Sparks thrown off by the impact.
