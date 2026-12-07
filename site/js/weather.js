@@ -304,14 +304,23 @@
       const rain = ok && (data.current.kind === "rain" || data.current.kind === "storm");
       const haze = hero.querySelector(":scope > .wx-smoke");
       if (rain && !flames.dataset.dying) {
-        // The fire dies slowly, and faster the harder it rains (a storm takes about half as long as a shower).
-        const dur = data.current.kind === "storm" ? 8000 : 16000;
+        // The fire dies down gradually: about a minute in rain, half that in a storm. It shrinks and dims in stages,
+        // flaring up a couple of times on the way, while the smoke thickens. If the intro already had it sputtering, carry on from there.
+        const dur = data.current.kind === "storm" ? 30000 : 60000, from = window.introSputter ? 0.9 : 1;
         flames.dataset.dying = "1";
         flames.style.transformOrigin = "50% 100%";
-        if (window.introDied) flames.style.opacity = "0"; // the intro already watched it die
-        else flames._die = flames.animate([{ transform: "scaleY(1)", opacity: 1, filter: "brightness(1)" }, { transform: "scaleY(.6)", opacity: 0.9, filter: "brightness(.7)", offset: 0.55 }, { transform: "scaleY(.15)", opacity: 0, filter: "brightness(.35)" }], { duration: dur, easing: "ease-in", fill: "forwards" });
+        flames._die = flames.animate([
+          { transform: "scaleY(" + from + ")", opacity: 1, filter: "brightness(" + (from === 1 ? 1 : 0.88) + ")" },
+          { transform: "scaleY(.8)", opacity: 1, filter: "brightness(.85)", offset: 0.18 },
+          { transform: "scaleY(.9)", opacity: 1, filter: "brightness(.95)", offset: 0.24 },
+          { transform: "scaleY(.6)", opacity: 0.92, filter: "brightness(.72)", offset: 0.45 },
+          { transform: "scaleY(.68)", opacity: 0.95, filter: "brightness(.8)", offset: 0.51 },
+          { transform: "scaleY(.38)", opacity: 0.75, filter: "brightness(.55)", offset: 0.72 },
+          { transform: "scaleY(.18)", opacity: 0.4, filter: "brightness(.42)", offset: 0.88 },
+          { transform: "scaleY(.08)", opacity: 0, filter: "brightness(.35)" },
+        ], { duration: dur, easing: "linear", fill: "forwards" });
         const smoke = wx.smoke();
-        if (!window.introDied) smoke.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: "ease-in", fill: "both" });
+        smoke.animate([{ opacity: window.introSputter ? 0.15 : 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 1 }], { duration: dur, easing: "ease-in", fill: "both" });
         hero.append(smoke);
       } else if (!rain && flames.dataset.dying) {
         delete flames.dataset.dying;
