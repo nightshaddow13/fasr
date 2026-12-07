@@ -92,6 +92,7 @@
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
     { "route": "/sw.js", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/api/dev/*", "allowedRoles": ["developer", "campadmin"] },
     { "route": "/api/staff/*", "allowedRoles": [
         "campadmin",
         "campadmin_fasr",

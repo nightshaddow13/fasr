@@ -229,3 +229,25 @@ test("storm check: announces lightning and forecast storms once each, never repe
   assert.strictEqual(made.length, 3);
   assert.match(made[2].message, /Thunderstorms in the forecast around/);
 });
+
+test("developer push test goes only to the caller's own signed-up phone", async () => {
+  const { service, sent } = setup();
+  await service.subscribe({ subscription: sub(1), follows: { cs: FUTURE } });
+  await service.subscribe({ subscription: sub(2), follows: { cs: FUTURE } });
+  const dev = { user: "dee", admin: false, roles: ["developer"] };
+  assert.strictEqual((await service.testPush({ user: "pat", admin: false, roles: ["tradingpost"] }, { endpoint: sub(1).endpoint })).status, 403);
+  assert.strictEqual((await service.testPush(null, { endpoint: sub(1).endpoint })).status, 403);
+  assert.strictEqual((await service.testPush(dev, { endpoint: "https://push.example/unknown" })).status, 404);
+  const ok = await service.testPush(dev, { endpoint: sub(1).endpoint, message: "Hello phone", level: "warning" });
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(sent.length, 1);
+  assert.strictEqual(sent[0].s.endpoint, sub(1).endpoint);
+  assert.strictEqual(sent[0].payload.body, "Hello phone");
+  assert.strictEqual(sent[0].payload.level, "warning");
+  assert.strictEqual((await service.testPush(dev, { endpoint: sub(1).endpoint })).status, 429);
+  clock = new Date(clock.getTime() + 11000);
+  assert.strictEqual((await service.testPush(admin, { endpoint: sub(1).endpoint })).status, 200);
+  assert.strictEqual(sent.length, 2);
+  const { service: none } = setup(null);
+  assert.strictEqual((await none.testPush(dev, { endpoint: sub(1).endpoint })).status, 503);
+});

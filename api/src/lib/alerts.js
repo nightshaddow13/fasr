@@ -20,6 +20,7 @@ const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && 
 const idOf = (endpoint) => createHash("sha256").update(endpoint).digest("hex").slice(0, 40);
 
 function createAlerts({ alerts, subs, send, now = () => new Date() }) {
+  const testSent = new Map(); // developer tests: when each phone last got one
   const allAlerts = async () => (await alerts.list()).map((r) => r.data);
   const active = (a) => Date.parse(a.expires) > now().getTime();
   // Phones that still follow something; the rest are removed.
@@ -98,6 +99,29 @@ function createAlerts({ alerts, subs, send, now = () => new Date() }) {
         }));
       }
       return { sent, failed };
+    },
+
+    // Developer test: one notification to the caller's own phone, which must already be signed up. Nobody else gets it.
+    async testPush(who, body) {
+      if (!who || !(who.admin || who.roles.includes("developer"))) return fail(403, "Your account does not have access to this.");
+      if (!send) return fail(503, "Push notifications are not set up yet.");
+      const v = body && typeof body === "object" ? body : {};
+      if (typeof v.endpoint !== "string") return fail(400, "That subscription is not valid.");
+      const id = idOf(v.endpoint), found = (await liveSubs()).find((s) => s.id === id);
+      if (!found) return fail(404, "This device isn't signed up for phone alerts. Turn them on from Phone alerts first.");
+      const last = testSent.get(id) || 0;
+      if (now().getTime() - last < 10000) return fail(429, "Wait a few seconds between tests.");
+      testSent.set(id, now().getTime());
+      const level = v.level === "warning" ? "warning" : "info";
+      const message = text(v.message, 240) || "This is a test from the developer dashboard.";
+      const payload = JSON.stringify({ title: (level === "warning" ? "Warning: " : "") + "Test alert", body: message, url: "/", level, tag: "devtest" });
+      try {
+        await send({ endpoint: found.endpoint, keys: found.keys }, payload, { TTL: 300, urgency: level === "warning" ? "high" : "normal" });
+      } catch (e) {
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) { await subs.remove(found.id); return fail(410, "This device's sign-up has expired. Turn phone alerts on again."); }
+        return fail(502, "The test could not be delivered. Try again.");
+      }
+      return reply(200, { sent: 1 });
     },
 
     // Public: a phone asks to follow camps until dates it chooses. Calling again with the same phone replaces its choices.
