@@ -316,7 +316,7 @@
     }).catch(() => {});
   }
   // Water drips from the icicles: a drop swells at the tip, lets go, and falls.
-  function drip() {
+  function drip(size) {
     const row = document.querySelector(".xg-ice");
     if (!row || !row.animate || document.hidden) return;
     const all = [...row.querySelectorAll("g.ice:not(.gone)")];
@@ -326,16 +326,16 @@
     const drop = node("path", { d: "M0 -3.6 C2.6 0 3 1.6 0 3 C-3 1.6 -2.6 0 0 -3.6 Z", fill: "#a9dcff", stroke: "#5f9fcb", "stroke-width": 0.6, opacity: 0 });
     drop.style.transformBox = "fill-box";
     row.append(drop);
-    const fall = 50 + Math.random() * 70;
+    const sz = size || 2, fall = 70 + Math.random() * 110;
     drop.animate([
-      { transform: "translate(" + x + "px," + (y - 1) + "px) scale(.2)", opacity: 0 },
-      { transform: "translate(" + x + "px," + (y + 1) + "px) scale(1)", opacity: 1, offset: 0.55, easing: "ease-in" },
-      { transform: "translate(" + x + "px," + (y + 1 + fall) + "px) scale(.9,1.3)", opacity: 0 },
-    ], { duration: 1400 + fall * 4 }).finished.then(() => drop.remove(), () => drop.remove());
+      { transform: "translate(" + x + "px," + (y - 1) + "px) scale(.3)", opacity: 0 },
+      { transform: "translate(" + x + "px," + (y + 1) + "px) scale(" + sz + ")", opacity: 1, offset: 0.5, easing: "ease-in" },
+      { transform: "translate(" + x + "px," + (y + 1 + fall) + "px) scale(" + sz * 0.8 + "," + sz * 1.6 + ")", opacity: 0 },
+    ], { duration: 900 + fall * 4 }).finished.then(() => drop.remove(), () => drop.remove());
   }
   if (!calm) {
     (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
-    (function again() { setTimeout(() => { if (!document.querySelector("header.hero > .wx-smoke")) drip(); again(); }, 500 + Math.random() * 1100); })();
+    (function again() { setTimeout(() => { if (!document.querySelector("header.hero > .wx-smoke")) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => drip(1.8 + Math.random() * 1.2), i * 140); } again(); }, 250 + Math.random() * 450); })();
   }
 
   let frameBox = null, pile = null, builtFor = "";
