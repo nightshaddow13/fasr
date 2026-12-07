@@ -173,12 +173,12 @@
       const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: cfg.flock ? "cubic-bezier(.3,.35,.45,1)" : "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
       bird.parts.forEach((part) => {
-        if (part.dir && part.piv) {
+        if (camp === "shsr" && part.dir && part.piv) {
           // Black filler under a flapping wing: a copy of the wing, left still and clipped to the shoulder, so the root never opens onto the sky.
           const clip = document.createElementNS(NS, "clipPath"), disc = document.createElementNS(NS, "circle"), id = "wf" + bi + "-" + part.x;
-          clip.id = id; disc.setAttribute("cx", part.piv[0]); disc.setAttribute("cy", part.piv[1]); disc.setAttribute("r", part.fill || 46); clip.append(disc);
+          clip.id = id; disc.setAttribute("cx", part.piv[0]); disc.setAttribute("cy", part.piv[1]); disc.setAttribute("r", part.fill || 34); clip.append(disc);
           const under = document.createElementNS(NS, "image");
-          under.setAttribute("href", "/assets/camps/" + part.f.replace(".png", "-k.png"));
+          under.setAttribute("href", "/assets/camps/" + part.f); // a still copy of the wing in its own colours, so no off-shade edge shows
           under.setAttribute("x", part.x); under.setAttribute("y", part.y); under.setAttribute("width", part.w); under.setAttribute("height", part.h);
           under.setAttribute("clip-path", "url(#" + id + ")");
           g.append(clip, under);
