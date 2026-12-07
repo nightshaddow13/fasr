@@ -15,7 +15,7 @@
   logo.className = "intro-logo";
   // At Flaming Arrow the intro starts with a logo that has no arrow and no flames: the shot arrow sets them alight (see patchArrow).
   const fullLogo = new Image();
-  if (camp === "fasr") fullLogo.src = "/assets/logo.png";
+  if (camp === "fasr") { fullLogo.src = "/assets/logo.png"; new Image().src = "/assets/arrow.png"; }
   logo.src = camp === "fasr" ? "/assets/logo-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
@@ -114,15 +114,8 @@
     const glow = node("circle", { cx: TIP[0], cy: TIP[1], r: 30, fill: "rgba(255,200,80,.9)", opacity: 0 });
     // The arrow, pointing up and to the left, drawn along +x from its tip at (0,0).
     const arrow = node("g", {});
-    arrow.append(
-      node("path", { d: "M0 0 L228 95", stroke: "#8c1d0f", "stroke-width": 7, "stroke-linecap": "round" }),
-      node("path", { d: "M0 -1.5 L228 93.5", stroke: "#c4412a", "stroke-width": 2, "stroke-linecap": "round" }),
-      node("path", { d: "M132 55 L206 88 L190 112 L168 96 L176 120 L150 104 L156 128 L128 106 Z", fill: "#fbb320" }),
-      node("path", { d: "M142 58 L162 66 L150 84 Z M168 70 L186 78 L172 96 Z", fill: "#e8801a" }),
-      node("path", { d: "M214 89 L238 99 L232 107 L210 98 Z", fill: "#8a8f93" }),
-      node("path", { d: "M-6 -5 L16 4 L-4 8 Z", fill: "#3a2a28" })
-    );
-    
+    // The arrow itself is cut from the logo (assets/arrow.png: shaft, fletching, nock and the die-cut outline), so it is the very same artwork.
+    arrow.append(node("image", { href: "/assets/arrow.png", x: 1, y: -3, width: 256, height: 132 }));
     const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ")" }, arrow); // the arrow is already drawn at its own angle
     // The flight is animated on an outer group so it moves along the screen line, not along the arrow's rotated axes.
     const mover = node("g", { opacity: 0 }, holder);
