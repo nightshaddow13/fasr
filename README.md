@@ -112,7 +112,7 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 The best effects, one click each:
 
 - Rain, the fire dies to smoke: https://fasr.goss.quest/flamingarrow/?season=off&weather=rain
-- Wind, the whole page blows away in 45 seconds: https://fasr.goss.quest/flamingarrow/?season=off&weather=windy
+- Wind, the whole page blows away in 30 seconds: https://fasr.goss.quest/flamingarrow/?season=off&weather=windy
 - Storm: https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night
 - Fog, everything vanishes but a glow: https://fasr.goss.quest/flamingarrow/?season=off&weather=fog
 - Starry night with shooting stars: https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night
@@ -132,7 +132,7 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Fog (logo and text hidden; fire is only a glow) | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
 | Camp Soule lighthouse (fog) | https://fasr.goss.quest/soule/?season=off&weather=fog |
 | Camp Soule lighthouse (night) | https://fasr.goss.quest/soule/?season=off&weather=clear&time=night |
-| Windy (over 45 seconds: letters blow away one at a time, the fire leans and is blown out, the logo swings and blows off for good) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
+| Windy (over 30 seconds: letters blow away one at a time, the fire leans and is blown out, the logo swings and blows off for good) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
 | Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |
