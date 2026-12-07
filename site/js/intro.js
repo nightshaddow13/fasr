@@ -50,7 +50,7 @@
     assetsReady = Promise.all([loadImg(fullLogo.src), ...BIRDS[camp].birds.flatMap((b) => b.parts.map((p) => loadImg("/assets/camps/" + p.f)))]);
   }
   if (camp === "cojb") assetsReady = loadImg("/assets/camps/cojb.png");
-  if (camp === "council") assetsReady = Promise.all(["council", "council-bare", "council-sun", "council-rays", "council-top"].map((n) => loadImg("/assets/camps/" + n + ".png")));
+  if (camp === "council") assetsReady = Promise.all(["council", "council-bare", "council-sun", "council-top"].map((n) => loadImg("/assets/camps/" + n + ".png")));
   assetsReady = Promise.race([assetsReady, new Promise((r) => setTimeout(r, 2500))]);
   logo.src = camp === "fasr" ? "/assets/logo-bare.png" : camp === "cojb" ? "/assets/camps/cojb-bare.png" : BIRDS[camp] || camp === "council" ? "/assets/camps/" + camp + "-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
@@ -192,11 +192,9 @@
     svg.setAttribute("class", "intro-bit intro-patch");
     svg.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;overflow:visible";
     svg.innerHTML = '<defs><clipPath id="csun"><circle cx="399" cy="238" r="134"/></clipPath><clipPath id="cwater"><rect x="0" y="0" width="800" height="226"/></clipPath></defs>' +
-      '<g clip-path="url(#cwater)"><image class="crays" href="/assets/camps/council-rays.png" width="800" height="364"/><g clip-path="url(#csun)"><image class="csun" href="/assets/camps/council-sun.png" width="800" height="364"/></g></g>' +
+      '<g clip-path="url(#cwater)"><g clip-path="url(#csun)"><image class="csun" href="/assets/camps/council-sun.png" width="800" height="364"/></g></g>' +
       '<image href="/assets/camps/council-top.png" width="800" height="364"/>';
     intro.insertBefore(svg, logo.nextSibling);
-    const opt = { duration: 3400, delay: 400, easing: "cubic-bezier(.3,.1,.2,1)", fill: "both" };
-    svg.querySelector(".crays").animate([{ transform: "translateY(36px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], opt);
     const rise = svg.querySelector(".csun").animate([{ transform: "translateY(140px)" }, { transform: "translateY(0)" }], { duration: 3400, delay: 400, easing: "cubic-bezier(.3,.1,.2,1)", fill: "both" });
     rise.finished.then(() => { if (done) return; logo.src = fullLogo.src; setTimeout(() => svg.remove(), 120); }).catch(() => {});
   }
