@@ -1,8 +1,8 @@
 "use strict";
 // Holiday decor: garland with lights and ornaments around the page (top and bottom scroll with the page, the sides stay put on wider screens),
-// ornaments and lights that fit each camp, and falling snow.
-// Garland, lights and ornaments: day after Thanksgiving (fourth Thursday of November) through January 7. Snow and icicles stay until the end of February.
-// ?season=on, ?season=winter (snow and icicles only) or ?season=off previews it.
+// ornaments and lights that fit each camp. Icicles hang under the header into February.
+// Garland, lights and ornaments: day after Thanksgiving (fourth Thursday of November) through January 7. Icicles stay until the end of February.
+// ?season=on, ?season=winter (icicles only) or ?season=off previews it.
 (function () {
   const today = new Date();
   const year = today.getFullYear();
@@ -243,18 +243,6 @@
     return svg;
   }
 
-  // Snow piled along the bottom of the page. It builds up slowly while the page is open (still, for reduced motion).
-  function drift(w) {
-    const h = 46, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, preserveAspectRatio: "none" });
-    const edge = (shift, lift) => {
-      let d = "M0 " + h;
-      for (let x = 0; x <= w; x += 8) d += " L" + x + " " + (lift + 7 * Math.sin(x / 70 + shift) + 4 * Math.sin(x / 23 + shift * 2) + 2 * Math.sin(x / 9 + shift)).toFixed(1);
-      return d + " L" + w + " " + h + " Z";
-    };
-    svg.append(node("path", { d: edge(2, 24), fill: "#c9d9e6" }), node("path", { d: edge(0, 30), fill: "#f6fbff" }));
-    return svg;
-  }
-
   // Icicles hanging along the edge where the header meets the page content.
   function icicles(w) {
     const h = 62, svg = node("svg", { width: w, height: h, viewBox: "0 0 " + w + " " + h, preserveAspectRatio: "none", class: "xg-ice" });
@@ -335,7 +323,7 @@
     drop.style.transformBox = "fill-box";
     row.append(drop);
     const rowTop = row.getBoundingClientRect().top;
-    const snow = Math.min(pile ? pile.getBoundingClientRect().top + 22 : innerHeight - 24, innerHeight - 24); // the drops land in the snow
+    const snow = innerHeight - 24; // the drops fall to the bottom of the screen
     const sz = size || 2, fall = snow - (rowTop + y);
     if (fall < 30) { drop.remove(); return; }
     drop.animate([
@@ -349,7 +337,7 @@
     (function again() { setTimeout(() => { if (dripsAllowed()) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => drip(1.8 + Math.random() * 1.2), i * 140); } again(); }, 250 + Math.random() * 450); })();
   }
 
-  let frameBox = null, pile = null, builtFor = "";
+  let frameBox = null, builtFor = "";
   function build() {
     const w = Math.max(document.documentElement.clientWidth, 320), full = w >= 1100;
     const hero = document.querySelector("header.hero"), top = hero ? hero.offsetTop : 0;
@@ -358,7 +346,6 @@
     if (key === builtFor) return;
     builtFor = key;
     if (frameBox) frameBox.remove();
-    if (pile) pile.remove();
     frameBox = document.createElement("div");
     frameBox.className = "xmas-lights xmas-frame";
     frameBox.dataset.camp = camp;
@@ -369,11 +356,7 @@
     document.querySelectorAll(".xg-ice").forEach((e) => e.remove());
     if (hero) hero.append(icicles(w)); // inside the header, so they move with its edge exactly (CSS positions them)
     if (garlandOn) frameBox.append(frame(w, H, full));
-    pile = document.createElement("div");
-    pile.className = "xmas-drift" + (calm ? "" : " grow");
-    pile.setAttribute("aria-hidden", "true");
-    pile.append(drift(w));
-    document.body.append(frameBox, pile);
+    document.body.append(frameBox);
   }
   document.documentElement.classList.add(garlandOn ? "xmas" : "winter");
   build();
@@ -390,36 +373,4 @@
   addEventListener("resize", settle);
   if (window.ResizeObserver) { const ro = new ResizeObserver(settle); ro.observe(document.body); const h = document.querySelector("header.hero"); if (h) ro.observe(h); }
 
-  if (calm) return;
-  // Snow: slow flakes on a canvas that never takes clicks.
-  const canvas = document.createElement("canvas");
-  canvas.className = "xmas-snow";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.append(canvas);
-  const ctx = canvas.getContext("2d");
-  let w = 0, h = 0, flakes = [];
-  const size = () => {
-    w = canvas.width = innerWidth;
-    h = canvas.height = innerHeight;
-    const want = Math.round(Math.min(90, Math.max(30, w / 14)));
-    while (flakes.length < want) flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.6, s: 0.4 + Math.random() * 0.9, p: Math.random() * 6.28 });
-    flakes.length = want;
-  };
-  size();
-  addEventListener("resize", size);
-  let t = 0;
-  (function frame() {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "rgba(255,255,255,.85)";
-    t += 0.01;
-    for (const f of flakes) {
-      f.y += f.s;
-      f.x += Math.sin(t + f.p) * 0.4;
-      if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, 6.28);
-      ctx.fill();
-    }
-    requestAnimationFrame(frame);
-  })();
 })();
