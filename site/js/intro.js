@@ -24,9 +24,9 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 145, y: 146, w: 195, h: 98, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 129, w: 100, h: 80, dir: -1, piv: [238, 196], amp: 38 }]),
-      PARTS([{ f: "shsr-b2body.png", x: 342, y: 203, w: 167, h: 43, dir: 0 }, { f: "shsr-b2w0.png", x: 374, y: 220, w: 98, h: 50, dir: 1, piv: [426, 226], amp: 30 }]),
-      PARTS([{ f: "shsr-b3body.png", x: 217, y: 234, w: 295, h: 214, dir: 0 }, { f: "shsr-b3w0.png", x: 199, y: 238, w: 156, h: 190, dir: -1, piv: [338, 388], amp: 34 }, { f: "shsr-b3w1.png", x: 334, y: 288, w: 88, h: 101, dir: 1, piv: [388, 374], amp: 26 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 145, y: 146, w: 195, h: 98, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 129, w: 100, h: 80, dir: -1, piv: [238, 196], amp: 16 }]),
+      PARTS([{ f: "shsr-b2body.png", x: 342, y: 203, w: 167, h: 50, dir: 0 }, { f: "shsr-b2w0.png", x: 374, y: 234, w: 53, h: 29, dir: 1, piv: [420, 237], amp: 16 }, { f: "shsr-b2w1.png", x: 434, y: 222, w: 38, h: 48, dir: 1, piv: [440, 229], amp: 16 }]),
+      PARTS([{ f: "shsr-b3body.png", x: 217, y: 234, w: 295, h: 214, dir: 0 }, { f: "shsr-b3w0.png", x: 199, y: 238, w: 156, h: 190, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 288, w: 88, h: 101, dir: 1, piv: [388, 374], amp: 14 }]),
     ] },
   };
 
