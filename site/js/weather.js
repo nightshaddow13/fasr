@@ -242,9 +242,10 @@
     svg._edge = [];
     svg.style.overflow = CAMP === "cs" && level >= 1 ? "visible" : "";
     // Wider than the screen while it moves, so the swaying edge art never shows its own left or right end (seen on wide desktops).
-    svg.style.width = level > 0 ? "calc(100% + 480px)" : "";
+    const pad = CAMP === "cs" ? 1000 : 480; // the water sways furthest, so it gets the most spare width
+    svg.style.width = level > 0 ? "calc(100% + " + pad + "px)" : "";
     svg.style.maxWidth = level > 0 ? "none" : "";
-    svg.style.marginLeft = level > 0 ? "-240px" : "";
+    svg.style.marginLeft = level > 0 ? -pad / 2 + "px" : "";
     svg.style.zIndex = CAMP === "cs" && level >= 1 ? "0" : ""; // big waves swell up behind the buttons, not over them
     const r = (i, salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
     [...svg.querySelectorAll("path")].forEach((path, i) => {
