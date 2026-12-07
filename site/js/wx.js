@@ -87,9 +87,9 @@ const wx = (function () {
           s.top = Math.pow(rnd(i, 2), 1.3) * 78 + "%";
           s.width = s.height = size + "px";
           s.opacity = 0.55 + rnd(i, 4) * 0.45;
-          s.animationDuration = 3 + rnd(i, 5) * 5 + "s";
-          if (rnd(i, 7) < 0.22) s.setProperty("--tw", "wx-twinkle"); // only a few stars twinkle
-          s.animationDelay = -rnd(i, 6) * 4 + "s";
+          s.animationDuration = 7 + rnd(i, 5) * 8 + "s";
+          if (rnd(i, 7) < 0.1) s.setProperty("--tw", "wx-twinkle"); // only a few stars twinkle
+          s.animationDelay = -rnd(i, 6) * 15 + "s";
         });
         shootingStars(layer);
       }
