@@ -62,9 +62,22 @@
     if (flames) {
       const rain = ok && (data.current.kind === "rain" || data.current.kind === "storm");
       const haze = hero.querySelector(":scope > .wx-smoke");
-      flames.style.opacity = rain ? "0" : "";
-      if (rain && !haze) hero.append(wx.smoke());
-      if (!rain && haze) haze.remove();
+      if (rain && !flames.dataset.dying) {
+        // The fire dies slowly, and faster the harder it rains (a storm takes about half as long as a shower).
+        const dur = data.current.kind === "storm" ? 8000 : 16000;
+        flames.dataset.dying = "1";
+        flames.style.transformOrigin = "50% 100%";
+        if (window.introDied) flames.style.opacity = "0"; // the intro already watched it die
+        else flames._die = flames.animate([{ transform: "scaleY(1)", opacity: 1, filter: "brightness(1)" }, { transform: "scaleY(.6)", opacity: 0.9, filter: "brightness(.7)", offset: 0.55 }, { transform: "scaleY(.15)", opacity: 0, filter: "brightness(.35)" }], { duration: dur, easing: "ease-in", fill: "forwards" });
+        const smoke = wx.smoke();
+        if (!window.introDied) smoke.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: "ease-in", fill: "both" });
+        hero.append(smoke);
+      } else if (!rain && flames.dataset.dying) {
+        delete flames.dataset.dying;
+        flames.style.opacity = "";
+        if (flames._die) flames._die.cancel();
+        if (haze) haze.remove();
+      }
     }
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known

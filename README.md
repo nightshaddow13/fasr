@@ -1,7 +1,14 @@
 # fasr
 
-Flaming Arrow Scout Reservation web portal: current campmasters and upcoming events.
-Plain HTML, CSS and JavaScript (no build step) on Azure Static Web Apps, with a small API for campmaster listings.
+Web portal for the Greater Tampa Bay Area Council camps: current campmasters, upcoming events, trading post hours, live weather, lightning and phone alerts.
+Plain HTML, CSS and JavaScript (no build step) on Azure Static Web Apps, with a small Azure Functions API (Node 22) and Table Storage.
+
+| Camp | Page | Short link |
+| --- | --- | --- |
+| Flaming Arrow | `/flamingarrow/` | `/fasr` |
+| Sand Hill | `/sandhill/` | `/shsr` |
+| Camp Soule | `/soule/` | `/cs` |
+| Brorein | `/brorein/` | `/cojb` |
 
 First-time Azure and GitHub setup is in [docs/SETUP.md](docs/SETUP.md).
 
@@ -81,6 +88,36 @@ Then open the pull request from the link Git prints.
 Each camp has its own list. These are **not** stored in the repo. Campmasters sign in with GitHub from the **Campmaster sign-in** link in the footer. Never put campmaster names or phone numbers in a pull request.
 
 Trading post hours and alerts are also stored in the API, not the repo. Roles are per camp (`campadmin_cs`, `campmaster_fasr`, `tradingpost_shsr`, and so on; see `docs/SETUP.md`). Visitors can get alerts as phone notifications from the **Phone alerts** link; see `docs/SETUP.md` for the keys it needs.
+
+## Seasons, weather and the intro
+
+**Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and snow and icicles until the end of February. Icicles slowly melt, shatter and regrow, and drip water while it is not raining. Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.
+
+**Weather** (`site/js/wx.js`, `weather.js`) shows the current conditions and a forecast, animates the header (sun, clouds, rain, storm, fog, wind, and stars with the occasional shooting star at night), and shows a banner when a storm is in the forecast. In rain or storms the fire along the bottom of the header is replaced with smoke.
+
+**Intro** (`site/js/intro.js`) plays once at the top of the page. At Flaming Arrow the arrow flies in, lights the flame on the patch logo, then the bottom fire ignites (or, in rain, ignites and fades to smoke) before the logo glides up into the header.
+
+### Preview any season or weather
+
+Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=rain`:
+
+| Parameter | Values | Effect |
+| --- | --- | --- |
+| `season` | `on`, `winter`, `off` | `on` shows garland, snow and icicles; `winter` shows snow and icicles only; `off` hides them all |
+| `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
+| `time` | `night` | With `weather`, shows the night scene |
+
+Reload to replay the intro. After a deploy, hard-refresh once because the service worker (`site/sw.js`) caches the site. Bump its cache name (`camps-vN`) whenever shipped assets change.
+
+## Environment settings
+
+The API reads these from the Static Web App configuration (never commit them). See `docs/SETUP.md`.
+
+| Setting | Used for |
+| --- | --- |
+| `STORAGE_CONNECTION_STRING` | Table Storage (campmasters, hours, alerts) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Phone push notifications; alerts will not reach phones without them |
+| `STORM_CRON_KEY` | Lets the scheduled storm-check workflow trigger storm alerts |
 
 ## Working on the site
 
