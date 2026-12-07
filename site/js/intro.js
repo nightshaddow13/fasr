@@ -154,7 +154,7 @@
           const clip = document.createElementNS(NS, "clipPath"), disc = document.createElementNS(NS, "circle"), id = "wf" + bi + "-" + part.x;
           clip.id = id; disc.setAttribute("cx", part.piv[0]); disc.setAttribute("cy", part.piv[1]); disc.setAttribute("r", part.fill || 46); clip.append(disc);
           const under = document.createElementNS(NS, "image");
-          under.setAttribute("href", "/assets/camps/" + part.f.replace(".png", "-k.png"));
+          under.setAttribute("href", "/assets/camps/" + (/b1/.test(part.f) ? part.f.replace(".png", "-k.png") : part.f)); // the black bird gets a black filler; the white crane keeps its own colours
           under.setAttribute("x", part.x); under.setAttribute("y", part.y); under.setAttribute("width", part.w); under.setAttribute("height", part.h);
           under.setAttribute("clip-path", "url(#" + id + ")");
           g.append(clip, under);
