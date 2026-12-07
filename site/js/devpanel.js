@@ -30,7 +30,7 @@
       select("devCamp", "Camp", CAMPS), select("devWx", "Weather", WEATHER),
       select("devTime", "Time", [["", "Day"], ["night", "Night"]]), select("devSeason", "Season", SEASON),
       el("div", { class: "dev-field" }, el("label", { for: "devTemp", text: "Temperature °F" }), el("input", { id: "devTemp", type: "number", min: "-20", max: "120", step: "1", placeholder: "72" })),
-      el("div", { class: "dev-field" }, el("label", { for: "devLx", text: "Lightning strikes" }), el("input", { id: "devLx", type: "checkbox" })));
+      el("div", { class: "dev-field" }, el("label", { for: "devLx", text: "Lightning alert" }), el("input", { id: "devLx", type: "checkbox" })));
     const url = el("input", { id: "devUrl", type: "text", readonly: "", "aria-label": "Preview address" });
     const open = el("a", { class: "btn", target: "_blank", rel: "noopener", text: "Preview in a new tab" });
     box.append(el("h2", { id: "devTitle", text: "Developer preview" }),

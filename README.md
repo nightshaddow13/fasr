@@ -107,7 +107,7 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 | `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
 | `time` | `night` | With `weather`, shows the night scene |
 | `temp` | a number (°F) | With `weather`, sets the preview temperature (default 72) |
-| `lightning` | `on` | Shows the lightning strikes that run while the camp's lightning alert is active (the strikes only, not the alert banner) |
+| `lightning` | `on` | Previews an active lightning alert: the alert banner (marked "preview") and the lightning strikes |
 
 People with the `developer` role (or `campadmin`) get a dashboard for these at the bottom of the home page, and at `/developer`: pick a camp and conditions and the page previews live.
 

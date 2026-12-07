@@ -2,8 +2,8 @@
 // Shows a banner while the camp lightning alert is active. It never says that it is safe.
 (function () {
   const bar = $("lightning");
-  // While the alert is active, lightning strikes in the header sky. &lightning=on previews the strikes alone (never the banner,
-  // so a test can't be mistaken for a real alert). None for reduced motion: it's flashing light.
+  // While the alert is active, lightning strikes in the header sky. &lightning=on previews an active alert: the banner (marked
+  // "preview") and the strikes. Strikes: none for reduced motion, as it's flashing light.
   const preview = new URLSearchParams(location.search).get("lightning") === "on";
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const NS = "http://www.w3.org/2000/svg";
@@ -72,7 +72,6 @@
     const next = () => { timer = setTimeout(() => { bolt(); next(); }, 2500 + Math.random() * 5000); };
     timer = setTimeout(() => { bolt(); next(); }, 900);
   }
-  if (preview) strikes(true);
   let endsAt = null, active = false, stale = false;
   function draw() {
     bar.hidden = !active;
@@ -85,6 +84,12 @@
   }
   async function check() {
     let data;
+    if (preview) {
+      if (!active) $("lxTitle").textContent = "Lightning alert at camp: seek shelter (preview)";
+      active = true;
+      endsAt = null;
+      return draw();
+    }
     try {
       const r = await fetch("/api/lightning?camp=" + document.body.dataset.camp, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
