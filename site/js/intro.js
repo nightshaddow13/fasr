@@ -24,9 +24,9 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], flock: true, birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 12 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: 0, sy: 0.3, ax: -3.9, piv: [220, 185], root: true }]),
       PARTS([{ f: "shsr-b2full.png", x: 342, y: 204, w: 169, h: 66, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings beat below the body, so it flaps by stretching rather than being cut
-      PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 1, piv: [388, 374], amp: 14 }]),
+      PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: 0, sy: 0.3, ax: -36.9, piv: [309, 373], root: true }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 0, sy: 0.3, ax: 11.9, piv: [365, 354], root: true }]),
     ] },
   };
 
@@ -123,6 +123,7 @@
   function sunset() {
     if (camp !== "cojb" || !intro.animate) return;
     sky.classList.add("intro-sunset");
+    logo.style.filter = "none"; // its gold glow would shine into the see-through sky and tint the orange; the finished patch brings the glow with it
     const dur = 3600;
     sky.animate([{ backgroundPosition: "50% 0%" }, { backgroundPosition: "50% 100%" }], { duration: dur, easing: "cubic-bezier(.45,.1,.6,1)", fill: "both" });
     const sun = document.createElement("div");
@@ -140,13 +141,16 @@
     intro.insertBefore(done_, logo.nextSibling);
     // Exactly the patch's own sky colours (gold above orange), shaped like the patch, fade in behind the see-through parts first, so the
     // handover to the finished logo has no colour jump.
-    const fill = document.createElement("div");
-    fill.className = "intro-bit";
-    fill.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;width:" + W + "px;height:" + H + "px;opacity:0;background:linear-gradient(180deg,#fcb712 0,#fcb712 52%,#e86c1e 52%,#e86c1e 100%);-webkit-mask:url(/assets/camps/cojb.png) center/100% 100% no-repeat;mask:url(/assets/camps/cojb.png) center/100% 100% no-repeat";
-    intro.insertBefore(fill, logo);
-    fill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: dur - 900, easing: "ease-in", fill: "both" });
+    // The sky itself settles on the patch's exact colours at the patch's own heights: gold down to where the tree starts (49% of the patch),
+    // orange from where it ends (56%). The blend between them is hidden behind the tree, and reads as the horizon either side of the patch.
+    const top0 = rect.top + rect.height / 2 - H / 2, goldEnd = top0 + H * 0.49, orgStart = top0 + H * 0.535, vh = innerHeight;
+    const endSky = document.createElement("div");
+    endSky.className = "intro-endsky";
+    endSky.style.background = "linear-gradient(180deg,#ffd25a 0," + "#fcb712 " + Math.max(0, top0 + H * 0.3) / vh * 100 + "%,#fcb712 " + goldEnd / vh * 100 + "%,#e86c1e " + orgStart / vh * 100 + "%,#e86c1e 100%)";
+    intro.insertBefore(endSky, logo); // in front of the sinking sun, so it sets behind the horizon
+    endSky.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1500, delay: dur - 1700, easing: "ease-in-out", fill: "both" });
     const fade = done_.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: dur - 200, easing: "ease-in-out", fill: "both" });
-    fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; done_.remove(); } }).catch(() => {});
+    fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; logo.style.filter = ""; done_.remove(); } }).catch(() => {});
   }
 
   // The patch's own birds fly in from the side with flapping wings, slow to a glide, and settle exactly where the logo has them.
@@ -173,15 +177,12 @@
       const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: cfg.flock ? "cubic-bezier(.3,.35,.45,1)" : "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
       bird.parts.forEach((part) => {
-        if (camp === "shsr" && part.dir && part.piv) {
-          // Black filler under a flapping wing: a copy of the wing, left still and clipped to the shoulder, so the root never opens onto the sky.
-          const clip = document.createElementNS(NS, "clipPath"), disc = document.createElementNS(NS, "circle"), id = "wf" + bi + "-" + part.x;
-          clip.id = id; disc.setAttribute("cx", part.piv[0]); disc.setAttribute("cy", part.piv[1]); disc.setAttribute("r", part.fill || 34); clip.append(disc);
+        if (part.root) {
+          // A still sliver of the wing where it joins the body, underneath, so the join never shows sky.
           const under = document.createElementNS(NS, "image");
-          under.setAttribute("href", "/assets/camps/" + part.f); // a still copy of the wing in its own colours, so no off-shade edge shows
+          under.setAttribute("href", "/assets/camps/" + part.f.replace(".png", "-root.png"));
           under.setAttribute("x", part.x); under.setAttribute("y", part.y); under.setAttribute("width", part.w); under.setAttribute("height", part.h);
-          under.setAttribute("clip-path", "url(#" + id + ")");
-          g.append(clip, under);
+          g.append(under);
         }
         const img = document.createElementNS(NS, "image");
         img.setAttribute("href", "/assets/camps/" + part.f);
@@ -194,7 +195,7 @@
         const N = 48, beats = (cfg.flock ? 5 : 6) + bi, frames = [];
         for (let i = 0; i <= N; i++) {
           const t = i / N, env = Math.pow(1 - t, 1.4), beat = Math.sin(t * beats * 2 * Math.PI);
-          frames.push({ transform: part.sy ? "scale(1," + (1 + part.sy * env * beat).toFixed(3) + ")" : "rotate(" + (part.dir * part.amp * env * beat).toFixed(2) + "deg)", offset: t });
+          frames.push({ transform: part.sy ? (part.ax ? "rotate(" + part.ax + "deg) scale(1," + (1 + part.sy * env * beat).toFixed(3) + ") rotate(" + -part.ax + "deg)" : "scale(1," + (1 + part.sy * env * beat).toFixed(3) + ")") : "rotate(" + (part.dir * part.amp * env * beat).toFixed(2) + "deg)", offset: t });
         }
         img.animate(frames, { duration: dur, delay, easing: "linear", fill: "both" });
       });
