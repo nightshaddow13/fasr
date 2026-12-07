@@ -241,6 +241,10 @@
     (svg._edge || []).forEach((a) => a.cancel());
     svg._edge = [];
     svg.style.overflow = CAMP === "cs" && level >= 1 ? "visible" : "";
+    // Wider than the screen while it moves, so the swaying edge art never shows its own left or right end (seen on wide desktops).
+    svg.style.width = level > 0 ? "calc(100% + 480px)" : "";
+    svg.style.maxWidth = level > 0 ? "none" : "";
+    svg.style.marginLeft = level > 0 ? "-240px" : "";
     svg.style.zIndex = CAMP === "cs" && level >= 1 ? "0" : ""; // big waves swell up behind the buttons, not over them
     const r = (i, salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
     [...svg.querySelectorAll("path")].forEach((path, i) => {
