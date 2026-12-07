@@ -107,6 +107,7 @@ Add these to any camp page URL, for example `/flamingarrow/?season=on&weather=ra
 | `weather` | `clear`, `partly`, `cloudy`, `rain`, `storm`, `fog`, `windy` | Replaces the real forecast on this page only |
 | `time` | `night` | With `weather`, shows the night scene |
 | `temp` | a number (°F) | With `weather`, sets the preview temperature (default 72) |
+| `lightning` | `on` | Previews an active lightning alert: the alert banner (marked "preview") and the lightning strikes |
 
 People with the `developer` role (or `campadmin`) get a dashboard for these at the bottom of the home page, and at `/developer`: pick a camp and conditions and the page previews live.
 
@@ -143,6 +144,7 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
 | Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |
+| Lightning alert strikes (storm, at night) | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night&lightning=on |
 | Winter: garland, garland, icicles, drips | https://fasr.goss.quest/flamingarrow/?season=on&weather=clear |
 | Winter: icicles only | https://fasr.goss.quest/flamingarrow/?season=winter&weather=partly |
 | Winter in rain (drips stop) | https://fasr.goss.quest/flamingarrow/?season=on&weather=rain |
