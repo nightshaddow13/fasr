@@ -91,7 +91,7 @@ Trading post hours and alerts are also stored in the API, not the repo. Roles ar
 
 ## Seasons, weather and the intro
 
-**Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and snow and icicles until the end of February. Icicles slowly melt, shatter and regrow, and drip water while it is not raining. Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.
+**Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and snow and icicles until the end of February. Icicles slowly melt, shatter and regrow. At Flaming Arrow only, they also drip water down to the snow while the fire is burning or it is sunny (not in rain, storms or fog, and never on the camp chooser). Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.
 
 **Weather** (`site/js/wx.js`, `weather.js`) shows the current conditions and a forecast, animates the header (sun, clouds, rain, storm, fog, wind, and stars with the occasional shooting star at night), and shows a banner when a storm is in the forecast. In rain or storms the fire along the bottom of the header slowly dies back (faster in storms) and smoke takes its place. In wind or storms the camp description loses a letter at a time to the wind, and in wind the fire leans downwind and is slowly blown out from left to right before it catches again.
 
@@ -116,8 +116,10 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Cloudy | https://fasr.goss.quest/flamingarrow/?season=off&weather=cloudy |
 | Rain (fire dies to smoke) | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain |
 | Storm (letters blow away, fire dies faster) | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm |
-| Fog | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
-| Windy (letters blow away, fire leans and is blown out) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
+| Fog (logo and text hidden; fire is only a glow) | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
+| Camp Soule lighthouse | https://fasr.goss.quest/soule/?season=off&weather=clear |
+| Fog at Camp Soule | https://fasr.goss.quest/soule/?season=off&weather=fog |
+| Windy (letters blow away, fire leans and is blown out, logo swings and blows off after a minute) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
 | Storm at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm&time=night |

@@ -315,6 +315,8 @@
       }, 1500);
     }).catch(() => {});
   }
+  // Drips are for Flaming Arrow only, and only while its fire burns or the sun is out: not in rain, storms or fog, and never on the camp chooser.
+  const dripsAllowed = () => document.body.dataset.camp === "fasr" && window.campKind !== undefined && !["rain", "storm", "fog"].includes(window.campKind) && !document.querySelector("header.hero > .wx-smoke");
   // Water drips from the icicles: a drop swells at the tip, lets go, and falls.
   function drip(size) {
     const row = document.querySelector(".xg-ice");
@@ -326,16 +328,19 @@
     const drop = node("path", { d: "M0 -3.6 C2.6 0 3 1.6 0 3 C-3 1.6 -2.6 0 0 -3.6 Z", fill: "#a9dcff", stroke: "#5f9fcb", "stroke-width": 0.6, opacity: 0 });
     drop.style.transformBox = "fill-box";
     row.append(drop);
-    const sz = size || 2, fall = 70 + Math.random() * 110;
+    const rowTop = row.getBoundingClientRect().top;
+    const snow = Math.min(pile ? pile.getBoundingClientRect().top + 22 : innerHeight - 24, innerHeight - 24); // the drops land in the snow
+    const sz = size || 2, fall = snow - (rowTop + y);
+    if (fall < 30) { drop.remove(); return; }
     drop.animate([
       { transform: "translate(" + x + "px," + (y - 1) + "px) scale(.3)", opacity: 0 },
       { transform: "translate(" + x + "px," + (y + 1) + "px) scale(" + sz + ")", opacity: 1, offset: 0.5, easing: "ease-in" },
       { transform: "translate(" + x + "px," + (y + 1 + fall) + "px) scale(" + sz * 0.8 + "," + sz * 1.6 + ")", opacity: 0 },
-    ], { duration: 900 + fall * 4 }).finished.then(() => drop.remove(), () => drop.remove());
+    ], { duration: 500 + Math.sqrt(fall) * 60 }).finished.then(() => drop.remove(), () => drop.remove());
   }
   if (!calm) {
     (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
-    (function again() { setTimeout(() => { if (!document.querySelector("header.hero > .wx-smoke")) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => drip(1.8 + Math.random() * 1.2), i * 140); } again(); }, 250 + Math.random() * 450); })();
+    (function again() { setTimeout(() => { if (dripsAllowed()) { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) setTimeout(() => drip(1.8 + Math.random() * 1.2), i * 140); } again(); }, 250 + Math.random() * 450); })();
   }
 
   let frameBox = null, pile = null, builtFor = "";

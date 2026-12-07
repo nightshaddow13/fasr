@@ -128,6 +128,91 @@
     flames._windCleanup = () => { flames.style.webkitMaskImage = flames.style.maskImage = ""; flames.style.transformOrigin = ""; };
   }
 
+
+  const CAMP = document.body.dataset.camp;
+
+  // The fire never stands still: each layer of flame flickers all the time (the wind and rain effects take over when they apply).
+  function flicker() {
+    const flames = hero && hero.querySelector(":scope > .flames");
+    if (!flames || !flames.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    [...flames.querySelectorAll("path")].forEach((path, i) => {
+      path.style.transformBox = "view-box";
+      path.style.transformOrigin = "50% 100%";
+      path.animate([
+        { transform: "scaleY(1) skewX(0deg)" },
+        { transform: "scaleY(" + (1.12 - i * 0.02) + ") skewX(" + (i % 2 ? 3 : -3) + "deg)", offset: 0.35 },
+        { transform: "scaleY(" + (0.9 + i * 0.02) + ") skewX(" + (i % 2 ? -4 : 4) + "deg)", offset: 0.7 },
+        { transform: "scaleY(1) skewX(0deg)" },
+      ], { duration: 1100 + i * 330, delay: -i * 500, iterations: Infinity, easing: "ease-in-out" });
+    });
+  }
+
+  // Fog everywhere swallows the logo and the camp description; at Flaming Arrow it also hides the fire so only its glow shows through.
+  function fogged(on) {
+    if (!hero) return;
+    hero.classList.toggle("wx-fogged", on);
+    hero.classList.toggle("wx-fire-glow", on && CAMP === "fasr");
+  }
+
+  // Wind: after ten seconds the logo starts to swing on its bottom edge, harder and harder, until a minute in it is blown away.
+  // Then it drifts back and it starts over, for as long as the wind lasts.
+  let windToken = 0;
+  function windLogo(on) {
+    const logo = hero && hero.querySelector(".wrap > .logo");
+    if (!logo || !logo.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (on === !!logo._windOn) return;
+    logo._windOn = on;
+    const token = ++windToken;
+    (logo._windAnims || []).forEach((a) => a.cancel());
+    logo._windAnims = [];
+    if (!on) { logo.style.transformOrigin = ""; return; }
+    const alive = () => token === windToken;
+    const run = (kf, opt) => { const a = logo.animate(kf, opt); logo._windAnims.push(a); return a.finished.catch(() => {}); };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    (async function cycle() {
+      while (alive()) {
+        logo.style.transformOrigin = "50% 100%";
+        await wait(10000);
+        if (!alive()) return;
+        const N = 120, frames = [];
+        for (let i = 0; i <= N; i++) {
+          const t = i / N, amp = 3 + 42 * t * t; // swings wider as the wind picks up
+          const angle = amp * (0.55 * Math.sin(t * 50 / 3.2 * 2 * Math.PI) + 0.45);
+          frames.push({ transform: "rotate(" + angle.toFixed(2) + "deg)", offset: t });
+        }
+        await run(frames, { duration: 50000, easing: "linear", fill: "forwards" });
+        if (!alive()) return;
+        await run([{ transform: "rotate(30deg)", opacity: 1 }, { transform: "translate(140vw,-70vh) rotate(260deg)", opacity: 0 }], { duration: 2200, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
+        if (!alive()) return;
+        await wait(7000);
+        if (!alive()) return;
+        logo._windAnims.forEach((a) => a.cancel());
+        logo._windAnims = [];
+        await run([{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: 2500, easing: "ease-out" });
+      }
+    })();
+  }
+
+  // Camp Soule: a lighthouse behind the logo sweeps its beam across the header.
+  function lighthouse() {
+    const logo = hero && hero.querySelector(".wrap > .logo");
+    if (CAMP !== "cs" || !logo) return;
+    const box = document.createElement("div");
+    box.className = "lh";
+    box.setAttribute("aria-hidden", "true");
+    box.innerHTML = '<div class="lh-glow"></div><div class="lh-beam"></div>';
+    hero.insertBefore(box, hero.firstChild);
+    const place = () => {
+      const h = hero.getBoundingClientRect(), l = logo.getBoundingClientRect();
+      box.style.setProperty("--lx", l.left - h.left + l.width / 2 + "px");
+      box.style.setProperty("--ly", l.top - h.top + l.height * 0.42 + "px");
+    };
+    place();
+    window.addEventListener("resize", place);
+    logo.addEventListener("load", place);
+    if (window.ResizeObserver) new ResizeObserver(place).observe(hero);
+  }
+
   function draw(data) {
     const ok = data.state === "ok";
     const storm = ok && data.storm && Date.parse(data.storm.end) > Date.now() ? data.storm : null;
@@ -171,6 +256,9 @@
     document.body.classList.toggle("wx-storming", kindNow === "storm");
     gusts(kindNow === "windy" || kindNow === "storm");
     windFire(kindNow === "windy");
+    windLogo(kindNow === "windy");
+    fogged(kindNow === "fog");
+    window.campKind = kindNow;
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known
 
@@ -194,6 +282,8 @@
 
   // The camp's opening animation plays first; weather appears when it is done.
   window.campEvents.catch(() => []).then((list) => { events = list; });
+  flicker();
+  lighthouse();
   Promise.all([window.campWeather, window.introDone, window.campEvents.catch(() => [])]).then(([data]) => draw(data));
   setInterval(() => getWeather().then(draw), 10 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) getWeather().then(draw); });
