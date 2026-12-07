@@ -13,7 +13,10 @@
   sky.className = "intro-sky";
   const logo = document.createElement("img");
   logo.className = "intro-logo";
-  logo.src = camp === "fasr" ? "/assets/logo.png" : "/assets/camps/" + camp + ".png";
+  // At Flaming Arrow the intro starts with the logo's arrow taken out; the animated arrow lands where it belongs, then the full logo is swapped in.
+  const fullLogo = new Image();
+  if (camp === "fasr") fullLogo.src = "/assets/logo.png";
+  logo.src = camp === "fasr" ? "/assets/logo-noarrow.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
   document.body.prepend(intro);
@@ -144,6 +147,8 @@
     }
     // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
     const hit = 350 + 1100;
+    // The moment it lands, the full logo (with its arrow) replaces the one without: the pictures differ only under the arrow.
+    setTimeout(() => { if (!done) logo.src = fullLogo.src; }, hit + 80);
     glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
     glow.style.transformBox = "fill-box";
     glow.style.transformOrigin = "50% 50%";
