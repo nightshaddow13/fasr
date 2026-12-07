@@ -24,9 +24,9 @@
     ] },
     // Sand Hill: three cranes against the sunset, each a body piece plus wing piece(s) that beat about the shoulder.
     shsr: { w: 640, h: 588, from: [-1, -0.05], flock: true, birds: [
-      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: -1, piv: [238, 196], amp: 12 }]),
+      PARTS([{ f: "shsr-b1body.png", x: 144, y: 145, w: 197, h: 97, dir: 0 }, { f: "shsr-b1w0.png", x: 167, y: 125, w: 100, h: 84, dir: 0, sy: 0.3, ax: -3.9, piv: [220, 185], root: true }]),
       PARTS([{ f: "shsr-b2full.png", x: 342, y: 204, w: 169, h: 66, dir: 0, sy: 0.16, piv: [425, 224] }]), // one piece: its wings beat below the body, so it flaps by stretching rather than being cut
-      PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: -1, piv: [338, 388], amp: 11 }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 1, piv: [388, 374], amp: 14 }]),
+      PARTS([{ f: "shsr-b3body.png", x: 210, y: 326, w: 302, h: 124, dir: 0 }, { f: "shsr-b3w0.png", x: 198, y: 237, w: 157, h: 193, dir: 0, sy: 0.3, ax: -36.9, piv: [309, 373], root: true }, { f: "shsr-b3w1.png", x: 334, y: 289, w: 88, h: 100, dir: 0, sy: 0.3, ax: 11.9, piv: [365, 354], root: true }]),
     ] },
   };
 
@@ -173,15 +173,12 @@
       const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: cfg.flock ? "cubic-bezier(.3,.35,.45,1)" : "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
       bird.parts.forEach((part) => {
-        if (camp === "shsr" && part.dir && part.piv) {
-          // Black filler under a flapping wing: a copy of the wing, left still and clipped to the shoulder, so the root never opens onto the sky.
-          const clip = document.createElementNS(NS, "clipPath"), disc = document.createElementNS(NS, "circle"), id = "wf" + bi + "-" + part.x;
-          clip.id = id; disc.setAttribute("cx", part.piv[0]); disc.setAttribute("cy", part.piv[1]); disc.setAttribute("r", part.fill || 34); clip.append(disc);
+        if (part.root) {
+          // A still sliver of the wing where it joins the body, underneath, so the join never shows sky.
           const under = document.createElementNS(NS, "image");
-          under.setAttribute("href", "/assets/camps/" + part.f); // a still copy of the wing in its own colours, so no off-shade edge shows
+          under.setAttribute("href", "/assets/camps/" + part.f.replace(".png", "-root.png"));
           under.setAttribute("x", part.x); under.setAttribute("y", part.y); under.setAttribute("width", part.w); under.setAttribute("height", part.h);
-          under.setAttribute("clip-path", "url(#" + id + ")");
-          g.append(clip, under);
+          g.append(under);
         }
         const img = document.createElementNS(NS, "image");
         img.setAttribute("href", "/assets/camps/" + part.f);
@@ -194,7 +191,7 @@
         const N = 48, beats = (cfg.flock ? 5 : 6) + bi, frames = [];
         for (let i = 0; i <= N; i++) {
           const t = i / N, env = Math.pow(1 - t, 1.4), beat = Math.sin(t * beats * 2 * Math.PI);
-          frames.push({ transform: part.sy ? "scale(1," + (1 + part.sy * env * beat).toFixed(3) + ")" : "rotate(" + (part.dir * part.amp * env * beat).toFixed(2) + "deg)", offset: t });
+          frames.push({ transform: part.sy ? (part.ax ? "rotate(" + part.ax + "deg) scale(1," + (1 + part.sy * env * beat).toFixed(3) + ") rotate(" + -part.ax + "deg)" : "scale(1," + (1 + part.sy * env * beat).toFixed(3) + ")") : "rotate(" + (part.dir * part.amp * env * beat).toFixed(2) + "deg)", offset: t });
         }
         img.animate(frames, { duration: dur, delay, easing: "linear", fill: "both" });
       });
