@@ -13,10 +13,10 @@
   sky.className = "intro-sky";
   const logo = document.createElement("img");
   logo.className = "intro-logo";
-  // At Flaming Arrow the intro starts with the logo's arrow taken out; the animated arrow lands where it belongs, then the full logo is swapped in.
+  // At Flaming Arrow the intro starts with a logo that has no arrow and no flames: the shot arrow sets them alight (see patchArrow).
   const fullLogo = new Image();
   if (camp === "fasr") fullLogo.src = "/assets/logo.png";
-  logo.src = camp === "fasr" ? "/assets/logo-noarrow.png" : "/assets/camps/" + camp + ".png";
+  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
   document.body.prepend(intro);
@@ -113,7 +113,7 @@
     flame.style.transformOrigin = "50% 100%";
     const glow = node("circle", { cx: TIP[0], cy: TIP[1], r: 30, fill: "rgba(255,200,80,.9)", opacity: 0 });
     // The arrow, pointing up and to the left, drawn along +x from its tip at (0,0).
-    const arrow = node("g", { opacity: 0 });
+    const arrow = node("g", {});
     arrow.append(
       node("path", { d: "M0 0 L228 95", stroke: "#8c1d0f", "stroke-width": 7, "stroke-linecap": "round" }),
       node("path", { d: "M0 -1.5 L228 93.5", stroke: "#c4412a", "stroke-width": 2, "stroke-linecap": "round" }),
@@ -122,14 +122,18 @@
       node("path", { d: "M214 89 L238 99 L232 107 L210 98 Z", fill: "#8a8f93" }),
       node("path", { d: "M-6 -5 L16 4 L-4 8 Z", fill: "#3a2a28" })
     );
-    arrow.style.transformOrigin = "0 0";
+    
     const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ") rotate(" + ANGLE + ")" }, arrow);
-    svg.append(glow, flame, holder);
+    // The flight is animated on an outer group so it moves along the screen line, not along the arrow's rotated axes.
+    const mover = node("g", { opacity: 0 }, holder);
+    // The full logo (its flames and its arrow) sits invisible under the effects and fades in as the arrow lands.
+    const full = node("image", { href: fullLogo.src, x: 0, y: 0, width: 640, height: 671, opacity: 0 });
+    svg.append(full, glow, flame, mover);
     intro.insertBefore(svg, logo.nextSibling);
     // Fly in: start far down the arrow's own line, swing slightly, and arrive tip-first.
     const D = 1100, sx = ux * D, sy = uy * D, bow = 140;
     const at = (f, lift) => "translate(" + sx * f + "px," + (sy * f - lift) + "px)"; // f: 1 at the start, 0 at the tip
-    const fly = arrow.animate(
+    const fly = mover.animate(
       [
         { transform: at(1, bow * 0.2), opacity: 0 },
         { transform: at(0.8, bow * 0.5), opacity: 1, offset: 0.12 },
@@ -147,8 +151,8 @@
     }
     // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
     const hit = 350 + 1100;
-    // The moment it lands, the full logo (with its arrow) replaces the one without: the pictures differ only under the arrow.
-    setTimeout(() => { if (!done) logo.src = fullLogo.src; }, hit + 80);
+    // As it lands the flames take hold: the full logo fades in over the bare one (same size and position), then replaces it for the glide.
+    full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit - 20, easing: "ease-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
     glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
     glow.style.transformBox = "fill-box";
     glow.style.transformOrigin = "50% 50%";
