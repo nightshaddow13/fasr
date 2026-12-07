@@ -151,15 +151,20 @@
     const hit = 350 + 1100;
     // The flames along the bottom catch from the arrow, slowly: embers to full fire.
     const fire = intro.querySelector(".intro-fire");
-    if (raining && fire) {
-      // Rain at camp: no fire. The bottom of the screen smoulders instead.
-      fire.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: hit, fill: "forwards" });
-      const smoke = wx.smoke();
-      smoke.classList.add("intro-bit");
-      smoke.style.cssText += ";top:auto;left:0;right:0;bottom:0;height:34vh;opacity:0";
-      intro.insertBefore(smoke, logo);
-      smoke.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1600, delay: hit, fill: "forwards" });
-    } else if (fire) fire.animate([{ transform: "scaleY(.3)", filter: "brightness(.3) saturate(.7)" }, { transform: "scaleY(.65)", filter: "brightness(.7) saturate(1)", offset: 0.45 }, { transform: "scaleY(1)", filter: "brightness(1) saturate(1)" }], { duration: 2600, delay: hit, easing: "ease-in-out", fill: "forwards" });
+    if (fire) {
+      // Nothing burns until the arrow lands. Then the fire catches, embers to flame.
+      const ignite = [{ opacity: 0, transform: "scaleY(.3)", filter: "brightness(.3) saturate(.7)" }, { opacity: 1, transform: "scaleY(.65)", filter: "brightness(.7) saturate(1)", offset: 0.3 }, { opacity: 1, transform: "scaleY(1)", filter: "brightness(1) saturate(1)" }];
+      fire.animate(ignite, { duration: 2600, delay: hit, easing: "ease-in-out", fill: "both" });
+      if (raining) {
+        // Rain at camp: the fire dies back slowly and smoke takes its place.
+        fire.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 2600, delay: hit + 1800, easing: "ease-in-out", fill: "forwards", composite: "replace" });
+        const smoke = wx.smoke();
+        smoke.classList.add("intro-bit");
+        smoke.style.cssText += ";top:auto;left:0;right:0;bottom:0;height:34vh;opacity:0";
+        intro.insertBefore(smoke, logo);
+        smoke.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2600, delay: hit + 1800, easing: "ease-in-out", fill: "forwards" });
+      }
+    }
     // The arrow lights the flame first; once that is burning, the full logo (the rest of the flames, and the logo's own arrow) fades in over the bare one, same size and position, and replaces it for the glide.
     full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit + 900, easing: "ease-in-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
     glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
@@ -222,7 +227,7 @@
     fire.setAttribute("class", "intro-fire");
     intro.insertBefore(fire, logo);
     // At Flaming Arrow the fire along the bottom starts as low, dark embers and is set alight by the arrow (see patchArrow).
-    if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.filter = "brightness(.3) saturate(.7)"; }
-    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); setTimeout(move, HOLD); });
+    if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.opacity = "0"; fire.style.filter = "brightness(.3) saturate(.7)"; }
+    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); setTimeout(move, raining && camp === "fasr" ? HOLD + 2000 : HOLD); });
   });
 })();

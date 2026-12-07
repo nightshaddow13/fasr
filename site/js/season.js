@@ -335,7 +335,7 @@
   }
   if (!calm) {
     (function next() { setTimeout(() => { melt(); next(); }, 5000 + Math.random() * 9000); })();
-    (function again() { setTimeout(() => { drip(); again(); }, 500 + Math.random() * 1100); })();
+    (function again() { setTimeout(() => { if (!document.querySelector("header.hero > .wx-smoke")) drip(); again(); }, 500 + Math.random() * 1100); })();
   }
 
   let frameBox = null, pile = null, builtFor = "";
