@@ -156,7 +156,7 @@
   // Wind: after ten seconds the logo starts to swing on its bottom edge, harder and harder, until a minute in it is blown away.
   // Then it drifts back and it starts over, for as long as the wind lasts.
   let windToken = 0;
-  function windLogo(on) {
+  function windLogo(on, fast) {
     const logo = hero && hero.querySelector(".wrap > .logo");
     if (!logo || !logo.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (on === !!logo._windOn) return;
@@ -171,7 +171,8 @@
     // Once per spell of wind, and all within a minute: still for 3s, swinging wider for 24s, blown away at ~29s, all done by 30s and gone for good.
     (async function once() {
       logo.style.transformOrigin = "50% 100%";
-      await wait(3000);
+      const k = fast ? 0.5 : 1; // a storm does it all in about half the time, like the letters
+      await wait(3000 * k);
       if (!alive()) return;
       const N = 720, frames = [];
       let last = 0;
@@ -183,7 +184,7 @@
         last = angle;
         frames.push({ transform: "translate(0,0) rotate(" + angle.toFixed(2) + "deg)", offset: t });
       }
-      await run(frames, { duration: 24000, easing: "linear", fill: "forwards" });
+      await run(frames, { duration: 24000 * k, easing: "linear", fill: "forwards" });
       if (!alive()) return;
       // It carries on turning the same way (clockwise) as it is torn off and tumbles away.
       await run([{ transform: "translate(0,0) rotate(" + last.toFixed(2) + "deg)", opacity: 1 }, { transform: "translate(140vw,-70vh) rotate(" + (last + 540).toFixed(2) + "deg)", opacity: 0 }], { duration: 2200, easing: "cubic-bezier(.5,0,1,.6)", fill: "forwards" });
@@ -310,7 +311,7 @@
     gusts(kindNow === "windy" || kindNow === "storm");
     windFire(kindNow === "windy" && CAMP === "fasr"); // only fire is blown out
     edgeMotion(kindNow);
-    windLogo(kindNow === "windy");
+    windLogo(kindNow === "windy" || kindNow === "storm", kindNow === "storm");
     fogged(kindNow === "fog");
     hero && hero.classList.toggle("wx-lighthouse", CAMP === "cs" && (kindNow === "fog" || (ok && data.current.night))); // Soule's lighthouse shines at night and in fog
     // Brorein's sky follows the time of day: gold and orange around sunset, deep oak green with fireflies at night.
