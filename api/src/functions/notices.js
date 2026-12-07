@@ -11,6 +11,7 @@ const { createWeather } = require("../lib/weather");
 const { createLightning } = require("../lib/lightning");
 const CAMPS = require("../lib/camps");
 const { timingSafeEqual } = require("node:crypto");
+const { principal } = require("../lib/roles");
 
 const HEADERS = { "Cache-Control": "no-store" };
 const send = (r, headers = HEADERS) => ({ status: r.status, headers, jsonBody: r.body });
@@ -93,6 +94,12 @@ app.http("pushManage", {
     if (!["subscribe", "unsubscribe", "mine"].includes(action)) return send({ status: 404, body: { error: "Not found." } });
     return run(context, publicPost(request, (s, body) => s.alerts[action](body)));
   },
+});
+
+// POST /api/dev/push-test   developer or campadmin: a test notification to their own signed-up phone only
+app.http("devPushTest", {
+  methods: ["POST"], authLevel: "anonymous", route: "dev/push-test",
+  handler: (request, context) => run(context, publicPost(request, (s, body) => s.alerts.testPush(principal(request.headers.get("x-ms-client-principal")), body))),
 });
 
 // POST /api/internal/storms   the scheduled storm check (a GitHub Actions job). Needs the STORM_CRON_KEY secret in the x-storm-key header.
