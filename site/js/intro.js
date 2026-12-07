@@ -123,6 +123,7 @@
   function sunset() {
     if (camp !== "cojb" || !intro.animate) return;
     sky.classList.add("intro-sunset");
+    logo.style.filter = "none"; // its gold glow would shine into the see-through sky and tint the orange; the finished patch brings the glow with it
     const dur = 3600;
     sky.animate([{ backgroundPosition: "50% 0%" }, { backgroundPosition: "50% 100%" }], { duration: dur, easing: "cubic-bezier(.45,.1,.6,1)", fill: "both" });
     const sun = document.createElement("div");
@@ -140,13 +141,16 @@
     intro.insertBefore(done_, logo.nextSibling);
     // Exactly the patch's own sky colours (gold above orange), shaped like the patch, fade in behind the see-through parts first, so the
     // handover to the finished logo has no colour jump.
-    const fill = document.createElement("div");
-    fill.className = "intro-bit";
-    fill.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;width:" + W + "px;height:" + H + "px;opacity:0;background:linear-gradient(180deg,#fcb712 0,#fcb712 52%,#e86c1e 52%,#e86c1e 100%);-webkit-mask:url(/assets/camps/cojb.png) center/100% 100% no-repeat;mask:url(/assets/camps/cojb.png) center/100% 100% no-repeat";
-    intro.insertBefore(fill, logo);
-    fill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: dur - 900, easing: "ease-in", fill: "both" });
+    // The sky itself settles on the patch's exact colours at the patch's own heights: gold down to where the tree starts (49% of the patch),
+    // orange from where it ends (56%). The blend between them is hidden behind the tree, and reads as the horizon either side of the patch.
+    const top0 = rect.top + rect.height / 2 - H / 2, goldEnd = top0 + H * 0.49, orgStart = top0 + H * 0.535, vh = innerHeight;
+    const endSky = document.createElement("div");
+    endSky.className = "intro-endsky";
+    endSky.style.background = "linear-gradient(180deg,#ffd25a 0," + "#fcb712 " + Math.max(0, top0 + H * 0.3) / vh * 100 + "%,#fcb712 " + goldEnd / vh * 100 + "%,#e86c1e " + orgStart / vh * 100 + "%,#e86c1e 100%)";
+    intro.insertBefore(endSky, logo); // in front of the sinking sun, so it sets behind the horizon
+    endSky.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1500, delay: dur - 1700, easing: "ease-in-out", fill: "both" });
     const fade = done_.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: dur - 200, easing: "ease-in-out", fill: "both" });
-    fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; done_.remove(); } }).catch(() => {});
+    fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; logo.style.filter = ""; done_.remove(); } }).catch(() => {});
   }
 
   // The patch's own birds fly in from the side with flapping wings, slow to a glide, and settle exactly where the logo has them.
