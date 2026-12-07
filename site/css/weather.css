@@ -48,13 +48,12 @@ header.hero.wx-fogged .logo,header.hero.wx-fogged .wrap>p:not(.wx-now){filter:bl
 header.hero>.flames{transition:opacity 1.2s,filter 2s}
 header.hero.wx-fire-glow>.flames{filter:blur(16px) saturate(1.3) brightness(1.15);opacity:.6}
 
-/* Camp Soule: a lighthouse behind the logo sweeps its beam round the header */
-.lh{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.lh-glow{position:absolute;left:var(--lx,50%);top:var(--ly,40%);width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,170,.38) 0,rgba(255,225,130,.14) 40%,transparent 68%);animation:lh-pulse 6s ease-in-out infinite}
-.lh-beam{position:absolute;left:var(--lx,50%);top:var(--ly,40%);width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;
-  background:conic-gradient(from 0deg,transparent 0 354deg,rgba(255,244,190,.55) 360deg),conic-gradient(from 0deg,rgba(255,244,190,.55) 0,transparent 9deg,transparent 180deg,rgba(255,244,190,.28) 184deg,transparent 190deg,transparent 360deg);
-  -webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 18%,transparent 46%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 18%,transparent 46%);
-  animation:lh-turn 11s linear infinite;mix-blend-mode:screen}
-@keyframes lh-turn{to{transform:rotate(360deg)}}
-@keyframes lh-pulse{0%,100%{opacity:.75;transform:scale(.95)}50%{opacity:1;transform:scale(1.08)}}
-@media (prefers-reduced-motion:reduce){.lh-beam,.lh-glow{animation:none}}
+/* Camp Soule: a lighthouse behind the logo, its beam turning in a flat circle seen edge-on */
+.lh{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lh-back{z-index:0}
+.lh-front{z-index:2;mix-blend-mode:screen}
+.lh-glow{position:absolute;left:var(--lx,50%);top:var(--ly,40%);width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,190,.75) 0,rgba(255,226,130,.25) 32%,transparent 66%)}
+.lh-beam{position:absolute;left:var(--lx,50%);top:var(--ly,40%);width:120vw;height:46px;margin-top:-23px;transform-origin:0 50%;border-radius:0 50% 50% 0 / 0 50% 50% 0;
+  background:linear-gradient(to right,rgba(255,252,225,1) 0,rgba(255,244,180,.8) 25%,rgba(255,236,150,.32) 60%,transparent);filter:blur(4px)}
+.lh-front .lh-beam{opacity:0}
+@media (prefers-reduced-motion:reduce){.lh-front{display:none}.lh-back .lh-beam{opacity:.5;transform:scaleX(.7)}}
