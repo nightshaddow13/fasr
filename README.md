@@ -117,7 +117,8 @@ The best effects, one click each:
 - Fog, everything vanishes but a glow: https://fasr.goss.quest/flamingarrow/?season=off&weather=fog
 - Starry night with shooting stars: https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night
 - Winter: garland, snow, icicles and drips: https://fasr.goss.quest/flamingarrow/?season=on&weather=clear
-- Camp Soule's lighthouse (shines in fog): https://fasr.goss.quest/soule/?season=off&weather=fog
+- Camp Soule's lighthouse at night: https://fasr.goss.quest/soule/?season=off&weather=clear&time=night
+- Camp Soule's lighthouse in fog: https://fasr.goss.quest/soule/?season=off&weather=fog
 
 Ready-made links (swap the host for another camp page to test it there, for example `/sandhill/`):
 
@@ -129,7 +130,8 @@ Ready-made links (swap the host for another camp page to test it there, for exam
 | Rain (fire dies to smoke) | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain |
 | Storm (letters blow away, fire dies faster) | https://fasr.goss.quest/flamingarrow/?season=off&weather=storm |
 | Fog (logo and text hidden; fire is only a glow) | https://fasr.goss.quest/flamingarrow/?season=off&weather=fog |
-| Camp Soule lighthouse (fog only) | https://fasr.goss.quest/soule/?season=off&weather=fog |
+| Camp Soule lighthouse (fog) | https://fasr.goss.quest/soule/?season=off&weather=fog |
+| Camp Soule lighthouse (night) | https://fasr.goss.quest/soule/?season=off&weather=clear&time=night |
 | Windy (over one minute: letters blow away one at a time, the fire leans and is blown out, the logo swings and blows off for good) | https://fasr.goss.quest/flamingarrow/?season=off&weather=windy |
 | Clear night (stars, shooting stars) | https://fasr.goss.quest/flamingarrow/?season=off&weather=clear&time=night |
 | Rain at night | https://fasr.goss.quest/flamingarrow/?season=off&weather=rain&time=night |
