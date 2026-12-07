@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cojb" ? 4300 : document.body.dataset.camp === "shsr" ? 5800 : document.body.dataset.camp === "cs" ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cojb" ? 4300 : document.body.dataset.camp === "shsr" ? 6600 : document.body.dataset.camp === "cs" ? 3800 : 1500), MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
@@ -168,9 +168,9 @@
       svg.append(g);
       // A flock arrives as one, near its final formation, same speed and start; the gulls keep their staggered arrivals.
       const k = cfg.flock ? 0 : bi;
-      const dur = (cfg.flock ? 4400 : 2300) + k * 350, delay = 250 + k * 300;
-      const sx = cfg.from[0] * (cfg.w + 400 + k * 160) + (cfg.flock ? cfg.from[0] * bi * 25 : 0), sy = cfg.from[1] * cfg.h - k * 40;
-      const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: "cubic-bezier(.2,.6,.3,1)", fill: "both" });
+      const dur = (cfg.flock ? 5200 : 2300) + k * 350, delay = 250 + k * 300;
+      const sx = cfg.from[0] * (cfg.w + (cfg.flock ? 150 : 400) + k * 160) + (cfg.flock ? cfg.from[0] * bi * 25 : 0), sy = cfg.from[1] * cfg.h - k * 40;
+      const fly = g.animate([{ transform: "translate(" + sx + "px," + sy + "px)" }, { transform: "translate(0,0)" }], { duration: dur, delay, easing: cfg.flock ? "cubic-bezier(.3,.35,.45,1)" : "cubic-bezier(.2,.6,.3,1)", fill: "both" });
       last.push(fly);
       bird.parts.forEach((part) => {
         const img = document.createElementNS(NS, "image");
