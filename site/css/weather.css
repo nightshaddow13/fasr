@@ -72,3 +72,11 @@ header.hero.wx-fogged .wrap>p:not(.wx-now){animation-duration:13s;animation-dela
   background:linear-gradient(to right,rgba(255,252,225,1) 0,rgba(255,244,180,.7) 18%,rgba(255,236,150,.28) 55%,transparent)}
 .lh{filter:blur(1.6px)}
 @media (prefers-reduced-motion:reduce){.lh-beam{opacity:.5;transform:scaleX(.7)}}
+
+/* Brorein's hero sky by time of day (set in weather.js): sunset colours near dusk, deep green at night; the daytime look is unchanged. */
+body[data-camp="cojb"] header.hero{transition:background 3s}
+body[data-camp="cojb"] header.hero.tod-dusk{background:linear-gradient(180deg,#f59a1b 0,#e86d1f 38%,#8a4a1c 62%,#1d4a30 82%,var(--panel2) 100%)}
+body[data-camp="cojb"] header.hero.tod-night{background:radial-gradient(ellipse at 50% 30%,#1f4a34 0,#0f2d1f 45%,#07140d 100%)}
+header.hero.tod-night::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 18% 70%,#f4ff9a 0 2px,transparent 3px),radial-gradient(circle at 82% 60%,#f4ff9a 0 2px,transparent 3px),radial-gradient(circle at 66% 82%,#f4ff9a 0 2px,transparent 3px),radial-gradient(circle at 30% 40%,#f4ff9a 0 2px,transparent 3px),radial-gradient(circle at 90% 30%,#f4ff9a 0 2px,transparent 3px);filter:drop-shadow(0 0 5px #e0ff6e);animation:ffly 3.4s ease-in-out infinite alternate}
+@keyframes ffly{from{opacity:.15}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){header.hero.tod-night::after{animation:none;opacity:.7}}

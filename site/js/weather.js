@@ -308,6 +308,12 @@
     windLogo(kindNow === "windy");
     fogged(kindNow === "fog");
     hero && hero.classList.toggle("wx-lighthouse", CAMP === "cs" && (kindNow === "fog" || (ok && data.current.night))); // Soule's lighthouse shines at night and in fog
+    // Brorein's sky follows the time of day: gold and orange around sunset, deep oak green with fireflies at night.
+    if (CAMP === "cojb" && hero) {
+      const hr = new Date().getHours() + new Date().getMinutes() / 60, night = ok && data.current.night;
+      hero.classList.toggle("tod-night", !!night);
+      hero.classList.toggle("tod-dusk", !night && hr >= 17 && hr < 20.5);
+    }
     window.campKind = kindNow;
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known
