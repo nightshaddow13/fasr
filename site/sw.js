@@ -1,7 +1,11 @@
 "use strict";
 // Service worker: keeps the camp pages available offline (camps have patchy signal) and shows push notifications.
 // Live data (alerts, lightning, weather, hours, events) and signed-in pages are never stored: they come from the network or not at all.
-const CACHE = "camps-v33";
+<<<<<<< HEAD
+const CACHE = "camps-v36";
+=======
+const CACHE = "camps-v36";
+>>>>>>> d71de16 (Sand Hill cranes: no split bodies, wing roots overlap the body, gentler flap)
 const PAGES = ["/", "/flamingarrow/", "/sandhill/", "/soule/", "/brorein/", "/settings.html"];
 const FILES = [
   "/css/site.css", "/css/themes.css", "/css/weather.css", "/css/notices.css",
