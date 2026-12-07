@@ -138,6 +138,13 @@
     done_.className = "intro-bit";
     done_.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;width:" + W + "px;height:" + H + "px;opacity:0;filter:drop-shadow(0 0 26px rgba(252,184,28,.6))";
     intro.insertBefore(done_, logo.nextSibling);
+    // Exactly the patch's own sky colours (gold above orange), shaped like the patch, fade in behind the see-through parts first, so the
+    // handover to the finished logo has no colour jump.
+    const fill = document.createElement("div");
+    fill.className = "intro-bit";
+    fill.style.cssText = "left:" + (rect.left + rect.width / 2 - W / 2) + "px;top:" + (rect.top + rect.height / 2 - H / 2) + "px;width:" + W + "px;height:" + H + "px;opacity:0;background:linear-gradient(180deg,#fcb712 0,#fcb712 52%,#e86c1e 52%,#e86c1e 100%);-webkit-mask:url(/assets/camps/cojb.png) center/100% 100% no-repeat;mask:url(/assets/camps/cojb.png) center/100% 100% no-repeat";
+    intro.insertBefore(fill, logo);
+    fill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: dur - 900, easing: "ease-in", fill: "both" });
     const fade = done_.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: dur - 200, easing: "ease-in-out", fill: "both" });
     fade.finished.then(() => { if (!done) { logo.src = fullLogo.src; done_.remove(); } }).catch(() => {});
   }
