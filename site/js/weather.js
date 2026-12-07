@@ -57,6 +57,15 @@
       if (layer) hero.prepend(layer);
       layerKey = key;
     }
+    // Rain puts out the fire along the bottom of the header (Flaming Arrow): smoke instead of flames.
+    const flames = hero && hero.querySelector(":scope > .flames");
+    if (flames) {
+      const rain = ok && (data.current.kind === "rain" || data.current.kind === "storm");
+      const haze = hero.querySelector(":scope > .wx-smoke");
+      flames.style.opacity = rain ? "0" : "";
+      if (rain && !haze) hero.append(wx.smoke());
+      if (!rain && haze) haze.remove();
+    }
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known
 
