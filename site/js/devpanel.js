@@ -29,7 +29,8 @@
     const form = el("form", { class: "dev-grid" },
       select("devCamp", "Camp", CAMPS), select("devWx", "Weather", WEATHER),
       select("devTime", "Time", [["", "Day"], ["night", "Night"]]), select("devSeason", "Season", SEASON),
-      el("div", { class: "dev-field" }, el("label", { for: "devTemp", text: "Temperature °F" }), el("input", { id: "devTemp", type: "number", min: "-20", max: "120", step: "1", placeholder: "72" })));
+      el("div", { class: "dev-field" }, el("label", { for: "devTemp", text: "Temperature °F" }), el("input", { id: "devTemp", type: "number", min: "-20", max: "120", step: "1", placeholder: "72" })),
+      el("div", { class: "dev-field" }, el("label", { for: "devLx", text: "Lightning strikes" }), el("input", { id: "devLx", type: "checkbox" })));
     const url = el("input", { id: "devUrl", type: "text", readonly: "", "aria-label": "Preview address" });
     const open = el("a", { class: "btn", target: "_blank", rel: "noopener", text: "Preview in a new tab" });
     box.append(el("h2", { id: "devTitle", text: "Developer preview" }),
@@ -38,12 +39,13 @@
 
     const $ = (id) => box.querySelector("#" + id);
     for (const k of ["devCamp", "devWx", "devTime", "devSeason", "devTemp"]) if (saved[k] !== undefined) $(k).value = saved[k];
+    $("devLx").checked = !!saved.devLx;
 
     function build() {
       const camp = $("devCamp").value, wx = $("devWx").value;
       const home = !camp;
       // The home page has no weather scene of its own, so only the season applies there.
-      ["devWx", "devTime", "devTemp"].forEach((id) => { $(id).disabled = home; });
+      ["devWx", "devTime", "devTemp", "devLx"].forEach((id) => { $(id).disabled = home; });
       $("devTime").disabled = home || !wx;
       $("devTemp").disabled = home || !wx;
       const q = new URLSearchParams();
@@ -53,10 +55,11 @@
         if ($("devTime").value) q.set("time", "night");
         if ($("devTemp").value !== "") q.set("temp", $("devTemp").value);
       }
+      if (!home && $("devLx").checked) q.set("lightning", "on");
       const path = "/" + (camp ? camp + "/" : "") + (q.toString() ? "?" + q : "");
       url.value = location.origin + path;
       open.href = path;
-      try { localStorage.setItem("devpanel", JSON.stringify(Object.fromEntries(["devCamp", "devWx", "devTime", "devSeason", "devTemp"].map((k) => [k, $(k).value])))); } catch (e) { /* private mode */ }
+      try { localStorage.setItem("devpanel", JSON.stringify(Object.assign(Object.fromEntries(["devCamp", "devWx", "devTime", "devSeason", "devTemp"].map((k) => [k, $(k).value])), { devLx: $("devLx").checked }))); } catch (e) { /* private mode */ }
     }
     form.addEventListener("input", build);
     form.addEventListener("submit", (e) => { e.preventDefault(); window.open(open.getAttribute("href"), "_blank", "noopener"); });
