@@ -36,20 +36,31 @@
       el("div", { class: "dev-field dev-wide" }, el("label", { for: "devNoticeText", text: "Notice text" }), el("input", { id: "devNoticeText", type: "text", maxlength: "240", placeholder: "This is a test notice." })));
     const url = el("input", { id: "devUrl", type: "text", readonly: "", "aria-label": "Preview address" });
     const open = el("a", { class: "btn", target: "_blank", rel: "noopener", text: "Preview in a new tab" });
+    const hint = el("p", { class: "small dev-hint", role: "status" });
     box.append(el("h2", { id: "devTitle", text: "Developer preview" }),
       el("p", { class: "small", text: "Pick a camp and the conditions, then open the preview. Only that tab changes; the live forecast isn't touched." }),
-      form, el("div", { class: "dev-actions" }, url, open));
+      form, hint, el("div", { class: "dev-actions" }, url, open));
 
     const $ = (id) => box.querySelector("#" + id);
     for (const k of ["devCamp", "devWx", "devTime", "devSeason", "devTemp", "devNotice", "devNoticeText"]) if (saved[k] !== undefined) $(k).value = saved[k];
     $("devLx").checked = !!saved.devLx;
     $("devStorm").checked = !!saved.devStorm;
 
-    function build() {
+    // Alerts only show on a camp page: picking one while "Home page" is chosen moves the preview to a camp.
+    let lastCamp = saved.lastCamp || "flamingarrow";
+    function build(e) {
+      const alertOn = $("devLx").checked || $("devStorm").checked || !!$("devNotice").value;
+      if (!$("devCamp").value && alertOn && e && e.target && e.target.id !== "devCamp") {
+        $("devCamp").value = lastCamp;
+        hint.textContent = "Alerts show on a camp page, so the preview is now " + $("devCamp").selectedOptions[0].text + ". Pick another camp if you like.";
+      } else if (!$("devCamp").value && alertOn) {
+        hint.textContent = "Alerts show on a camp page: pick a camp to preview them.";
+      } else if (!alertOn || (e && e.target && e.target.id === "devCamp")) hint.textContent = "";
+      if ($("devCamp").value) lastCamp = $("devCamp").value;
       const camp = $("devCamp").value, wx = $("devWx").value;
       const home = !camp;
       // The home page has no weather scene of its own, so only the season applies there.
-      ["devWx", "devTime", "devTemp", "devLx", "devStorm"].forEach((id) => { $(id).disabled = home; });
+      ["devWx", "devTime", "devTemp"].forEach((id) => { $(id).disabled = home; });
       $("devNoticeText").disabled = !$("devNotice").value;
       $("devTime").disabled = home || !wx;
       $("devTemp").disabled = home || !wx;
@@ -62,16 +73,17 @@
       }
       if (!home && $("devLx").checked) q.set("lightning", "on");
       if (!home && $("devStorm").checked) q.set("storm", "on");
-      if ($("devNotice").value) {
+      if (!home && $("devNotice").value) {
         q.set("notice", $("devNotice").value);
         if ($("devNoticeText").value.trim()) q.set("noticeText", $("devNoticeText").value.trim());
       }
       const path = "/" + (camp ? camp + "/" : "") + (q.toString() ? "?" + q : "");
       url.value = location.origin + path;
       open.href = path;
-      try { localStorage.setItem("devpanel", JSON.stringify(Object.assign(Object.fromEntries(["devCamp", "devWx", "devTime", "devSeason", "devTemp", "devNotice", "devNoticeText"].map((k) => [k, $(k).value])), { devLx: $("devLx").checked, devStorm: $("devStorm").checked }))); } catch (e) { /* private mode */ }
+      try { localStorage.setItem("devpanel", JSON.stringify(Object.assign(Object.fromEntries(["devCamp", "devWx", "devTime", "devSeason", "devTemp", "devNotice", "devNoticeText"].map((k) => [k, $(k).value])), { devLx: $("devLx").checked, devStorm: $("devStorm").checked, lastCamp }))); } catch (e) { /* private mode */ }
     }
     form.addEventListener("input", build);
+    form.addEventListener("change", build);
     form.addEventListener("submit", (e) => { e.preventDefault(); window.open(open.getAttribute("href"), "_blank", "noopener"); });
     url.addEventListener("focus", () => url.select());
 
