@@ -36,3 +36,13 @@ body[data-camp="council"] .intro-fire path{animation-name:rise,drift;animation-d
 .intro-sun{position:absolute;left:50%;top:6%;width:min(34vw,170px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fffbe0 0,#ffe27a 35%,#fdb813 62%,#e86d1f 100%);box-shadow:0 0 60px 20px rgba(253,184,19,.55)}
 .intro-firefly{position:absolute;width:6px;height:6px;border-radius:50%;background:#f4ff9a;box-shadow:0 0 10px 4px rgba(224,255,110,.7);pointer-events:none}
 body[data-camp="cs"] header.hero{border-bottom-color:#0a4f7a} /* the water ends in blue, not the green rule that looked like a bank */
+
+/* Home page: the bay along the bottom rolls gently (two layers drifting and swelling at their own pace; the sand stays put).
+   The art is wider than the screen so its ends never show. */
+body[data-camp="council"] header.hero{overflow-x:clip}
+body[data-camp="council"] .flames{width:calc(100% + 300px);max-width:none;margin-left:-150px}
+body[data-camp="council"] .flames .f1,body[data-camp="council"] .flames .f2{transform-box:view-box;transform-origin:50% 100%;animation:bay-roll 7.5s ease-in-out infinite alternate}
+body[data-camp="council"] .flames .f2{animation-name:bay-roll-b;animation-duration:5.3s;animation-delay:-2.1s}
+@keyframes bay-roll{from{transform:translateX(-55px) scaleY(.94)}to{transform:translateX(55px) scaleY(1.12)}}
+@keyframes bay-roll-b{from{transform:translateX(70px) scaleY(1.08)}to{transform:translateX(-70px) scaleY(.9)}}
+@media (prefers-reduced-motion:reduce){body[data-camp="council"] .flames .f1,body[data-camp="council"] .flames .f2{animation:none}}
