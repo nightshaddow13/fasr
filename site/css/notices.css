@@ -38,7 +38,8 @@ html.xmas header.hero,html.winter header.hero{position:relative}
 html.winter footer{padding-bottom:64px}
 html.xmas footer{padding-bottom:104px}
 .xo{transform-box:fill-box;transform-origin:50% 0;animation:xo-sway 4s ease-in-out infinite alternate}
-@keyframes xo-sway{from{transform:rotate(calc(var(--a,3deg) * -1))}to{transform:rotate(var(--a,3deg))}}
+/* --wx-wind / --wx-lean are set from the weather (js/weather.js): the ornaments swing wider and lean downwind as it gets windier */
+@keyframes xo-sway{from{transform:rotate(calc(var(--a,3deg) * var(--wx-wind,1) * -1 + var(--wx-lean,0deg)))}to{transform:rotate(calc(var(--a,3deg) * var(--wx-wind,1) + var(--wx-lean,0deg)))}}
 @media (prefers-reduced-motion:reduce){.xo{animation:none}}
 .xl ellipse{opacity:.95}
 /* Palettes: bulbs cycle through four colors */

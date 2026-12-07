@@ -320,6 +320,9 @@
       hero.classList.toggle("tod-night", !!night);
       hero.classList.toggle("tod-dusk", !night && hr >= 17 && hr < 20.5);
     }
+    // The holiday ornaments feel the weather too: wider, faster swings and a lean downwind as it gets windier.
+    const wxr = document.documentElement.style, lvl = { windy: [3.5, 1.8, 7], storm: [6, 2.8, 12], rain: [1.5, 1.2, 0] }[kindNow] || [1, 1, 0];
+    wxr.setProperty("--wx-wind", lvl[0]); wxr.setProperty("--wx-speed", lvl[1]); wxr.setProperty("--wx-lean", lvl[2] + "deg");
     window.campKind = kindNow;
     if (ok) $("wxNow").replaceChildren(wx.badge(data.current));
     reveal($("wxNow"), ok); // after the badge is in, so its height is known

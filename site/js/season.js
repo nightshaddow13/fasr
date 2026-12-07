@@ -232,7 +232,7 @@
         // The swaying is on its own group inside the positioned one (a CSS transform would replace the position).
         const sway = node("g", { class: "xo" }, node("path", { d: "M0 0 V30", stroke: "#e6d49a", "stroke-width": 1.2 }), big);
         const q = (salt) => { const x = Math.sin(f.i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
-        sway.style.animationDuration = (2.6 + q(1) * 3.4).toFixed(2) + "s"; // each ornament swings at its own pace
+        sway.style.animationDuration = "calc(" + (2.6 + q(1) * 3.4).toFixed(2) + "s / var(--wx-speed, 1))"; // each ornament swings at its own pace
         sway.style.animationDelay = (-q(2) * 6).toFixed(2) + "s";
         sway.style.setProperty("--a", (1.5 + q(3) * 3.5).toFixed(1) + "deg");
         group.append(sway);
