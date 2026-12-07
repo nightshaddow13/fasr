@@ -87,7 +87,7 @@ const wx = (function () {
           s.top = Math.pow(rnd(i, 2), 1.3) * 78 + "%";
           s.width = s.height = size + "px";
           s.opacity = 0.55 + rnd(i, 4) * 0.45;
-          s.animationDuration = 1.2 + rnd(i, 5) * 2.4 + "s";
+          s.animationDuration = 2.5 + rnd(i, 5) * 3.5 + "s";
           s.animationDelay = -rnd(i, 6) * 4 + "s";
         });
         shootingStars(layer);

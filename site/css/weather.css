@@ -7,8 +7,8 @@ header.hero>.wrap,header.hero>.flames{position:relative;z-index:1}
 .wx-night{background:rgba(5,10,35,.35)}
 .wx-sun{top:-90px;right:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,#fff6c2 0,#ffd23f 28%,rgba(255,210,63,0) 68%);animation:wx-glow 4s ease-in-out infinite alternate}
 .wx-shoot{position:absolute;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.9));box-shadow:0 0 6px 1px rgba(255,255,255,.5);transform-origin:right center;opacity:0;pointer-events:none}
-.wx-star{width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 4px 1px rgba(255,255,255,.55);animation:wx-twinkle 2.4s ease-in-out infinite}
-@keyframes wx-twinkle{0%,100%{opacity:.9;transform:scale(1)}18%{opacity:.15;transform:scale(.6)}34%{opacity:1;transform:scale(1.35)}52%{opacity:.4;transform:scale(.8)}70%{opacity:1;transform:scale(1.15)}85%{opacity:.25;transform:scale(.7)}}
+.wx-star{width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 3px 0 rgba(255,255,255,.4);animation:wx-twinkle 3.2s ease-in-out infinite}
+@keyframes wx-twinkle{0%,100%{opacity:.95;transform:scale(1)}30%{opacity:.6;transform:scale(.88)}55%{opacity:1;transform:scale(1.05)}78%{opacity:.7;transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.wx-star{animation:none}}
 .wx-cloud{left:-260px;width:240px;height:100px;animation:wx-drift linear infinite;filter:blur(1.6px) drop-shadow(0 6px 6px rgba(20,50,80,.12));
   background:
