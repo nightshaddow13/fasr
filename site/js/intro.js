@@ -13,10 +13,10 @@
   sky.className = "intro-sky";
   const logo = document.createElement("img");
   logo.className = "intro-logo";
-  // At Flaming Arrow the intro starts with the logo's arrow taken out; the animated arrow lands where it belongs, then the full logo is swapped in.
+  // At Flaming Arrow the intro starts with a logo that has no arrow and no flames: the shot arrow sets them alight (see patchArrow).
   const fullLogo = new Image();
   if (camp === "fasr") fullLogo.src = "/assets/logo.png";
-  logo.src = camp === "fasr" ? "/assets/logo-noarrow.png" : "/assets/camps/" + camp + ".png";
+  logo.src = camp === "fasr" ? "/assets/logo-bare.png" : "/assets/camps/" + camp + ".png";
   logo.alt = "";
   intro.append(sky, logo);
   document.body.prepend(intro);
@@ -126,7 +126,9 @@
     const holder = node("g", { transform: "translate(" + TIP[0] + " " + TIP[1] + ") rotate(" + ANGLE + ")" }, arrow);
     // The flight is animated on an outer group so it moves along the screen line, not along the arrow's rotated axes.
     const mover = node("g", { opacity: 0 }, holder);
-    svg.append(glow, flame, mover);
+    // The full logo (its flames and its arrow) sits invisible under the effects and fades in as the arrow lands.
+    const full = node("image", { href: fullLogo.src, x: 0, y: 0, width: 640, height: 671, opacity: 0 });
+    svg.append(full, glow, flame, mover);
     intro.insertBefore(svg, logo.nextSibling);
     // Fly in: start far down the arrow's own line, swing slightly, and arrive tip-first.
     const D = 1100, sx = ux * D, sy = uy * D, bow = 140;
@@ -149,8 +151,8 @@
     }
     // Impact: the glow flashes, the flame leaps up from the tip and settles, then it all gives way to the logo's own.
     const hit = 350 + 1100;
-    // The moment it lands, the full logo (with its arrow) replaces the one without: the pictures differ only under the arrow.
-    setTimeout(() => { if (!done) logo.src = fullLogo.src; }, hit + 80);
+    // As it lands the flames take hold: the full logo fades in over the bare one (same size and position), then replaces it for the glide.
+    full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: hit - 20, easing: "ease-out", fill: "both" }).finished.then(() => { if (!done) logo.src = fullLogo.src; }).catch(() => {});
     glow.animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.6)", offset: 0.25 }, { opacity: 0, transform: "scale(4)" }], { duration: 650, delay: hit - 80, fill: "both" }).onfinish = () => glow.remove();
     glow.style.transformBox = "fill-box";
     glow.style.transformOrigin = "50% 50%";
