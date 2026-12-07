@@ -2,7 +2,7 @@
 // Opening animation: the logo starts centered with the page's artwork (flames, marsh, waves, oaks or bridge),
 // then glides to its place in the header. Plays on every page load, except links straight to a section such as #emergency. A tap, click or key press skips it (the click does not reach the page behind). Off for visitors who ask for reduced motion.
 (function () {
-  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cs" || document.body.dataset.camp === "shsr") ? 3800 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
+  const HOLD = document.body.dataset.camp === "fasr" ? 4200 : (document.body.dataset.camp === "cs" || document.body.dataset.camp === "cojb" || document.body.dataset.camp === "shsr") ? 3800 : 1500, MOVE = 1800; // at Flaming Arrow, hold until the arrow has landed and the flame has burst
   if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   const camp = document.body.dataset.camp;
   // Is it raining at camp? (Read when the arrow lands; the forecast has long since loaded by then.)
@@ -18,7 +18,7 @@
   const GULL = (n, l, r, piv) => ({ parts: [{ f: "cs-gull" + n + "l.png", dir: 1, piv, amp: 34, ...l }, { f: "cs-gull" + n + "r.png", dir: -1, piv, amp: 34, ...r }] });
   const PARTS = (list) => ({ parts: list });
   const BIRDS = {
-    cs: { w: 601, h: 640, from: [-1, 0.1], birds: [
+    cs: { w: 601, h: 640, from: [1, 0.1], birds: [
       GULL(1, { x: 74, y: 328, w: 34, h: 40 }, { x: 108, y: 328, w: 34, h: 40 }, [108, 344]),
       GULL(2, { x: 135, y: 331, w: 28, h: 31 }, { x: 163, y: 331, w: 28, h: 31 }, [163, 345]),
     ] },
@@ -51,7 +51,6 @@
   const BIRD = "M0 14 C10 2 22 2 30 14 C38 2 50 2 60 14 C48 10 40 12 34 20 L30 24 L26 20 C20 12 12 10 0 14 Z";
   const LEAF = "M2 15 C16 -3 40 -1 52 13 L60 15 L52 17 C40 31 16 33 2 15 Z";
   const BITS = {
-    cojb: { count: 16, path: LEAF, size: [44, 32, 56, 38], colors: ["#fdb813", "#e86d1f", "#9fa374"] },
   };
   // Home page: the sun rises and the bridge cables draw in, like the council patch.
   if (camp === "council") {
@@ -109,6 +108,29 @@
     }
   }
 
+
+  // Brorein: a sunset instead of falling leaves. The sky slides from day to gold to orange to dusk green while the sun sinks behind the patch,
+  // and fireflies come out as it darkens.
+  function sunset() {
+    if (camp !== "cojb" || !intro.animate) return;
+    sky.classList.add("intro-sunset");
+    const dur = 3600;
+    sky.animate([{ backgroundPosition: "50% 0%" }, { backgroundPosition: "50% 100%" }], { duration: dur, easing: "cubic-bezier(.45,.1,.6,1)", fill: "both" });
+    const sun = document.createElement("div");
+    sun.className = "intro-sun";
+    intro.insertBefore(sun, logo);
+    sun.animate([{ top: "6%", opacity: 1, transform: "translateX(-50%) scale(.9)" }, { top: "58%", opacity: 1, transform: "translateX(-50%) scale(1.25)", offset: .75 }, { top: "74%", opacity: 0, transform: "translateX(-50%) scale(1.3)" }], { duration: dur, easing: "ease-in", fill: "both" });
+    for (let i = 0; i < 16; i++) {
+      const r = (k) => { const x = Math.sin(i * 91.7 + k * 17.3) * 43758.5453; return x - Math.floor(x); };
+      const f = document.createElement("div");
+      f.className = "intro-firefly intro-bit";
+      f.style.cssText = "left:" + (6 + r(1) * 88).toFixed(1) + "%;top:" + (28 + r(2) * 55).toFixed(1) + "%";
+      intro.insertBefore(f, logo);
+      const dx = (r(3) - 0.5) * 70, dy = (r(4) - 0.5) * 50;
+      f.animate([{ opacity: 0, transform: "translate(0,0)" }, { opacity: 0, offset: .45 }, { opacity: 1, offset: .6 + r(5) * .15 }, { opacity: .25 }, { opacity: 1 }], { duration: dur + 1400, delay: 0, easing: "ease-in-out", fill: "both" });
+      f.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + dx.toFixed(0) + "px," + dy.toFixed(0) + "px)" }], { duration: 4200 + r(6) * 2500, direction: "alternate", iterations: Infinity, easing: "ease-in-out" });
+    }
+  }
 
   // The patch's own birds fly in from the side with flapping wings, slow to a glide, and settle exactly where the logo has them.
   function patchBirds() {
@@ -298,6 +320,6 @@
     intro.insertBefore(fire, logo);
     // At Flaming Arrow the fire along the bottom starts as low, dark embers and is set alight by the arrow (see patchArrow).
     if (camp === "fasr") { fire.style.transformOrigin = "50% 100%"; fire.style.transform = "scaleY(.3)"; fire.style.opacity = "0"; fire.style.filter = "brightness(.3) saturate(.7)"; }
-    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); setTimeout(move, HOLD); });
+    (logo.decode ? logo.decode() : Promise.resolve()).catch(() => {}).then(() => { if (camp === "fasr" && !done) patchArrow(); else if (BIRDS[camp] && !done) patchBirds(); else if (camp === "cojb" && !done) sunset(); setTimeout(move, HOLD); });
   });
 })();
