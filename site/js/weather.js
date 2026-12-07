@@ -233,6 +233,20 @@
   // Camp Soule's water rolls, and swells into big waves in wind; Sand Hill's sawgrass sways and bends downwind; Brorein's oaks stir and lean.
   // Every layer has its own pace and phase so nothing moves in step.
   let edgeKind = null;
+  // Sand Hill: in rain the water along the bottom rises slowly until it's just over the reeds, and drains away when the rain stops.
+  // (Its shape runs well below the strip, out of sight, so it can slide up without a gap underneath.)
+  function flood(wet, kind) {
+    const g = hero && hero.querySelector(":scope > .flames .flood");
+    if (!g || !!g.dataset.up === wet) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const now = getComputedStyle(g).transform, from = now && now !== "none" ? now : "translateY(0)";
+    if (g._rise) g._rise.cancel();
+    if (wet) g.dataset.up = "1"; else delete g.dataset.up;
+    const to = wet ? "translateY(-47px)" : "translateY(0)", op = wet ? 0.88 : 1;
+    g._rise = g.animate([{ transform: from, opacity: getComputedStyle(g).opacity }, { transform: to, opacity: op }],
+      { duration: calm ? 1 : wet ? (kind === "storm" ? 30000 : 60000) : 20000, easing: "ease-in-out", fill: "forwards" });
+  }
+
   function edgeMotion(kind) {
     const svg = hero && hero.querySelector(":scope > .flames");
     if (!svg || CAMP === "fasr" || !svg.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -310,6 +324,7 @@
     document.body.classList.toggle("wx-storming", kindNow === "storm");
     gusts(kindNow === "windy" || kindNow === "storm");
     windFire(kindNow === "windy" && CAMP === "fasr"); // only fire is blown out
+    if (CAMP === "shsr") flood(kindNow === "rain" || kindNow === "storm", kindNow);
     edgeMotion(kindNow);
     windLogo(kindNow === "windy" || kindNow === "storm", kindNow === "storm");
     fogged(kindNow === "fog");
