@@ -73,7 +73,17 @@ const wx = (function () {
     const clouds = (count) => add("wx-cloud", count, (s, i) => { s.top = (i * 17) % 55 + "%"; s.animationDelay = -i * 7 + "s"; s.animationDuration = 26 + (i % 3) * 8 + "s"; });
     if (kind === "clear" || kind === "partly") {
       if (current.night) {
-        add("wx-star", 28, (s, i) => { s.left = spread(i, 28); s.top = (i * 37) % 70 + "%"; s.animationDelay = -(i % 7) * 0.4 + "s"; });
+        // Scattered, not in rows: a hash of the star's number gives each one its own spot, size and twinkle (stable between redraws).
+        const rnd = (i, salt) => { const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); };
+        add("wx-star", 60, (s, i) => {
+          const size = 1.5 + Math.pow(rnd(i, 3), 2.2) * 3.2; // mostly small, a few bright ones
+          s.left = rnd(i, 1) * 100 + "%";
+          s.top = Math.pow(rnd(i, 2), 1.3) * 78 + "%";
+          s.width = s.height = size + "px";
+          s.opacity = 0.55 + rnd(i, 4) * 0.45;
+          s.animationDuration = 1.2 + rnd(i, 5) * 2.4 + "s";
+          s.animationDelay = -rnd(i, 6) * 4 + "s";
+        });
         shootingStars(layer);
       }
       else add("wx-sun", 1, () => {});
