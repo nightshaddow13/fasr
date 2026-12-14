@@ -263,7 +263,9 @@ function draw(d) {
   drawPeople();
   const rule = d.rules[camp()];
   if (document.activeElement !== $("rLimit")) $("rLimit").value = rule.limit;
-  $("rulesNote").textContent = "Waiting and approved sign-ups both count. Weekends starting in the next " + rule.soonDays + " days don't, so campmasters can always fill a last-minute gap. Your own assignments aren't limited.";
+  if (document.activeElement !== $("rSoon")) $("rSoon").value = rule.soonDays;
+  $("rulesNote").textContent = "Now: up to " + rule.limit + (rule.limit === 1 ? " weekend" : " weekends") + " each" + (rule.soonDays ? ", not counting weekends in the next " + rule.soonDays + " days" : "") + ". Waiting and approved sign-ups both count. Your own assignments aren't limited.";
+  drawNotify();
   const list = d.weekends.filter((w) => w.camp === camp());
   $("weekends").replaceChildren(...list.map(weekendCard));
   const waiting = list.reduce((n, w) => n + ["primary", "secondary"].filter((s) => w[s] && w[s].pending).length, 0);
@@ -291,9 +293,26 @@ $("personForm").addEventListener("submit", async (e) => {
 });
 $("rulesForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  try { draw(await call("/rules", { camp: camp(), limit: Number($("rLimit").value) })); say("rulesMsg", "Saved.", true); }
+  try { draw(await call("/rules", { camp: camp(), limit: Number($("rLimit").value), soonDays: Number($("rSoon").value) })); say("rulesMsg", "Saved.", true); }
   catch (err) { say("rulesMsg", err.message); }
 });
+// Sign-up notices on this device, for the camp being worked on.
+let device = null;
+async function drawNotify() {
+  $("nSignupsLabel").textContent = "Notify me on this device when a campmaster signs up at " + $("fCamp").selectedOptions[0].text;
+  if (!data.push || !staffPush.supported) { $("nSignups").disabled = true; say("notifyMsg", !data.push ? "Notifications aren't set up on the site yet." : "This browser can't get notifications. On an iPhone, add this site to your home screen first."); return; }
+  if (!device) device = await staffPush.mine().catch(() => ({ coordinator: [], shifts: false }));
+  $("nSignups").checked = device.coordinator.includes(camp());
+}
+$("nSignups").addEventListener("change", async () => {
+  const on = $("nSignups").checked, camps = new Set(device ? device.coordinator : []);
+  on ? camps.add(camp()) : camps.delete(camp());
+  try {
+    device = await staffPush.set({ coordinator: [...camps], shifts: device ? device.shifts : false });
+    say("notifyMsg", on ? "On. You'll get a notification here when someone signs up." : "Off for this camp.", true);
+  } catch (e) { $("nSignups").checked = !on; say("notifyMsg", e.message); }
+});
+
 $("clearPerson").onclick = () => { fillPerson(null); say("personMsg", ""); };
 $("pPhone").addEventListener("blur", () => { if ($("pPhone").value) $("pPhone").value = formatPhone($("pPhone").value); });
 $("uArrive").addEventListener("change", () => { if (!$("uDepart").value || $("uDepart").value < $("uArrive").value) $("uDepart").value = addDays($("uArrive").value, 2); });

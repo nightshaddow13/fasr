@@ -93,11 +93,27 @@
     $("meBox").hidden = !!mine;
     const rule = d.rules[c], held = d.me.held[c] || 0;
     $("meLine").textContent = (mine ? "Signing up as " + mine.name + ", " + mine.phone + ". To change these, ask the coordinator. " : "") +
-      "You can hold up to " + rule.limit + (rule.limit === 1 ? " weekend" : " weekends") + " at a time (you have " + held + "). Weekends in the next " + rule.soonDays + " days don't count.";
+      "To give everyone a chance to volunteer, you can hold up to " + rule.limit + (rule.limit === 1 ? " weekend" : " weekends") + " at a time (you have " + held + ")." + (rule.soonDays ? " Weekends in the next " + rule.soonDays + " days don't count." : "");
+    drawNotify();
     const list = d.weekends.filter((w) => w.camp === c && w.end >= today());
     $("signList").replaceChildren(...list.map(card));
     if (!list.length) $("signList").append(el("p", "small", "No weekends need campmasters here yet."));
   }
+  // Shift alerts on this device.
+  let device = null;
+  const say = (t, ok) => { $("notifyMsg").textContent = t; $("notifyMsg").className = "msg" + (ok ? " ok" : ""); };
+  async function drawNotify() {
+    if (!data.push || !staffPush.supported) { $("nShifts").disabled = true; say(!data.push ? "Notifications aren't set up on the site yet." : "This browser can't get notifications. On an iPhone, add this site to your home screen first."); return; }
+    if (!device) device = await staffPush.mine().catch(() => ({ coordinator: [], shifts: false }));
+    $("nShifts").checked = !!device.shifts;
+  }
+  $("nShifts").addEventListener("change", async () => {
+    const on = $("nShifts").checked;
+    try {
+      device = await staffPush.set({ coordinator: device ? device.coordinator : [], shifts: on });
+      say(on ? "On. Alerts come here automatically during your approved shifts." : "Off.", true);
+    } catch (e) { $("nShifts").checked = !on; say(e.message); }
+  });
   $("sPhone").addEventListener("blur", () => { if ($("sPhone").value) $("sPhone").value = formatPhone($("sPhone").value); });
   $("fCamp").addEventListener("change", () => { history.replaceState(null, "", "?camp=" + campNow()); tell(""); if (data) show(data); });
   fetch("/api/staff/schedule", { cache: "no-store" })

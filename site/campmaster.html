@@ -29,13 +29,19 @@
   <p class="msg" id="loadMsg" role="alert"></p>
 
   <section id="signup" hidden>
-    <p class="small">Weekends that need campmasters at this camp. Sign up as Primary or Secondary and the campmaster coordinator will approve it. Once you're approved you show on the camp page for that weekend, and you can see the units' leader contacts.</p>
+    <p class="small">Weekends that need campmasters at this camp. Sign up as Primary or Secondary and the campmaster coordinator will approve it. To give everyone a chance to volunteer, you can hold a few weekends at a time. Once you're approved you show on the camp page for that weekend, and you can see the units' leader contacts.</p>
     <div class="torn" id="meBox" hidden>
       <h3>Your name and phone for the sign-up</h3>
       <label for="sName">Name</label><input id="sName" maxlength="60">
       <label for="sPhone">Phone (shown on the public camp page while you're on duty)</label><input id="sPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100">
     </div>
     <p class="small" id="meLine"></p>
+    <div class="torn notify-box">
+      <h3>Notifications</h3>
+      <label class="bld"><input type="checkbox" id="nShifts"> Get camp alerts on this device during my approved shifts</label>
+      <p class="small">Storm, lightning and camp alerts come to you automatically while you're on duty, and you'll hear when a sign-up is approved or declined.</p>
+      <p class="msg" id="notifyMsg" role="status"></p>
+    </div>
     <p class="msg" id="signMsg" role="status"></p>
     <div id="signList"></div>
   </section>
@@ -45,6 +51,7 @@
   <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
 </div></footer>
 <script src="/js/common.js"></script>
+<script src="/js/staffpush.js"></script>
 <script src="/js/signup.js"></script>
 </body>
 </html>

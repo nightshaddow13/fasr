@@ -19,7 +19,9 @@ const todayEastern = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Americ
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T12:00:00Z").toISOString().slice(0, 10) === s;
 const idOf = (endpoint) => createHash("sha256").update(endpoint).digest("hex").slice(0, 40);
 
-function createAlerts({ alerts, subs, send, now = () => new Date() }) {
+// onDuty (optional): { list(camp) -> [{ id, endpoint, keys }], gone(id) }: devices of campmasters on an approved shift at
+// the camp right now (schedule.js). They get the camp's alerts too, whether or not they follow the camp.
+function createAlerts({ alerts, subs, send, now = () => new Date(), onDuty = null }) {
   const testSent = new Map(); // developer tests: when each phone last got one
   const allAlerts = async () => (await alerts.list()).map((r) => r.data);
   const active = (a) => Date.parse(a.expires) > now().getTime();
@@ -86,6 +88,9 @@ function createAlerts({ alerts, subs, send, now = () => new Date() }) {
       const payload = JSON.stringify({ title: (alert.level === "warning" ? "Warning: " : "") + (alert.camp === "all" ? "Council camps" : CAMPS[alert.camp].name), body: alert.message, url: alert.camp === "all" ? "/" : "/" + CAMPS[alert.camp].slug + "/", tag: alert.id, level: alert.level });
       const today = todayEastern(now());
       const targets = (await liveSubs()).filter((s) => (alert.camp === "all" ? Object.values(s.follows).some((d) => d >= today) : (s.follows[alert.camp] || "") >= today));
+      // On-duty campmasters, unless the same device already follows the camp.
+      const duty = onDuty ? (await onDuty.list(alert.camp)).filter((d) => !targets.some((t) => t.endpoint === d.endpoint)).map((d) => ({ ...d, staff: true })) : [];
+      targets.push(...duty);
       let sent = 0, failed = 0;
       for (let i = 0; i < targets.length; i += 25) {
         await Promise.all(targets.slice(i, i + 25).map(async (s) => {
@@ -94,7 +99,7 @@ function createAlerts({ alerts, subs, send, now = () => new Date() }) {
             sent++;
           } catch (e) {
             failed++;
-            if (e && (e.statusCode === 404 || e.statusCode === 410)) await subs.remove(s.id);
+            if (e && (e.statusCode === 404 || e.statusCode === 410)) await (s.staff ? onDuty.gone(s.id) : subs.remove(s.id));
           }
         }));
       }

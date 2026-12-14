@@ -166,3 +166,4 @@ body > footer{flex-shrink:0}
 .slot.pending{background:#fff3d6;outline:2px solid #f0b43a}
 .small.waiting{color:#8a5a00;font-weight:700}
 .waiting-note{background:#fff3d6;border-left:4px solid #f0b43a;padding:8px 12px;border-radius:6px;color:#6b4500;font-weight:700}
+.notify-box{margin:10px 0 18px}.notify-box h3{margin-top:0}

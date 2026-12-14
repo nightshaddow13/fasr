@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { createSchedule, scheduleRequest } = require("../src/lib/schedule");
 const { createCampmasters } = require("../src/lib/campmasters");
+const { createAlerts } = require("../src/lib/alerts");
 
 const memory = () => {
   const map = new Map();
@@ -13,11 +14,14 @@ const clock = new Date("2027-03-03T15:00:00Z"); // a Wednesday
 const EVENTS = { fasr: { council: [{ id: "council-77", title: "Spring Camporee", start: "2027-03-19", end: "2027-03-21" }], heartland: [] } };
 
 function setup() {
-  const stores = { units: memory(), weekends: memory(), profiles: memory(), settings: memory() };
-  const service = createSchedule({ ...stores, events: async (camp) => EVENTS[camp] || { council: [], heartland: [] } }, () => clock);
+  const stores = { units: memory(), weekends: memory(), profiles: memory(), settings: memory(), devices: memory() };
+  const sent = [];
+  const send = async (s, payload) => { if (s.endpoint.includes("gone")) throw Object.assign(new Error("gone"), { statusCode: 410 }); sent.push({ endpoint: s.endpoint, ...JSON.parse(payload) }); };
+  const service = createSchedule({ ...stores, send, events: async (camp) => EVENTS[camp] || { council: [], heartland: [] } }, () => clock);
   const call = (user, roles, action, body) => scheduleRequest(service, { method: body ? "POST" : "GET", action, principal: header(user, roles), contentType: "application/json", body });
-  return { stores, service, call };
+  return { stores, service, call, sent };
 }
+const device = (n) => ({ endpoint: "https://push.example/" + n, keys: { p256dh: "k" + n, auth: "a" + n } });
 const unit = (over = {}) => ({ camp: "fasr", type: "Troop", number: "541", arrive: "2027-03-05", depart: "2027-03-07", campsite: "Hopi", youth: 12, adults: 4, leader: "Pat Lee", phone: "813-555-0101", email: "pat@example.org", programs: { archery: { youth: 8, adult: 2 }, bogus: { youth: 1 } }, buildings: ["saunders", "nope"], ...over });
 const COORD = ["coordinator_fasr"], CM = ["campmaster_fasr"];
 
@@ -215,4 +219,54 @@ test("a campmaster holds at most the camp's limit of weekends; weekends within 3
   assert.strictEqual(r.body.rules.fasr.limit, 4);
   assert.strictEqual(r.body.rules.cs.limit, 3, "per camp");
   assert.strictEqual((await sign(far[4])).status, 200);
+});
+
+test("the 30-day exemption is configurable per camp", async () => {
+  const { call } = setup();
+  // Clock 2027-03-03. Weekends on Mar 26 (23 days out) and Apr 9, 16 (37, 44 days out).
+  for (const [i, d] of ["2027-03-26", "2027-04-09", "2027-04-16"].entries()) await call("co", COORD, "unit", unit({ number: String(i + 1), arrive: d, depart: d }));
+  let r = await call("co", COORD, "rules", { camp: "fasr", limit: 1, soonDays: 30 });
+  assert.deepStrictEqual(r.body.rules.fasr, { limit: 1, soonDays: 30 });
+  const ids = Object.fromEntries(r.body.weekends.map((w) => [w.start, w.id]));
+  const sign = (d) => call("ana", CM, "signup", { weekendId: ids[d], slot: "primary", name: "Ana", phone: "8135550199" });
+  assert.strictEqual((await sign("2027-04-09")).status, 200);
+  assert.strictEqual((await sign("2027-03-26")).status, 200, "23 days out: exempt at 30");
+  await call("ana", CM, "drop", { weekendId: ids["2027-03-26"] });
+  await call("co", COORD, "rules", { camp: "fasr", limit: 1, soonDays: 14 });
+  r = await sign("2027-03-26");
+  assert.strictEqual(r.status, 400, "with 14 days it counts");
+  assert.match(r.body.error, /give everyone a chance to volunteer/);
+  assert.strictEqual((await call("co", COORD, "rules", { camp: "fasr", limit: 1, soonDays: 500 })).status, 400);
+  assert.strictEqual((await call("co", COORD, "rules", { camp: "fasr", limit: 1, soonDays: 0 })).status, 200, "0: nothing is exempt");
+});
+
+test("coordinators get sign-up notices; campmasters hear back and get camp alerts during approved shifts", async () => {
+  const { call, sent, stores, service } = setup();
+  let r = await call("co", COORD, "unit", unit({ arrive: "2027-03-02", depart: "2027-03-04" })); // covers "today"
+  const wk = r.body.weekends[0].id;
+  assert.strictEqual((await call("cm", CM, "notify", { subscription: device(1), coordinator: ["fasr"] })).status, 403, "campmasters can't hear about sign-ups");
+  assert.strictEqual((await call("co", COORD, "notify", { subscription: device(2), shifts: true })).status, 403, "coordinator-only accounts have no shifts");
+  assert.deepStrictEqual((await call("co", COORD, "notify", { subscription: device(2), coordinator: ["fasr"] })).body, { coordinator: ["fasr"], shifts: false });
+  assert.deepStrictEqual((await call("co", COORD, "notify-mine", { endpoint: device(2).endpoint })).body, { coordinator: ["fasr"], shifts: false });
+  assert.strictEqual((await call("ana", CM, "notify", { subscription: device(3), shifts: true })).status, 200);
+  await call("ana", CM, "signup", { weekendId: wk, slot: "primary", name: "Ana Ruiz", phone: "8135550199" });
+  assert.strictEqual(sent.length, 1);
+  assert.strictEqual(sent[0].endpoint, device(2).endpoint);
+  assert.match(sent[0].body, /Ana Ruiz signed up as Primary campmaster for Tue, Mar 2 – Thu, Mar 4/);
+  assert.strictEqual(sent[0].url, "/coordinator.html?camp=fasr");
+  // Camp alerts: not while waiting for approval.
+  const alerts = createAlerts({ alerts: memory(), subs: memory(), send: async (s, payload) => sent.push({ endpoint: s.endpoint, alert: JSON.parse(payload).body }), now: () => clock, onDuty: { list: (c) => service.dutyDevices(c), gone: (id) => service.deviceGone(id) } });
+  assert.deepStrictEqual(await alerts.push({ camp: "fasr", level: "warning", message: "Lightning" }), { sent: 0, failed: 0 });
+  await call("co", COORD, "review", { weekendId: wk, slot: "primary", approve: true });
+  assert.deepStrictEqual([sent.at(-1).endpoint, sent.at(-1).title, sent.at(-1).body], [device(3).endpoint, "Sign-up approved", "You're the Primary campmaster for Tue, Mar 2 – Thu, Mar 4."]);
+  assert.deepStrictEqual(await alerts.push({ camp: "fasr", level: "warning", message: "Lightning" }), { sent: 1, failed: 0 }, "on duty: gets the camp's alert");
+  assert.strictEqual(sent.at(-1).endpoint, device(3).endpoint);
+  assert.deepStrictEqual(await alerts.push({ camp: "cs", level: "info", message: "Soule" }), { sent: 0, failed: 0 }, "not another camp's");
+  assert.deepStrictEqual(await alerts.push({ camp: "all", level: "info", message: "All" }), { sent: 1, failed: 0 }, "council-wide alerts too");
+  // Turning both off removes the device; a device that has gone away is dropped.
+  await call("ana", CM, "notify", { subscription: device(3), shifts: false });
+  assert.deepStrictEqual(await alerts.push({ camp: "fasr", level: "info", message: "x" }), { sent: 0, failed: 0 });
+  await call("co", COORD, "notify", { subscription: device("gone"), coordinator: ["fasr"] });
+  await call("cm", CM, "signup", { weekendId: wk, slot: "secondary", name: "Cy", phone: "8135550111" });
+  assert.ok(![...stores.devices.map.values()].some((d) => d.endpoint.includes("gone")), "dead devices are dropped");
 });

@@ -11,7 +11,7 @@
 // campmaster / campmaster_<camp> sign themselves up for a weekend as Primary or Secondary (held until a coordinator
 // approves it), or drop it.
 // The leader's phone and email are shown to coordinators, and to a campmaster only for a weekend they've signed up for.
-const { randomUUID } = require("node:crypto");
+const { randomUUID, createHash } = require("node:crypto");
 const CAMPS = require("./camps");
 const { principal, camps: rolesAt, reply, fail, text } = require("./roles");
 
@@ -33,9 +33,11 @@ const CAMPSITES = {
 };
 const SLOTS = ["primary", "secondary"];
 const MAX_UNITS = 2000, MAX_WEEKENDS = 600;
-// Sign-up rules, per camp (a coordinator can change the limit): how many weekends one campmaster may hold at a time.
-// Weekends starting within SOON_DAYS don't count, so last-minute gaps can always be filled.
+// Sign-up rules, per camp (a coordinator can change both): how many weekends one campmaster may hold at a time, so everyone
+// gets a chance to volunteer; weekends starting within soonDays don't count, so last-minute gaps can always be filled.
 const DEFAULT_LIMIT = 3, SOON_DAYS = 30;
+const idOf = (endpoint) => createHash("sha256").update(endpoint).digest("hex").slice(0, 40);
+const nice = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 
 const todayEastern = (now) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
@@ -93,8 +95,11 @@ function cleanUnit(v, today) {
 }
 
 // store: { units, weekends, profiles, settings } (tablestore.js); events(camp) -> { council: [], heartland: [] } (feeds.js)
-// settings: one record per camp, { camp, limit }. Optional (defaults apply).
-function createSchedule({ units, weekends, profiles, events, settings = null }, now = () => new Date()) {
+// settings: one record per camp, { camp, limit, soonDays }. Optional (defaults apply).
+// devices: staff notification devices, { id, user, endpoint, keys, coordinator: [camps], shifts, created }:
+//   coordinator: camps whose sign-ups this device is told about; shifts: camp alerts while the user is on an approved shift.
+// send(subscription, payload, options): web push (push.js), or null.
+function createSchedule({ units, weekends, profiles, events, settings = null, devices = null, send = null }, now = () => new Date()) {
   const read = async (s) => (await s.list()).map((r) => r.data);
   const today = () => todayEastern(now());
   const stamp = (o, who) => Object.assign(o, { updated: now().toISOString(), updatedBy: who.user });
@@ -122,11 +127,25 @@ function createSchedule({ units, weekends, profiles, events, settings = null }, 
   }
   const rules = async () => {
     const saved = settings ? Object.fromEntries((await read(settings)).map((r) => [r.camp, r])) : {};
-    return Object.fromEntries(Object.keys(CAMPS).map((c) => [c, { limit: (saved[c] && saved[c].limit) || DEFAULT_LIMIT, soonDays: SOON_DAYS }]));
+    return Object.fromEntries(Object.keys(CAMPS).map((c) => [c, { limit: (saved[c] && saved[c].limit) || DEFAULT_LIMIT, soonDays: saved[c] && Number.isInteger(saved[c].soonDays) ? saved[c].soonDays : SOON_DAYS }]));
   };
-  const soonCutoff = () => new Date(Date.parse(today()) + SOON_DAYS * 86400000).toISOString().slice(0, 10);
+  const soonCutoff = (days) => new Date(Date.parse(today()) + days * 86400000).toISOString().slice(0, 10);
   // The weekends a campmaster holds (waiting or approved) that count toward the limit: not over, and not starting soon.
-  const counted = (all, camp, user) => all.filter((w) => w.camp === camp && w.end >= today() && w.start > soonCutoff() && SLOTS.some((s) => w[s] && w[s].user === user)).length;
+  const counted = (all, camp, user, days) => all.filter((w) => w.camp === camp && w.end >= today() && w.start > soonCutoff(days) && SLOTS.some((s) => w[s] && w[s].user === user)).length;
+
+  // Notifications to staff devices. Devices that have gone away are dropped.
+  const allDevices = async () => (devices ? read(devices) : []);
+  async function notify(list, title, body, url, tag) {
+    if (!send || !list.length) return;
+    const payload = JSON.stringify({ title, body, url, tag, level: "info" });
+    await Promise.all(list.map(async (d) => {
+      try { await send({ endpoint: d.endpoint, keys: d.keys }, payload, { TTL: 24 * 3600, urgency: "normal" }); }
+      catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await devices.remove(d.id); }
+    }));
+  }
+  // Coordinators who asked to hear about sign-ups at this camp, and still coordinate it.
+  const tellCoordinators = async (camp, body) => notify((await allDevices()).filter((d) => (d.coordinator || []).includes(camp)), "Campmaster sign-up", body, "/coordinator.html?camp=" + camp, "signup-" + camp);
+  const tellCampmaster = async (user, title, body, camp) => notify((await allDevices()).filter((d) => d.user === user && d.shifts), title, body, "/campmaster.html?camp=" + camp, "shift-" + camp);
   const myProfile = async (camp, user) => (await read(profiles)).find((p) => (p.camp || "fasr") === camp && p.owner === user) || null;
 
   async function view(who) {
@@ -151,8 +170,9 @@ function createSchedule({ units, weekends, profiles, events, settings = null }, 
     const me = {};
     for (const c of who.signup) { const p = await myProfile(c, who.user); me[c] = p ? { name: p.name, phone: p.phone } : null; }
     const campsites = [...new Set(us.filter((u) => who.coordinate.includes(u.camp) && u.campsite).map((u) => u.campsite))].sort();
-    const held = Object.fromEntries(who.signup.map((c) => [c, counted(all, c, who.user)]));
-    return reply(200, { me: { user: who.user, coordinate: who.coordinate, signup: who.signup, profiles: me, held }, rules: await rules(), programs: PROGRAMS, buildings: BUILDINGS, unitTypes: UNIT_TYPES, weekends: shown, people, campsites, campsiteList: CAMPSITES });
+    const rulesNow = await rules();
+    const held = Object.fromEntries(who.signup.map((c) => [c, counted(all, c, who.user, rulesNow[c].soonDays)]));
+    return reply(200, { me: { user: who.user, coordinate: who.coordinate, signup: who.signup, profiles: me, held }, rules: rulesNow, push: !!send, programs: PROGRAMS, buildings: BUILDINGS, unitTypes: UNIT_TYPES, weekends: shown, people, campsites, campsiteList: CAMPSITES });
   }
 
   const coordinates = (who, camp) => who.coordinate.includes(camp);
@@ -242,15 +262,53 @@ function createSchedule({ units, weekends, profiles, events, settings = null }, 
       return view(who);
     },
 
-    // Coordinator: the sign-up limit for their camp (1 to 20 weekends at a time).
+    // Coordinator: the sign-up rules for their camp: the limit (1 to 20 weekends at a time) and how many days ahead are exempt (0 to 120).
     async saveRules(who, body) {
       const camp = text(body && body.camp, 8) || "fasr", limit = Number(body && body.limit);
       if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
+      const soonDays = body.soonDays === undefined ? (await rules())[camp].soonDays : Number(body.soonDays); // leave it as it is if not sent
       if (!Number.isInteger(limit) || limit < 1 || limit > 20) return fail(400, "Pick a limit from 1 to 20.");
+      if (!Number.isInteger(soonDays) || soonDays < 0 || soonDays > 120) return fail(400, "Pick 0 to 120 days.");
       if (!settings) return fail(503, "Settings can't be saved right now.");
-      await settings.put(camp, stamp({ camp, limit }, who));
+      await settings.put(camp, stamp({ camp, limit, soonDays }, who));
       return view(who);
     },
+
+    // Staff notifications on this device: coordinator: camps to hear about sign-ups at; shifts: camp alerts while on an approved shift.
+    // Both off removes the device.
+    async notifyOn(who, body) {
+      if (!devices) return fail(503, "Notifications can't be saved right now.");
+      const sub = body && body.subscription && typeof body.subscription === "object" ? body.subscription : {};
+      const { endpoint } = sub, keys = sub.keys || {};
+      if (typeof endpoint !== "string" || endpoint.length > 600 || !/^https:\/\//.test(endpoint)) return fail(400, "That subscription is not valid.");
+      if (typeof keys.p256dh !== "string" || typeof keys.auth !== "string" || keys.p256dh.length > 200 || keys.auth.length > 100) return fail(400, "That subscription is not valid.");
+      const camps = Array.isArray(body.coordinator) ? body.coordinator.filter((c) => typeof c === "string") : [];
+      if (camps.some((c) => !coordinates(who, c))) return fail(403, "Your account is not set up to coordinate that camp.");
+      const shifts = !!body.shifts;
+      if (shifts && !who.signup.length) return fail(403, "Your account is not set up as a campmaster.");
+      const id = idOf(endpoint), old = (await allDevices()).find((d) => d.id === id);
+      if (!camps.length && !shifts) { if (old) await devices.remove(id); return reply(200, { coordinator: [], shifts: false }); }
+      if (!old && (await allDevices()).length >= 500) return fail(503, "Notifications are full right now.");
+      await devices.put(id, { id, user: who.user, endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, coordinator: [...new Set(camps)], shifts, created: (old && old.created) || now().toISOString() });
+      return reply(200, { coordinator: [...new Set(camps)], shifts });
+    },
+
+    // What this device is set to (for the toggles).
+    async notifyMine(who, body) {
+      const d = body && typeof body.endpoint === "string" ? (await allDevices()).find((x) => x.id === idOf(body.endpoint) && x.user === who.user) : null;
+      return reply(200, d ? { coordinator: d.coordinator || [], shifts: !!d.shifts } : { coordinator: [], shifts: false });
+    },
+
+    // For camp alerts (alerts.js): devices of campmasters on an approved shift covering today, at this camp ("all": any camp).
+    async dutyDevices(camp) {
+      const t = today(), on = new Set();
+      for (const w of await read(weekends)) {
+        if ((camp !== "all" && w.camp !== camp) || w.start > t || w.end < t) continue;
+        for (const s of SLOTS) if (w[s] && w[s].user && !w[s].pending) on.add(w[s].user);
+      }
+      return on.size ? (await allDevices()).filter((d) => d.shifts && on.has(d.user)).map(({ id, endpoint, keys }) => ({ id, endpoint, keys })) : [];
+    },
+    async deviceGone(id) { if (devices) await devices.remove(id); },
 
     // Coordinator: approve a campmaster's sign-up, or decline it (which frees the spot).
     async review(who, body) {
@@ -258,6 +316,8 @@ function createSchedule({ units, weekends, profiles, events, settings = null }, 
       if (!w || !coordinates(who, w.camp)) return fail(404, "That weekend was not found.");
       if (!SLOTS.includes(slot) || !w[slot] || !w[slot].pending) return fail(400, "There's no sign-up waiting there. Reload the page.");
       await weekends.put(w.id, stamp({ ...w, [slot]: body.approve ? { ...w[slot], pending: false } : null }, who));
+      const when = nice(w.start) + (w.start === w.end ? "" : " – " + nice(w.end)), role = slot === "primary" ? "Primary" : "Secondary";
+      if (w[slot].user) await tellCampmaster(w[slot].user, body.approve ? "Sign-up approved" : "Sign-up declined", body.approve ? "You're the " + role + " campmaster for " + when + "." : "Your sign-up for " + when + " wasn't approved. The spot is open again.", w.camp);
       return view(who);
     },
 
@@ -299,9 +359,9 @@ function createSchedule({ units, weekends, profiles, events, settings = null }, 
       const other = SLOTS.find((s) => s !== slot);
       if (w[other] && w[other].user === who.user) return fail(400, "You're already the " + other + " campmaster this weekend.");
       // The limit: weekends further out than SOON_DAYS count; this one too, unless it starts soon (or they already hold it).
-      const limit = (await rules())[w.camp].limit, all = await read(weekends);
-      if (w.start > soonCutoff() && !(w[slot] && w[slot].user === who.user) && counted(all, w.camp, who.user) >= limit) {
-        return fail(400, "You can hold up to " + limit + (limit === 1 ? " weekend" : " weekends") + " at a time. Weekends in the next " + SOON_DAYS + " days don't count, so you can still pick up one of those.");
+      const { limit, soonDays } = (await rules())[w.camp], all = await read(weekends);
+      if (w.start > soonCutoff(soonDays) && !(w[slot] && w[slot].user === who.user) && counted(all, w.camp, who.user, soonDays) >= limit) {
+        return fail(400, "To give everyone a chance to volunteer, you can hold up to " + limit + (limit === 1 ? " weekend" : " weekends") + " at a time." + (soonDays ? " Weekends in the next " + soonDays + " days don't count, so you can still pick up one of those." : ""));
       }
       let p = await myProfile(w.camp, who.user);
       if (!p) {
@@ -312,6 +372,7 @@ function createSchedule({ units, weekends, profiles, events, settings = null }, 
       }
       // Held for them, waiting for a coordinator to approve it.
       await weekends.put(w.id, stamp({ ...w, [slot]: { user: who.user, name: p.name, phone: p.phone, pending: true } }, who));
+      await tellCoordinators(w.camp, p.name + " signed up as " + (slot === "primary" ? "Primary" : "Secondary") + " campmaster for " + nice(w.start) + (w.start === w.end ? "" : " – " + nice(w.end)) + (w.title ? " (" + w.title + ")" : "") + ". Tap to approve or decline.");
       return view(who);
     },
 
@@ -340,7 +401,7 @@ async function scheduleRequest(service, { method, action, principal: header, con
   if (method === "GET") return action ? fail(404, "Not found.") : service.view(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   const b = body && typeof body === "object" ? body : {};
-  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", rules: "saveRules", person: "savePerson", "person-delete": "removePerson" };
+  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", rules: "saveRules", notify: "notifyOn", "notify-mine": "notifyMine", person: "savePerson", "person-delete": "removePerson" };
   return routes[action] ? service[routes[action]](who, b) : fail(404, "Not found.");
 }
 

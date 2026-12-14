@@ -29,14 +29,24 @@
   <p class="msg" id="loadMsg" role="alert"></p>
 
   <div id="desk" hidden>
+    <div class="torn notify-box" id="notifyBox">
+      <h3>Notifications</h3>
+      <label class="bld"><input type="checkbox" id="nSignups"> <span id="nSignupsLabel">Notify me on this device when a campmaster signs up</span></label>
+      <p class="msg" id="notifyMsg" role="status"></p>
+    </div>
+
     <h2><span>Weekends</span></h2>
     <p class="small">Each weekend is made from the units coming to camp and the events you mark below. Pick a Primary and Secondary campmaster, or approve the campmasters who sign themselves up.</p>
     <div id="weekends"></div>
 
     <h2><span>Sign-up rules</span></h2>
     <form class="torn" id="rulesForm">
-      <label for="rLimit">Most weekends one campmaster can sign up for at a time</label>
-      <div class="row"><input id="rLimit" type="number" min="1" max="20" style="max-width:110px"><button class="btn" type="submit">Save</button></div>
+      <p class="small">To give everyone a chance to volunteer, each campmaster can only hold a few weekends at a time. Weekends coming up soon don't count, so last-minute gaps can always be filled.</p>
+      <div class="two">
+        <div><label for="rLimit">Most weekends one campmaster can hold at a time</label><input id="rLimit" type="number" min="1" max="20"></div>
+        <div><label for="rSoon">Weekends starting within this many days don't count</label><input id="rSoon" type="number" min="0" max="120"></div>
+      </div>
+      <div class="row"><button class="btn" type="submit">Save</button></div>
       <p class="small" id="rulesNote"></p>
       <p class="msg" id="rulesMsg" role="status"></p>
     </form>
@@ -92,6 +102,7 @@
   <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
 </div></footer>
 <script src="/js/common.js"></script>
+<script src="/js/staffpush.js"></script>
 <script src="/js/coordinator.js"></script>
 </body>
 </html>
