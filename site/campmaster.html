@@ -28,6 +28,18 @@
   <p class="actions"><a class="btn ghost" id="back" href="/flamingarrow/">Back to camp page</a><a class="btn ghost" href="/staff.html">Staff home</a></p>
   <p class="msg" id="loadMsg" role="alert"></p>
 
+  <section id="signup" hidden>
+    <h2><span>Weekend sign-up</span></h2>
+    <p class="small">Weekends that need campmasters at this camp. Sign up as Primary or Secondary; you'll show on the camp page for that weekend. Once you're signed up you can see the units' leader contacts.</p>
+    <div class="torn" id="meBox" hidden>
+      <h3>Your name and phone for the sign-up</h3>
+      <label for="sName">Name</label><input id="sName" maxlength="60">
+      <label for="sPhone">Phone (shown on the public camp page while you're on duty)</label><input id="sPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100">
+    </div>
+    <p class="msg" id="signMsg" role="status"></p>
+    <div id="signList"></div>
+  </section>
+
   <div id="desk" hidden>
     <div class="torn">
       <h3 id="formTitle">Your listing</h3>
@@ -67,5 +79,6 @@
 </div></footer>
 <script src="/js/common.js"></script>
 <script src="/js/campmaster.js"></script>
+<script src="/js/signup.js"></script>
 </body>
 </html>

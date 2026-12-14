@@ -1,0 +1,211 @@
+"use strict";
+// Campmaster schedule (coordinators): units coming to camp, the weekends they make, events that need campmasters,
+// and who is Primary and Secondary each weekend. The server decides what you may do; this page only reflects it.
+let data = null, editing = null;
+const asked = new URLSearchParams(location.search).get("camp");
+if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
+const camp = () => $("fCamp").value;
+const PAGES = { fasr: "flamingarrow", shsr: "sandhill", cs: "soule", cojb: "brorein" };
+function showCamp() {
+  document.body.dataset.camp = camp();
+  $("campLogo").src = camp() === "fasr" ? "/assets/logo.png" : "/assets/camps/" + camp() + ".png";
+  $("campName").textContent = $("fCamp").selectedOptions[0].text;
+  $("back").href = "/" + PAGES[camp()] + "/";
+}
+function say(id, text, ok) { const m = $(id); m.textContent = text; m.className = "msg" + (ok ? " ok" : ""); }
+const range = (a, b) => (a === b ? fmt(a, { weekday: "short", month: "short", day: "numeric" }) : fmt(a, { weekday: "short", month: "short", day: "numeric" }) + " – " + fmt(b, { weekday: "short", month: "short", day: "numeric", year: "numeric" }));
+
+async function call(path, body) {
+  const options = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" };
+  const r = await fetch("/api/staff/schedule" + path, options);
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !d) throw new Error((d && d.error) || "Something went wrong. Reload the page and sign in again.");
+  return d;
+}
+
+// The form's program areas and buildings come from the server (the Unit Check-In form).
+function buildForm() {
+  $("uType").replaceChildren(...data.unitTypes.map((t) => Object.assign(el("option", "", t), { value: t })));
+  $("programs").replaceChildren(...data.programs.map(([id, name]) => {
+    const row = el("div", "prog"), tick = Object.assign(el("input"), { type: "checkbox", id: "p_" + id });
+    const lab = Object.assign(el("label", "", name), { htmlFor: "p_" + id });
+    const num = (who) => Object.assign(el("input"), { type: "number", min: 0, max: 999, id: "p_" + id + "_" + who, placeholder: who === "y" ? "Youth" : "Adults", disabled: true, ariaLabel: name + (who === "y" ? " youth" : " adults") });
+    const y = num("y"), a = num("a");
+    tick.onchange = () => { y.disabled = a.disabled = !tick.checked; if (tick.checked && !y.value) y.focus(); };
+    row.append(tick, lab, y, a);
+    return row;
+  }));
+  $("buildings").replaceChildren(...data.buildings.map(([id, name]) => {
+    const lab = el("label", "bld"), tick = Object.assign(el("input"), { type: "checkbox", value: id });
+    lab.append(tick, " " + name);
+    return lab;
+  }));
+}
+
+function fillUnit(u) {
+  editing = u ? u.id : null;
+  $("uType").value = u ? u.type : "Troop";
+  $("uNumber").value = u ? u.number : "";
+  $("uArrive").value = u ? u.arrive : "";
+  $("uDepart").value = u ? u.depart : "";
+  $("uSite").value = u ? u.campsite : "";
+  $("uYouth").value = u ? u.youth : 0;
+  $("uAdults").value = u ? u.adults : 0;
+  $("uLeader").value = u ? u.leader : "";
+  $("uPhone").value = u ? u.phone : "";
+  $("uEmail").value = u ? u.email : "";
+  $("uNotes").value = u ? u.notes : "";
+  data.programs.forEach(([id]) => {
+    const p = u && u.programs && u.programs[id], tick = $("p_" + id);
+    tick.checked = !!p;
+    $("p_" + id + "_y").value = p ? p.youth : "";
+    $("p_" + id + "_a").value = p ? p.adult : "";
+    $("p_" + id + "_y").disabled = $("p_" + id + "_a").disabled = !p;
+  });
+  $("buildings").querySelectorAll("input").forEach((b) => { b.checked = !!(u && u.buildings && u.buildings.includes(b.value)); });
+  $("unitTitle").textContent = u ? "Update " + u.type + " " + u.number : "Add a unit";
+  $("saveUnit").textContent = u ? "Save changes" : "Add unit";
+}
+
+function readUnit() {
+  const programs = {};
+  data.programs.forEach(([id]) => { if ($("p_" + id).checked) programs[id] = { youth: Number($("p_" + id + "_y").value || 0), adult: Number($("p_" + id + "_a").value || 0) }; });
+  return {
+    id: editing || undefined, camp: camp(), type: $("uType").value, number: $("uNumber").value.trim(), arrive: $("uArrive").value, depart: $("uDepart").value,
+    campsite: $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), leader: $("uLeader").value.trim(),
+    phone: $("uPhone").value.trim(), email: $("uEmail").value.trim(), programs, buildings: [...$("buildings").querySelectorAll("input:checked")].map((b) => b.value), notes: $("uNotes").value.trim(),
+  };
+}
+
+const programName = (id) => (data.programs.find(([p]) => p === id) || [id, id])[1];
+const buildingName = (id) => (data.buildings.find(([b]) => b === id) || [id, id])[1];
+
+// One weekend: dates and event, the two campmaster spots, and its units.
+function weekendCard(w) {
+  const box = el("div", "torn wk");
+  const head = el("div", "wk-head");
+  head.append(el("div", "name", range(w.start, w.end)));
+  if (w.title) head.append(el("span", "tag", w.title));
+  if (w.end < today()) head.append(el("span", "tag old", "Past"));
+  const youth = w.units.reduce((n, u) => n + u.youth, 0), adults = w.units.reduce((n, u) => n + u.adults, 0);
+  head.append(el("div", "small", w.units.length + (w.units.length === 1 ? " unit" : " units") + " · " + youth + " youth · " + adults + " adults"));
+  box.append(head);
+
+  const slots = el("div", "slots");
+  const people = data.people.filter((p) => p.camp === w.camp);
+  for (const [slot, label] of [["primary", "Primary"], ["secondary", "Secondary"]]) {
+    const cur = w[slot], wrap = el("div", "slot");
+    const pick = el("select");
+    pick.setAttribute("aria-label", label + " campmaster");
+    pick.append(Object.assign(el("option", "", cur ? "— Clear —" : "Open: pick someone"), { value: "" }));
+    people.forEach((p) => pick.append(Object.assign(el("option", "", p.name + " " + p.phone), { value: p.id })));
+    const match = cur && people.find((p) => p.name === cur.name && p.phone === cur.phone);
+    if (cur && !match) pick.prepend(Object.assign(el("option", "", cur.name + " " + cur.phone), { value: "__cur", selected: true }));
+    pick.value = match ? match.id : cur ? "__cur" : "";
+    pick.onchange = async () => {
+      if (pick.value === "__cur") return;
+      try { draw(await call("/assign", { weekendId: w.id, slot, personId: pick.value })); }
+      catch (e) { say("loadMsg", e.message); draw(data); }
+    };
+    wrap.append(el("div", "small strong", label), cur ? telLink(cur.phone) : el("div", "small open", "Open"), pick);
+    if (cur) wrap.insertBefore(el("div", "", cur.name), wrap.children[1]);
+    slots.append(wrap);
+  }
+  box.append(slots);
+
+  if (w.units.length) {
+    const ul = el("ul", "units");
+    w.units.forEach((u) => {
+      const li = el("li");
+      li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + " · " + u.youth + " youth, " + u.adults + " adults"));
+      const extra = [...Object.entries(u.programs || {}).map(([id, p]) => programName(id) + " (" + p.youth + "/" + p.adult + ")"), ...(u.buildings || []).map(buildingName)];
+      if (extra.length) li.append(el("div", "small", extra.join(" · ")));
+      li.append(el("div", "small", "Leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));
+      if (u.notes) li.append(el("div", "small", u.notes));
+      const row = el("div", "row"), edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
+      edit.type = remove.type = "button";
+      edit.onclick = () => { fillUnit(u); say("unitMsg", ""); $("unitTitle").scrollIntoView({ behavior: "smooth" }); };
+      remove.onclick = async () => {
+        if (!remove.dataset.sure) { remove.dataset.sure = "1"; remove.textContent = "Tap again to remove"; return; }
+        try { draw(await call("/unit-delete", { id: u.id })); } catch (e) { say("loadMsg", e.message); }
+      };
+      row.append(edit, remove);
+      li.append(row);
+      ul.append(li);
+    });
+    box.append(ul);
+  } else {
+    const row = el("div", "row"), remove = el("button", "btn danger", "Remove this weekend");
+    remove.type = "button";
+    remove.onclick = async () => {
+      if (!remove.dataset.sure) { remove.dataset.sure = "1"; remove.textContent = "Tap again to remove"; return; }
+      try { draw(await call("/weekend-delete", { id: w.id })); } catch (e) { say("loadMsg", e.message); }
+    };
+    box.append(el("p", "small", "No units entered yet."), row);
+    row.append(remove);
+  }
+  return box;
+}
+
+// The camp's calendar: events that are still to come, each with a button to mark it as needing campmasters.
+let eventsFor = "", feed = [];
+async function drawEvents() {
+  if (eventsFor !== camp()) {
+    eventsFor = camp();
+    $("events").replaceChildren(el("p", "small", "Loading the calendar…"));
+    try {
+      const r = await fetch("/api/events?camp=" + camp());
+      const d = await r.json();
+      const sids = new Set((d.council || []).map((e) => e.councilSid).filter(Boolean));
+      feed = [...(d.council || []), ...(d.heartland || []).filter((e) => !e.councilSid || !sids.has(e.councilSid))].sort((a, b) => a.start.localeCompare(b.start));
+    } catch (e) { feed = []; }
+  }
+  const upcoming = feed.filter((e) => e.end >= today());
+  if (!upcoming.length) return void $("events").replaceChildren(el("p", "small", "No upcoming events on the calendar for this camp."));
+  const added = new Set(data.weekends.map((w) => w.eventId).filter(Boolean));
+  $("events").replaceChildren(...upcoming.map((e) => {
+    const row = el("div", "ev");
+    row.append(el("div", "", e.title), el("div", "small", range(e.start, e.end)));
+    if (added.has(e.id)) row.append(el("span", "tag", "Needs campmasters ✓"));
+    else {
+      const b = el("button", "btn", "Needs campmasters");
+      b.type = "button";
+      b.onclick = async () => { b.disabled = true; try { draw(await call("/event", { camp: camp(), eventId: e.id })); } catch (err) { say("loadMsg", err.message); b.disabled = false; } };
+      row.append(b);
+    }
+    return row;
+  }));
+}
+
+function draw(d) {
+  data = d;
+  $("who").textContent = "Signed in as " + d.me.user;
+  [...$("fCamp").options].forEach((o) => { o.hidden = o.disabled = !d.me.coordinate.includes(o.value); });
+  if (!d.me.coordinate.includes(camp())) $("fCamp").value = d.me.coordinate[0];
+  if (!$("programs").children.length) { buildForm(); fillUnit(null); }
+  showCamp();
+  // The program areas and buildings on the form are Flaming Arrow's.
+  $("programBox").hidden = $("buildingBox").hidden = camp() !== "fasr";
+  $("sites").replaceChildren(...d.campsites.map((s) => Object.assign(el("option"), { value: s })));
+  const list = d.weekends.filter((w) => w.camp === camp());
+  $("weekends").replaceChildren(...list.map(weekendCard));
+  if (!list.length) $("weekends").append(el("p", "small", "No weekends yet. Add a unit or mark an event below."));
+  $("desk").hidden = false;
+  drawEvents();
+}
+
+$("unitForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const was = editing;
+  try { draw(await call("/unit", readUnit())); fillUnit(null); say("unitMsg", was ? "Saved." : "Added. It's in the weekends above.", true); }
+  catch (err) { say("unitMsg", err.message); }
+});
+$("clearUnit").onclick = () => { fillUnit(null); say("unitMsg", ""); };
+$("uArrive").addEventListener("change", () => { if (!$("uDepart").value || $("uDepart").value < $("uArrive").value) $("uDepart").value = addDays($("uArrive").value, 2); });
+$("uPhone").addEventListener("blur", () => { if ($("uPhone").value) $("uPhone").value = formatPhone($("uPhone").value); });
+$("fCamp").addEventListener("change", () => { history.replaceState(null, "", "?camp=" + camp()); fillUnit(null); draw(data); });
+
+call("").then((d) => {
+  if (!d.me.coordinate.length) return void say("loadMsg", "Your account is not set up to coordinate a camp. Ask the site admin for the coordinator role.");
+  draw(d);
+}).catch((e) => say("loadMsg", e.message));

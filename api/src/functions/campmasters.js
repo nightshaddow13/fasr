@@ -2,6 +2,7 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
 const { createCampmasters, staffRequest } = require("../lib/campmasters");
+const { createSchedule } = require("../lib/schedule");
 const { tableStore } = require("../lib/tablestore");
 
 const HEADERS = { "Cache-Control": "no-store" };
@@ -11,7 +12,10 @@ function service() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
   const table = TableClient.fromConnectionString(conn, "fasr");
-  return createCampmasters(tableStore(table, "campmasters"), () => new Date(), tableStore(table, "cmprofiles"));
+  const profiles = tableStore(table, "cmprofiles");
+  // Campmasters signed up for this weekend show on the public list too.
+  const schedule = createSchedule({ units: tableStore(table, "units"), weekends: tableStore(table, "weekends"), profiles, events: async () => ({}) });
+  return createCampmasters(tableStore(table, "campmasters"), () => new Date(), profiles, (camp) => schedule.onDuty(camp));
 }
 
 async function run(context, work) {

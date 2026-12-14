@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Campmaster schedule | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <img class="logo" id="campLogo" src="/assets/logo.png" alt="">
+    <h1 id="campName">Flaming Arrow Scout Reservation</h1>
+  </div>
+</header>
+<main class="wrap">
+  <h2><span>Campmaster schedule</span></h2>
+  <p id="who" class="small">Loading…</p>
+  <label for="fCamp">Camp</label>
+  <select id="fCamp"><option value="fasr">Flaming Arrow Scout Reservation</option><option value="shsr">Sand Hill Scout Reservation</option><option value="cs">Camp Soule</option><option value="cojb">Camp Owen J. Brorein</option></select>
+  <p class="actions"><a class="btn ghost" id="back" href="/flamingarrow/">Back to camp page</a><a class="btn ghost" href="/staff.html">Staff home</a></p>
+  <p class="msg" id="loadMsg" role="alert"></p>
+
+  <div id="desk" hidden>
+    <h2><span>Weekends</span></h2>
+    <p class="small">Each weekend is made from the units coming to camp and the events you mark below. Pick a Primary and Secondary campmaster, or let campmasters sign themselves up from the campmaster desk.</p>
+    <div id="weekends"></div>
+
+    <h2><span id="unitTitle">Add a unit</span></h2>
+    <form class="torn unit-form" id="unitForm" autocomplete="off">
+      <div class="two">
+        <div><label for="uType">Unit type</label><select id="uType"></select></div>
+        <div><label for="uNumber">Unit number</label><input id="uNumber" maxlength="10" inputmode="numeric" required></div>
+      </div>
+      <div class="two">
+        <div><label for="uArrive">Arrives</label><input id="uArrive" type="date" required></div>
+        <div><label for="uDepart">Departs</label><input id="uDepart" type="date" required></div>
+      </div>
+      <label for="uSite">Campsite</label><input id="uSite" maxlength="40" list="sites"><datalist id="sites"></datalist>
+      <div class="two">
+        <div><label for="uYouth">Youth expected</label><input id="uYouth" type="number" min="0" max="999" value="0"></div>
+        <div><label for="uAdults">Adults expected</label><input id="uAdults" type="number" min="0" max="999" value="0"></div>
+      </div>
+      <label for="uLeader">Leader name</label><input id="uLeader" maxlength="60" required>
+      <div class="two">
+        <div><label for="uPhone">Leader phone</label><input id="uPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100"></div>
+        <div><label for="uEmail">Leader email</label><input id="uEmail" type="email" maxlength="120"></div>
+      </div>
+      <fieldset id="programBox"><legend>Program areas reserved</legend><p class="small">Tick each one and enter the number of youth and adults.</p><div id="programs" class="programs"></div></fieldset>
+      <fieldset id="buildingBox"><legend>Buildings reserved</legend><div id="buildings" class="buildings"></div></fieldset>
+      <label for="uNotes">Notes</label><textarea id="uNotes" rows="2" maxlength="500"></textarea>
+      <div class="row"><button class="btn" id="saveUnit" type="submit">Add unit</button><button class="btn ghost" id="clearUnit" type="button">Clear</button></div>
+      <p class="msg" id="unitMsg" role="status"></p>
+    </form>
+
+    <h2><span>Events on the calendar</span></h2>
+    <p class="small">Mark an event that needs campmasters and it's added to the weekends above.</p>
+    <div id="events" class="events-pick"><p class="small">Loading the calendar…</p></div>
+  </div>
+</main>
+<footer><div class="wrap">
+  <a href="/">All camps</a> &middot;
+  <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
+</div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/coordinator.js"></script>
+</body>
+</html>

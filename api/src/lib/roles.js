@@ -5,6 +5,7 @@
 //   campadmin_<camp>     everything at one camp: campmaster listings, trading post hours, that camp's alerts
 //   campmaster           their own listing at any camp;   campmaster_<camp>   at one camp
 //   tradingpost          trading post hours at any camp;  tradingpost_<camp>  at one camp
+//   coordinator          campmaster scheduling (units at camp, weekends, assigning) at any camp;  coordinator_<camp>  at one camp
 // <camp> is fasr, shsr, cs or cojb.
 const CAMPS = require("./camps");
 const CAMP_IDS = Object.keys(CAMPS);
@@ -34,7 +35,7 @@ const fail = (status, error) => reply(status, { error });
 const text = (x, max) => (typeof x === "string" ? x.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 // Routes a staff request for one of the services. Kept apart from the Azure wrapper so it can be tested.
-// handlers: { get(who), post(who, body), delete(who, body) }; role: "campadmin", "campmaster" or "tradingpost".
+// handlers: { get(who), post(who, body), delete(who, body) }; role: "campadmin", "campmaster", "tradingpost" or "coordinator".
 // Requiring JSON stops other sites posting with a signed-in user's cookie.
 async function staffRoute(handlers, { method, action, principal: header, contentType, body }, role) {
   const who = principal(header);

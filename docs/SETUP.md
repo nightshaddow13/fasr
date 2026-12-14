@@ -36,7 +36,9 @@ Each camp has its own roles, so people only see and change their own camp. `<cam
 | `campadmin_<camp>` | At that camp: add, update and remove any campmaster listing, add a list, set trading post hours, send that camp's alerts |
 | `campmaster_<camp>` | Create, update and remove their own listing at that camp |
 | `tradingpost_<camp>` | Set trading post hours for that camp |
-| `campmaster`, `tradingpost` | Like the two above, but for any camp |
+| `campmaster`, `tradingpost` | Like the two above, but for any camp. Campmasters also sign up for weekends as Primary or Secondary on the campmaster desk, and then show on the camp page for that weekend |
+| `coordinator` | Campmaster scheduling at every camp: add the units coming to camp, mark calendar events that need campmasters, and assign each weekend's Primary and Secondary (`/coordinator`). Camp admins can do this too |
+| `coordinator_<camp>` | The same, at that camp |
 | `developer` | Sees the developer preview dashboard (bottom of the home page, and `/developer`) to preview any camp's weather, time, season and temperature. Camp admins (`campadmin`) see it too |
 
 Invite yourself as `campadmin` first. Send each person their link; it expires, and they must open it to accept. The Free plan allows 25 invited users.

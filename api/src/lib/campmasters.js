@@ -61,7 +61,8 @@ function clean(input, today) {
 const MAX_PROFILES = 300;
 const digitsOf = (phone) => String(phone || "").replace(/\D/g, "");
 
-function createCampmasters(store, now = () => new Date(), profiles = null) {
+// onDuty(camp): campmasters signed up (schedule.js) for a weekend covering today, added to the public list.
+function createCampmasters(store, now = () => new Date(), profiles = null, onDuty = null) {
   const all = async () => (await store.list()).map((r) => Object.assign({}, r.data, { camp: campOf(r.data) })).sort((a, b) => a.name.localeCompare(b.name));
   const stamp = (record, who) => Object.assign(record, { updated: now().toISOString(), updatedBy: who.user });
   const allProfiles = async () => (profiles ? (await profiles.list()).map((r) => Object.assign({}, r.data, { camp: campOf(r.data) })).sort((a, b) => a.name.localeCompare(b.name)) : []);
@@ -90,8 +91,10 @@ function createCampmasters(store, now = () => new Date(), profiles = null) {
     async publicList(camp = "fasr") {
       if (!Object.hasOwn(CAMPS, camp)) return fail(404, "Unknown camp.");
       const today = todayEastern(now());
-      const list = (await all()).filter((c) => c.camp === camp && (c.starts || "") <= today && c.expires >= today);
-      return reply(200, { campmasters: list.map(({ name, phone, starts, expires }) => ({ name, phone, starts, expires })) });
+      const list = (await all()).filter((c) => c.camp === camp && (c.starts || "") <= today && c.expires >= today).map(({ name, phone, starts, expires }) => ({ name, phone, starts, expires }));
+      // Signed-up campmasters first (Primary, then Secondary), unless they already have a listing.
+      const duty = onDuty ? (await onDuty(camp)).sort((a, b) => a.role.localeCompare(b.role)).filter((d) => !list.some((c) => digitsOf(c.phone) === digitsOf(d.phone))) : [];
+      return reply(200, { campmasters: [...duty, ...list] });
     },
 
     list: view,
