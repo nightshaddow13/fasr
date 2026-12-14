@@ -8,9 +8,7 @@ const RANGER = { name: document.body.dataset.ranger, phone: document.body.datase
 function drawCampmasters(list) {
   const cards = list.map((c) => {
     const card = el("div", "torn cm");
-    // Campmasters signed up for this weekend say whether they're the Primary or Secondary.
-    const role = c.role === "primary" ? "Primary campmaster · " : c.role === "secondary" ? "Secondary campmaster · " : "";
-    card.append(el("div", "name", c.name), telLink(c.phone), el("div", "small", role + (role ? "Through " : "Listed through ") + nice(c.expires)));
+    card.append(el("div", "name", c.name), telLink(c.phone), el("div", "small", "Listed through " + nice(c.expires)));
     return card;
   });
   if (!cards.length) {

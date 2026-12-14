@@ -33,6 +33,20 @@
     <p class="small">Each weekend is made from the units coming to camp and the events you mark below. Pick a Primary and Secondary campmaster, or let campmasters sign themselves up from the campmaster desk.</p>
     <div id="weekends"></div>
 
+    <h2><span>Campmasters</span></h2>
+    <p class="small">The people you can put on a weekend. Add their GitHub username if they have one, so the weekends you give them show as theirs when they sign in. To sign themselves up they also need the campmaster role (ask the site admin).</p>
+    <form class="torn" id="personForm" autocomplete="off">
+      <h3 id="personTitle">Add a campmaster</h3>
+      <div class="two">
+        <div><label for="pName">Name</label><input id="pName" maxlength="60" required></div>
+        <div><label for="pPhone">Phone (shown on the public camp page while they're on duty)</label><input id="pPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100" required></div>
+      </div>
+      <label for="pOwner">GitHub username (optional)</label><input id="pOwner" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="e.g. jsmith">
+      <div class="row"><button class="btn" id="savePerson" type="submit">Add campmaster</button><button class="btn ghost" id="clearPerson" type="button">Clear</button></div>
+      <p class="msg" id="personMsg" role="status"></p>
+    </form>
+    <div class="grid" id="people"></div>
+
     <h2><span id="unitTitle">Add a unit</span></h2>
     <form class="torn unit-form" id="unitForm" autocomplete="off">
       <div class="two">
@@ -43,7 +57,7 @@
         <div><label for="uArrive">Arrives</label><input id="uArrive" type="date" required></div>
         <div><label for="uDepart">Departs</label><input id="uDepart" type="date" required></div>
       </div>
-      <label for="uSite">Campsite</label><input id="uSite" maxlength="40" list="sites"><datalist id="sites"></datalist>
+      <label for="uSite">Campsite</label><select id="uSitePick" hidden></select><input id="uSite" maxlength="40" list="sites"><datalist id="sites"></datalist>
       <div class="two">
         <div><label for="uYouth">Youth expected</label><input id="uYouth" type="number" min="0" max="999" value="0"></div>
         <div><label for="uAdults">Adults expected</label><input id="uAdults" type="number" min="0" max="999" value="0"></div>

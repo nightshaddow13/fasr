@@ -18,7 +18,7 @@ function setup() {
   const call = (user, roles, action, body) => scheduleRequest(service, { method: body ? "POST" : "GET", action, principal: header(user, roles), contentType: "application/json", body });
   return { stores, service, call };
 }
-const unit = (over = {}) => ({ camp: "fasr", type: "Troop", number: "541", arrive: "2027-03-05", depart: "2027-03-07", campsite: "Osprey", youth: 12, adults: 4, leader: "Pat Lee", phone: "813-555-0101", email: "pat@example.org", programs: { archery: { youth: 8, adult: 2 }, bogus: { youth: 1 } }, buildings: ["saunders", "nope"], ...over });
+const unit = (over = {}) => ({ camp: "fasr", type: "Troop", number: "541", arrive: "2027-03-05", depart: "2027-03-07", campsite: "Hopi", youth: 12, adults: 4, leader: "Pat Lee", phone: "813-555-0101", email: "pat@example.org", programs: { archery: { youth: 8, adult: 2 }, bogus: { youth: 1 } }, buildings: ["saunders", "nope"], ...over });
 const COORD = ["coordinator_fasr"], CM = ["campmaster_fasr"];
 
 test("only coordinators and campmasters can use the schedule", async () => {
@@ -50,6 +50,9 @@ test("adding units builds weekends; overlapping stays share one", async () => {
   assert.strictEqual((await call("co", COORD, "unit", unit({ depart: "2027-03-01" }))).status, 400);
   assert.strictEqual((await call("co", COORD, "unit", unit({ youth: -1 }))).status, 400);
   assert.strictEqual((await call("co", COORD, "unit", unit({ type: "Gang" }))).status, 400);
+  assert.strictEqual((await call("co", COORD, "unit", unit({ campsite: "Osprey" }))).status, 400, "Flaming Arrow campsites come from the list");
+  assert.strictEqual((await call("co", COORD, "unit", unit({ campsite: "Outpost Camp (#14)", number: "88" }))).status, 200);
+  assert.strictEqual((await call("co", COORD, "unit", unit({ camp: "cs", campsite: "Anywhere" }))).status, 403, "(other camps type it, but this coordinator is Flaming Arrow's)");
   // Removing the last unit of a weekend with nobody signed up removes the weekend.
   const lone = r.body.weekends[1];
   r = await call("co", COORD, "unit-delete", { id: lone.units[0].id });
@@ -112,9 +115,33 @@ test("coordinators assign saved campmasters; signed-up campmasters show on the p
   // Public list: the on-duty campmaster appears, after nothing else, with no GitHub name.
   const cms = createCampmasters(memory(), () => clock, stores.profiles, (camp) => service.onDuty(camp));
   const pub = await cms.publicList("fasr");
-  assert.deepStrictEqual(pub.body.campmasters, [{ name: "Cal Ng", phone: "(813) 555-0122", starts: "2027-03-02", expires: "2027-03-04", role: "primary" }]);
+  assert.deepStrictEqual(pub.body.campmasters, [{ name: "Cal Ng", phone: "(813) 555-0122", starts: "2027-03-02", expires: "2027-03-04" }], "no Primary/Secondary label on the public list");
   assert.deepStrictEqual((await cms.publicList("cs")).body.campmasters, []);
   r = await call("co", COORD, "assign", { weekendId: wk, slot: "primary", personId: "" });
   assert.strictEqual(r.body.weekends[0].primary, null);
   assert.deepStrictEqual((await cms.publicList("fasr")).body.campmasters, []);
+});
+
+test("coordinators add campmasters, optionally linked to a GitHub username", async () => {
+  const { call } = setup();
+  let r = await call("co", COORD, "person", { camp: "fasr", name: "Dee Fox", phone: "813-555-0177", owner: "@DeeFox" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.deepStrictEqual(r.body.people.map((p) => [p.name, p.phone, p.owner]), [["Dee Fox", "(813) 555-0177", "deefox"]]);
+  assert.strictEqual((await call("co", COORD, "person", { camp: "fasr", name: "Dee Fox", phone: "8135550177" })).status, 400, "no duplicates");
+  assert.strictEqual((await call("co", COORD, "person", { camp: "fasr", name: "Other", phone: "8135550100", owner: "deefox" })).status, 400, "a GitHub name once per camp");
+  assert.strictEqual((await call("co", COORD, "person", { camp: "fasr", name: "Bad", phone: "123" })).status, 400);
+  assert.strictEqual((await call("co", COORD, "person", { camp: "fasr", name: "Bad", phone: "8135550100", owner: "no spaces" })).status, 400);
+  assert.strictEqual((await call("cm", CM, "person", { camp: "fasr", name: "Me", phone: "8135550100" })).status, 403, "campmasters can't add people");
+  assert.strictEqual((await call("co", ["coordinator_cs"], "person", { camp: "fasr", name: "X", phone: "8135550100" })).status, 403);
+  const id = r.body.people[0].id;
+  r = await call("co", COORD, "person", { id, camp: "fasr", name: "Dee Fox", phone: "8135550178", owner: "deefox" });
+  assert.strictEqual(r.body.people[0].phone, "(813) 555-0178", "updated in place");
+  // Linked: when Dee signs in and signs up, their saved name and phone are used, with nothing to type.
+  r = await call("co", COORD, "unit", unit());
+  const wk = r.body.weekends[0].id;
+  r = await call("deefox", CM, "signup", { weekendId: wk, slot: "secondary" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.deepStrictEqual([r.body.weekends[0].secondary.name, r.body.weekends[0].secondary.mine], ["Dee Fox", true]);
+  r = await call("co", COORD, "person-delete", { id });
+  assert.strictEqual(r.body.people.length, 0);
 });

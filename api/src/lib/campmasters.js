@@ -94,7 +94,7 @@ function createCampmasters(store, now = () => new Date(), profiles = null, onDut
       const list = (await all()).filter((c) => c.camp === camp && (c.starts || "") <= today && c.expires >= today).map(({ name, phone, starts, expires }) => ({ name, phone, starts, expires }));
       // Signed-up campmasters first (Primary, then Secondary), unless they already have a listing.
       const duty = onDuty ? (await onDuty(camp)).sort((a, b) => a.role.localeCompare(b.role)).filter((d) => !list.some((c) => digitsOf(c.phone) === digitsOf(d.phone))) : [];
-      return reply(200, { campmasters: [...duty, ...list] });
+      return reply(200, { campmasters: [...duty.map(({ name, phone, starts, expires }) => ({ name, phone, starts, expires })), ...list] });
     },
 
     list: view,

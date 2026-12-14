@@ -26,6 +26,10 @@ const BUILDINGS = [
   ["firstaid", "First Aid"], ["ecology", "Ecology"], ["woodkitchen", "Wood Hall With Kitchen"], ["jenkins", "Jenkins"],
 ];
 const UNIT_TYPES = ["Troop", "Pack", "Crew", "Ship", "Post"];
+// Campsites to pick from, by camp. Camps not listed type the campsite in.
+const CAMPSITES = {
+  fasr: ["Arapaho", "Blackfoot", "Cheyenne", "Dakota", "Fox", "Gossuite", "Hopi", "Baden Powell", "Beard", "Seton", "West", "Outpost Camp (#14)"],
+};
 const SLOTS = ["primary", "secondary"];
 const MAX_UNITS = 2000, MAX_WEEKENDS = 600;
 
@@ -79,7 +83,9 @@ function cleanUnit(v, today) {
     programs[id] = { youth: y, adult: a };
   }
   const buildings = Array.isArray(v.buildings) ? BUILDINGS.map(([id]) => id).filter((id) => v.buildings.includes(id)) : [];
-  return { value: { camp, type, number, arrive, depart, campsite: text(v.campsite, 40), youth, adults, leader, phone, email, programs, buildings, notes: text(v.notes, 500) } };
+  const campsite = text(v.campsite, 40);
+  if (campsite && CAMPSITES[camp] && !CAMPSITES[camp].includes(campsite)) return { error: "Pick a campsite from the list." };
+  return { value: { camp, type, number, arrive, depart, campsite, youth, adults, leader, phone, email, programs, buildings, notes: text(v.notes, 500) } };
 }
 
 // store: { units, weekends, profiles } (tablestore.js); events(camp) -> { council: [], heartland: [] } (feeds.js)
@@ -132,7 +138,7 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
     const me = {};
     for (const c of who.signup) { const p = await myProfile(c, who.user); me[c] = p ? { name: p.name, phone: p.phone } : null; }
     const campsites = [...new Set(us.filter((u) => who.coordinate.includes(u.camp) && u.campsite).map((u) => u.campsite))].sort();
-    return reply(200, { me: { user: who.user, coordinate: who.coordinate, signup: who.signup, profiles: me }, programs: PROGRAMS, buildings: BUILDINGS, unitTypes: UNIT_TYPES, weekends: shown, people, campsites });
+    return reply(200, { me: { user: who.user, coordinate: who.coordinate, signup: who.signup, profiles: me }, programs: PROGRAMS, buildings: BUILDINGS, unitTypes: UNIT_TYPES, weekends: shown, people, campsites, campsiteList: CAMPSITES });
   }
 
   const coordinates = (who, camp) => who.coordinate.includes(camp);
@@ -210,6 +216,34 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
       return view(who);
     },
 
+    // Coordinator: add or update a campmaster they can assign (shared with the campmaster desk's saved people).
+    // owner: the person's GitHub username, if they have one, so their own sign-ups match this record.
+    async savePerson(who, body) {
+      const camp = text(body.camp, 8) || "fasr";
+      if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
+      const name = text(body.name, 60), phone = phoneOf(body.phone), owner = text(body.owner, 40).replace(/^@/, "").toLowerCase();
+      if (!name) return fail(400, "Enter a name.");
+      if (!phone) return fail(400, "Enter a 10-digit phone number.");
+      if (owner && !/^[a-z0-9-]{1,39}$/.test(owner)) return fail(400, "That GitHub username is not valid.");
+      const list = (await read(profiles)).filter((p) => (p.camp || "fasr") === camp);
+      const old = body.id ? list.find((p) => p.id === body.id) : null;
+      if (body.id && !old) return fail(404, "That campmaster was not found. Reload the page.");
+      const digits = (x) => String(x || "").replace(/\D/g, "");
+      if (list.some((p) => p.id !== (old && old.id) && digits(p.phone) === digits(phone) && p.name.toLowerCase() === name.toLowerCase())) return fail(400, name + " is already on the list.");
+      if (owner && list.some((p) => p.id !== (old && old.id) && p.owner === owner)) return fail(400, "That GitHub username is already on the list.");
+      if (!old && (await read(profiles)).length >= 300) return fail(400, "The list is full. Remove someone first.");
+      const id = old ? old.id : randomUUID();
+      await profiles.put(id, { id, camp, name, phone, owner });
+      return view(who);
+    },
+
+    async removePerson(who, body) {
+      const p = (await read(profiles)).find((x) => x.id === (body && body.id));
+      if (!p || !coordinates(who, p.camp || "fasr")) return fail(404, "That campmaster was not found.");
+      await profiles.remove(p.id);
+      return view(who);
+    },
+
     // Campmaster: sign up for an open slot. Uses their saved name and phone, or the ones they send (which are then saved).
     async signUp(who, body) {
       const w = (await read(weekends)).find((x) => x.id === (body && body.weekendId)), slot = body && body.slot;
@@ -255,8 +289,8 @@ async function scheduleRequest(service, { method, action, principal: header, con
   if (method === "GET") return action ? fail(404, "Not found.") : service.view(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   const b = body && typeof body === "object" ? body : {};
-  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop" };
+  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", person: "savePerson", "person-delete": "removePerson" };
   return routes[action] ? service[routes[action]](who, b) : fail(404, "Not found.");
 }
 
-module.exports = { createSchedule, scheduleRequest, scheduleUser, cleanUnit, PROGRAMS, BUILDINGS, UNIT_TYPES };
+module.exports = { createSchedule, scheduleRequest, scheduleUser, cleanUnit, PROGRAMS, BUILDINGS, UNIT_TYPES, CAMPSITES };

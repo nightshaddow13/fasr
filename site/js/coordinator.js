@@ -1,7 +1,7 @@
 "use strict";
 // Campmaster schedule (coordinators): units coming to camp, the weekends they make, events that need campmasters,
 // and who is Primary and Secondary each weekend. The server decides what you may do; this page only reflects it.
-let data = null, editing = null;
+let data = null, editing = null, editingPerson = null;
 const asked = new URLSearchParams(location.search).get("camp");
 if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
 const camp = () => $("fCamp").value;
@@ -49,6 +49,7 @@ function fillUnit(u) {
   $("uArrive").value = u ? u.arrive : "";
   $("uDepart").value = u ? u.depart : "";
   $("uSite").value = u ? u.campsite : "";
+  $("uSitePick").value = u ? u.campsite : "";
   $("uYouth").value = u ? u.youth : 0;
   $("uAdults").value = u ? u.adults : 0;
   $("uLeader").value = u ? u.leader : "";
@@ -72,9 +73,50 @@ function readUnit() {
   data.programs.forEach(([id]) => { if ($("p_" + id).checked) programs[id] = { youth: Number($("p_" + id + "_y").value || 0), adult: Number($("p_" + id + "_a").value || 0) }; });
   return {
     id: editing || undefined, camp: camp(), type: $("uType").value, number: $("uNumber").value.trim(), arrive: $("uArrive").value, depart: $("uDepart").value,
-    campsite: $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), leader: $("uLeader").value.trim(),
+    campsite: siteList() ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), leader: $("uLeader").value.trim(),
     phone: $("uPhone").value.trim(), email: $("uEmail").value.trim(), programs, buildings: [...$("buildings").querySelectorAll("input:checked")].map((b) => b.value), notes: $("uNotes").value.trim(),
   };
+}
+
+// Camps with a campsite list pick from it; the others type it in.
+const siteList = () => (data.campsiteList || {})[camp()] || null;
+function drawSites() {
+  const list = siteList();
+  $("uSitePick").hidden = !list;
+  $("uSite").hidden = !!list;
+  if (list) {
+    const keep = $("uSitePick").value;
+    $("uSitePick").replaceChildren(Object.assign(el("option", "", "Not assigned yet"), { value: "" }), ...list.map((n) => Object.assign(el("option", "", n), { value: n })));
+    $("uSitePick").value = list.includes(keep) ? keep : "";
+  }
+}
+
+// Campmasters the coordinator can assign: add, update, remove.
+function fillPerson(p) {
+  editingPerson = p ? p.id : null;
+  $("pName").value = p ? p.name : "";
+  $("pPhone").value = p ? p.phone : "";
+  $("pOwner").value = p ? p.owner : "";
+  $("personTitle").textContent = p ? "Update " + p.name : "Add a campmaster";
+  $("savePerson").textContent = p ? "Save changes" : "Add campmaster";
+}
+function drawPeople() {
+  const list = data.people.filter((p) => p.camp === camp());
+  $("people").replaceChildren(...list.map((p) => {
+    const box = el("div", "torn cm");
+    box.append(el("div", "name", p.name), telLink(p.phone), el("div", "small", p.owner ? "GitHub: " + p.owner : "No GitHub username: assign them to weekends above"));
+    const row = el("div", "row"), edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
+    edit.type = remove.type = "button";
+    edit.onclick = () => { fillPerson(p); say("personMsg", ""); $("personTitle").scrollIntoView({ behavior: "smooth" }); };
+    remove.onclick = async () => {
+      if (!remove.dataset.sure) { remove.dataset.sure = "1"; remove.textContent = "Tap again to remove"; return; }
+      try { draw(await call("/person-delete", { id: p.id })); say("personMsg", "Removed " + p.name + ". Weekends they're on keep their name until you change them.", true); } catch (e) { say("personMsg", e.message); }
+    };
+    row.append(edit, remove);
+    box.append(row);
+    return box;
+  }));
+  if (!list.length) $("people").append(el("p", "small", "No campmasters saved for this camp yet."));
 }
 
 const programName = (id) => (data.programs.find(([p]) => p === id) || [id, id])[1];
@@ -187,6 +229,8 @@ function draw(d) {
   // The program areas and buildings on the form are Flaming Arrow's.
   $("programBox").hidden = $("buildingBox").hidden = camp() !== "fasr";
   $("sites").replaceChildren(...d.campsites.map((s) => Object.assign(el("option"), { value: s })));
+  drawSites();
+  drawPeople();
   const list = d.weekends.filter((w) => w.camp === camp());
   $("weekends").replaceChildren(...list.map(weekendCard));
   if (!list.length) $("weekends").append(el("p", "small", "No weekends yet. Add a unit or mark an event below."));
@@ -201,9 +245,20 @@ $("unitForm").addEventListener("submit", async (e) => {
   catch (err) { say("unitMsg", err.message); }
 });
 $("clearUnit").onclick = () => { fillUnit(null); say("unitMsg", ""); };
+$("personForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const was = editingPerson, name = $("pName").value.trim();
+  try {
+    draw(await call("/person", { id: editingPerson || undefined, camp: camp(), name, phone: $("pPhone").value.trim(), owner: $("pOwner").value.trim() }));
+    fillPerson(null);
+    say("personMsg", was ? "Saved." : name + " added. Pick them on any weekend above.", true);
+  } catch (err) { say("personMsg", err.message); }
+});
+$("clearPerson").onclick = () => { fillPerson(null); say("personMsg", ""); };
+$("pPhone").addEventListener("blur", () => { if ($("pPhone").value) $("pPhone").value = formatPhone($("pPhone").value); });
 $("uArrive").addEventListener("change", () => { if (!$("uDepart").value || $("uDepart").value < $("uArrive").value) $("uDepart").value = addDays($("uArrive").value, 2); });
 $("uPhone").addEventListener("blur", () => { if ($("uPhone").value) $("uPhone").value = formatPhone($("uPhone").value); });
-$("fCamp").addEventListener("change", () => { history.replaceState(null, "", "?camp=" + camp()); fillUnit(null); draw(data); });
+$("fCamp").addEventListener("change", () => { history.replaceState(null, "", "?camp=" + camp()); fillUnit(null); fillPerson(null); draw(data); });
 
 call("").then((d) => {
   if (!d.me.coordinate.length) return void say("loadMsg", "Your account is not set up to coordinate a camp. Ask the site admin for the coordinator role.");
