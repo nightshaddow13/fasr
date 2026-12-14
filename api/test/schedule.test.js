@@ -270,3 +270,19 @@ test("coordinators get sign-up notices; campmasters hear back and get camp alert
   await call("cm", CM, "signup", { weekendId: wk, slot: "secondary", name: "Cy", phone: "8135550111" });
   assert.ok(![...stores.devices.map.values()].some((d) => d.endpoint.includes("gone")), "dead devices are dropped");
 });
+
+test("coordinators adjust a weekend's attendance (with staff); units carry a staff count too", async () => {
+  const { call } = setup();
+  let r = await call("co", COORD, "unit", unit({ youth: 12, adults: 4, staff: 2 }));
+  const wk = r.body.weekends[0].id;
+  assert.deepStrictEqual(r.body.weekends[0].totals, { youth: 12, adults: 4, staff: 2, adjusted: false, fromUnits: { youth: 12, adults: 4, staff: 2 } });
+  assert.strictEqual((await call("co", COORD, "unit", unit({ staff: -1 }))).status, 400);
+  r = await call("co", COORD, "attendance", { weekendId: wk, youth: 250, adults: 80, staff: 20 });
+  assert.deepStrictEqual(r.body.weekends[0].totals, { youth: 250, adults: 80, staff: 20, adjusted: true, fromUnits: { youth: 12, adults: 4, staff: 2 } });
+  assert.strictEqual((await call("ana", CM, "")).body.weekends[0].totals.youth, 250, "campmasters see the adjusted numbers");
+  assert.strictEqual((await call("cm", CM, "attendance", { weekendId: wk, youth: 1 })).status, 404, "campmasters can't change it");
+  assert.strictEqual((await call("co", COORD, "attendance", { weekendId: wk, youth: 1.5 })).status, 400);
+  r = await call("co", COORD, "attendance", { weekendId: wk, clear: true });
+  assert.strictEqual(r.body.weekends[0].totals.adjusted, false);
+  assert.strictEqual(r.body.weekends[0].totals.youth, 12);
+});

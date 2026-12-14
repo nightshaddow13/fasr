@@ -27,8 +27,8 @@
     const box = el("div", "torn wk"), head = el("div", "wk-head");
     head.append(el("div", "name", span(w.start, w.end)));
     if (w.title) head.append(el("span", "tag", w.title));
-    const youth = w.units.reduce((n, u) => n + u.youth, 0), adults = w.units.reduce((n, u) => n + u.adults, 0);
-    head.append(el("div", "small", w.units.length ? w.units.length + (w.units.length === 1 ? " unit" : " units") + " · " + youth + " youth · " + adults + " adults" : "No units entered yet"));
+    const t = w.totals, count = t.youth + " youth · " + t.adults + " adults · " + t.staff + " staff";
+    head.append(el("div", "small", t.adjusted || w.units.length ? (w.units.length ? w.units.length + (w.units.length === 1 ? " unit · " : " units · ") : "") + "Expected " + count : "No units entered yet"));
     box.append(head);
     const mineAny = (w.primary && w.primary.mine) || (w.secondary && w.secondary.mine);
     const slots = el("div", "slots");
@@ -70,7 +70,7 @@
       const ul = el("ul", "units");
       w.units.forEach((u) => {
         const li = el("li");
-        li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "Campsite to come") + " · " + u.youth + " youth, " + u.adults + " adults"));
+        li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "Campsite to come") + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
         const areas = Object.keys(u.programs || {}).map(programName);
         if (areas.length) li.append(el("div", "small", areas.join(" · ")));
         if (u.leader) li.append(el("div", "small", "Leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));

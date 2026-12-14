@@ -52,6 +52,7 @@ function fillUnit(u) {
   $("uSitePick").value = u ? u.campsite : "";
   $("uYouth").value = u ? u.youth : 0;
   $("uAdults").value = u ? u.adults : 0;
+  $("uStaff").value = u ? u.staff || 0 : 0;
   $("uLeader").value = u ? u.leader : "";
   $("uPhone").value = u ? u.phone : "";
   $("uEmail").value = u ? u.email : "";
@@ -73,7 +74,7 @@ function readUnit() {
   data.programs.forEach(([id]) => { if ($("p_" + id).checked) programs[id] = { youth: Number($("p_" + id + "_y").value || 0), adult: Number($("p_" + id + "_a").value || 0) }; });
   return {
     id: editing || undefined, camp: camp(), type: $("uType").value, number: $("uNumber").value.trim(), arrive: $("uArrive").value, depart: $("uDepart").value,
-    campsite: siteList() ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), leader: $("uLeader").value.trim(),
+    campsite: siteList() ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), staff: Number($("uStaff").value || 0), leader: $("uLeader").value.trim(),
     phone: $("uPhone").value.trim(), email: $("uEmail").value.trim(), programs, buildings: [...$("buildings").querySelectorAll("input:checked")].map((b) => b.value), notes: $("uNotes").value.trim(),
   };
 }
@@ -122,6 +123,28 @@ function drawPeople() {
 const programName = (id) => (data.programs.find(([p]) => p === id) || [id, id])[1];
 const buildingName = (id) => (data.buildings.find(([b]) => b === id) || [id, id])[1];
 
+const headcount = (t) => t.youth + " youth · " + t.adults + " adults · " + t.staff + " staff";
+// Expected attendance for the whole weekend (e.g. an event where not every unit is entered), or back to the units' totals.
+function attendanceEditor(w) {
+  const wrap = el("div", "attend"), open = el("button", "btn ghost", w.totals.adjusted ? "Change attendance" : "Adjust attendance");
+  open.type = "button";
+  const form = el("div", "attend-form");
+  form.hidden = true;
+  const field = (name, label) => { const d = el("div"), id = "a_" + w.id + "_" + name, i = Object.assign(el("input"), { type: "number", min: 0, max: 9999, id, value: w.totals[name] }); d.append(Object.assign(el("label", "", label), { htmlFor: id }), i); return [d, i]; };
+  const [dy, y] = field("youth", "Youth"), [da, a] = field("adults", "Adults"), [ds, st] = field("staff", "Staff");
+  const grid = el("div", "three"), row = el("div", "row"), save = el("button", "btn", "Save attendance"), back = el("button", "btn ghost", "Use unit totals");
+  save.type = back.type = "button";
+  back.hidden = !w.totals.adjusted;
+  grid.append(dy, da, ds);
+  row.append(save, back);
+  form.append(el("p", "small", "Expected for the whole weekend. This replaces the total from the units entered."), grid, row);
+  open.onclick = () => { form.hidden = !form.hidden; };
+  save.onclick = async () => { try { draw(await call("/attendance", { weekendId: w.id, youth: Number(y.value || 0), adults: Number(a.value || 0), staff: Number(st.value || 0) })); } catch (e) { say("loadMsg", e.message); } };
+  back.onclick = async () => { try { draw(await call("/attendance", { weekendId: w.id, clear: true })); } catch (e) { say("loadMsg", e.message); } };
+  wrap.append(open, form);
+  return wrap;
+}
+
 // One weekend: dates and event, the two campmaster spots, and its units.
 function weekendCard(w) {
   const box = el("div", "torn wk");
@@ -129,9 +152,8 @@ function weekendCard(w) {
   head.append(el("div", "name", range(w.start, w.end)));
   if (w.title) head.append(el("span", "tag", w.title));
   if (w.end < today()) head.append(el("span", "tag old", "Past"));
-  const youth = w.units.reduce((n, u) => n + u.youth, 0), adults = w.units.reduce((n, u) => n + u.adults, 0);
-  head.append(el("div", "small", w.units.length + (w.units.length === 1 ? " unit" : " units") + " · " + youth + " youth · " + adults + " adults"));
-  box.append(head);
+  head.append(el("div", "small", w.units.length + (w.units.length === 1 ? " unit" : " units") + " · " + headcount(w.totals) + (w.totals.adjusted ? " (adjusted; units entered: " + headcount(w.totals.fromUnits) + ")" : "")));
+  box.append(head, attendanceEditor(w));
 
   const slots = el("div", "slots");
   const people = data.people.filter((p) => p.camp === w.camp);
@@ -175,7 +197,7 @@ function weekendCard(w) {
     const ul = el("ul", "units");
     w.units.forEach((u) => {
       const li = el("li");
-      li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + " · " + u.youth + " youth, " + u.adults + " adults"));
+      li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
       const extra = [...Object.entries(u.programs || {}).map(([id, p]) => programName(id) + " (" + p.youth + "/" + p.adult + ")"), ...(u.buildings || []).map(buildingName)];
       if (extra.length) li.append(el("div", "small", extra.join(" · ")));
       li.append(el("div", "small", "Leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));

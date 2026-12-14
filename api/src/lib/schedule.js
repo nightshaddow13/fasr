@@ -1,10 +1,11 @@
 "use strict";
 // Campmaster scheduling: the units coming to camp, the weekends that need campmasters, and who has signed up for them.
 //
-// Weekends: { id, camp, start, end, title, eventId, primary, secondary }
+// Weekends: { id, camp, start, end, title, eventId, primary, secondary, attendance }
+//   attendance: null, or { youth, adults, staff } set by a coordinator (e.g. for an event); otherwise the units' totals are used.
 //   start/end: YYYY-MM-DD. A weekend is made when a coordinator adds a unit (it covers the unit's dates, and grows if more
 //   units overlap it) or marks a calendar event as needing campmasters. primary/secondary: null or { user, name, phone }.
-// Units: { id, camp, weekendId, type, number, arrive, depart, campsite, youth, adults, leader, phone, email,
+// Units: { id, camp, weekendId, type, number, arrive, depart, campsite, youth, adults, staff, leader, phone, email,
 //          programs: { <area>: { youth, adult } }, buildings: [<building>], notes } (the Unit Check-In form's fields).
 //
 // Roles (see roles.js): coordinator / coordinator_<camp> (and camp admins) add units, mark events, assign campmasters.
@@ -71,8 +72,8 @@ function cleanUnit(v, today) {
   if (depart < arrive) return { error: "Departure is before arrival." };
   if (Date.parse(depart) - Date.parse(arrive) > 14 * 86400000) return { error: "A stay can be at most two weeks." };
   if (Number(arrive.slice(0, 4)) > Number(today.slice(0, 4)) + 2) return { error: "That date is too far ahead." };
-  const youth = count(v.youth), adults = count(v.adults);
-  if (youth === null || adults === null) return { error: "Enter the number of youth and adults (0 to 999)." };
+  const youth = count(v.youth), adults = count(v.adults), staff = count(v.staff || 0);
+  if (youth === null || adults === null || staff === null) return { error: "Enter the number of youth, adults and staff (0 to 999)." };
   const leader = text(v.leader, 60);
   if (!leader) return { error: "Enter the leader's name." };
   const phone = text(v.phone, 30) ? phoneOf(v.phone) : "";
@@ -91,7 +92,7 @@ function cleanUnit(v, today) {
   const buildings = Array.isArray(v.buildings) ? BUILDINGS.map(([id]) => id).filter((id) => v.buildings.includes(id)) : [];
   const campsite = text(v.campsite, 40);
   if (campsite && CAMPSITES[camp] && !CAMPSITES[camp].includes(campsite)) return { error: "Pick a campsite from the list." };
-  return { value: { camp, type, number, arrive, depart, campsite, youth, adults, leader, phone, email, programs, buildings, notes: text(v.notes, 500) } };
+  return { value: { camp, type, number, arrive, depart, campsite, youth, adults, staff, leader, phone, email, programs, buildings, notes: text(v.notes, 500) } };
 }
 
 // store: { units, weekends, profiles, settings } (tablestore.js); events(camp) -> { council: [], heartland: [] } (feeds.js)
@@ -146,6 +147,12 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
   // Coordinators who asked to hear about sign-ups at this camp, and still coordinate it.
   const tellCoordinators = async (camp, body) => notify((await allDevices()).filter((d) => (d.coordinator || []).includes(camp)), "Campmaster sign-up", body, "/coordinator.html?camp=" + camp, "signup-" + camp);
   const tellCampmaster = async (user, title, body, camp) => notify((await allDevices()).filter((d) => d.user === user && d.shifts), title, body, "/campmaster.html?camp=" + camp, "shift-" + camp);
+  // Attendance for a weekend: added up from its units, unless the coordinator has set it (for an event, say).
+  function totalsOf(w, own) {
+    const fromUnits = { youth: 0, adults: 0, staff: 0 };
+    for (const u of own) { fromUnits.youth += u.youth; fromUnits.adults += u.adults; fromUnits.staff += u.staff || 0; }
+    return w.attendance ? { ...w.attendance, adjusted: true, fromUnits } : { ...fromUnits, adjusted: false, fromUnits };
+  }
   const myProfile = async (camp, user) => (await read(profiles)).find((p) => (p.camp || "fasr") === camp && p.owner === user) || null;
 
   async function view(who) {
@@ -163,7 +170,8 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
         id: w.id, camp: w.camp, start: w.start, end: w.end, title: w.title, eventId: w.eventId,
         primary: slot("primary"), secondary: slot("secondary"), canSignUp: who.signup.includes(w.camp) && w.end >= t,
         // Leader contacts: coordinators, and the campmasters working that weekend.
-        units: own.map((u) => (coord || mine ? u : { id: u.id, type: u.type, number: u.number, arrive: u.arrive, depart: u.depart, campsite: u.campsite, youth: u.youth, adults: u.adults, programs: u.programs, buildings: u.buildings })),
+        units: own.map((u) => (coord || mine ? u : { id: u.id, type: u.type, number: u.number, arrive: u.arrive, depart: u.depart, campsite: u.campsite, youth: u.youth, adults: u.adults, staff: u.staff || 0, programs: u.programs, buildings: u.buildings })),
+        totals: totalsOf(w, own),
       };
     });
     const people = (await read(profiles)).filter((p) => who.coordinate.includes(p.camp || "fasr")).map((p) => ({ id: p.id, camp: p.camp || "fasr", name: p.name, phone: p.phone, owner: p.owner || "" })).sort((a, b) => a.name.localeCompare(b.name));
@@ -233,6 +241,18 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
       if (!w) return view(who);
       if ((await read(units)).some((u) => u.weekendId === w.id)) await weekends.put(w.id, stamp({ ...w, eventId: "", title: "" }, who));
       else await weekends.remove(w.id);
+      return view(who);
+    },
+
+    // Coordinator: set the weekend's expected attendance (youth, adults, staff), or clear it to go back to the units' totals.
+    async setAttendance(who, body) {
+      const w = (await read(weekends)).find((x) => x.id === (body && body.weekendId));
+      if (!w || !coordinates(who, w.camp)) return fail(404, "That weekend was not found.");
+      if (body.clear) { await weekends.put(w.id, stamp({ ...w, attendance: null }, who)); return view(who); }
+      const big = (x) => { const n = Number(x || 0); return Number.isInteger(n) && n >= 0 && n <= 9999 ? n : null; };
+      const youth = big(body.youth), adults = big(body.adults), staff = big(body.staff);
+      if (youth === null || adults === null || staff === null) return fail(400, "Enter whole numbers from 0 to 9999.");
+      await weekends.put(w.id, stamp({ ...w, attendance: { youth, adults, staff } }, who));
       return view(who);
     },
 
@@ -401,7 +421,7 @@ async function scheduleRequest(service, { method, action, principal: header, con
   if (method === "GET") return action ? fail(404, "Not found.") : service.view(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   const b = body && typeof body === "object" ? body : {};
-  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", rules: "saveRules", notify: "notifyOn", "notify-mine": "notifyMine", person: "savePerson", "person-delete": "removePerson" };
+  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", attendance: "setAttendance", rules: "saveRules", notify: "notifyOn", "notify-mine": "notifyMine", person: "savePerson", "person-delete": "removePerson" };
   return routes[action] ? service[routes[action]](who, b) : fail(404, "Not found.");
 }
 
