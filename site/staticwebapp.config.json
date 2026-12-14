@@ -53,6 +53,34 @@
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
+    { "route": "/coordinator", "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "coordinator",
+        "coordinator_fasr",
+        "coordinator_shsr",
+        "coordinator_cs",
+        "coordinator_cojb"
+      ], "rewrite": "/coordinator.html" },
+    {
+      "route": "/coordinator.html",
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "coordinator",
+        "coordinator_fasr",
+        "coordinator_shsr",
+        "coordinator_cs",
+        "coordinator_cojb"
+      ],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
     {
       "route": "/sendalert.html",
       "allowedRoles": [
@@ -87,7 +115,12 @@
         "tradingpost_fasr",
         "tradingpost_shsr",
         "tradingpost_cs",
-        "tradingpost_cojb"
+        "tradingpost_cojb",
+        "coordinator",
+        "coordinator_fasr",
+        "coordinator_shsr",
+        "coordinator_cs",
+        "coordinator_cojb"
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
@@ -108,7 +141,12 @@
         "tradingpost_fasr",
         "tradingpost_shsr",
         "tradingpost_cs",
-        "tradingpost_cojb"
+        "tradingpost_cojb",
+        "coordinator",
+        "coordinator_fasr",
+        "coordinator_shsr",
+        "coordinator_cs",
+        "coordinator_cojb"
       ] }
   ],
   "responseOverrides": {

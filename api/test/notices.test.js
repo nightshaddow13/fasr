@@ -168,8 +168,10 @@ test("route lists in staticwebapp.config.json name every role for every camp", (
   same(roles("/campmaster"), roleNames("campmaster"));
   same(roles("/tradingpost.html"), roleNames("tradingpost"));
   same(roles("/sendalert.html"), roleNames("campadmin"));
-  same(roles("/staff.html"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost")])]);
-  same(roles("/api/staff/*"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost")])]);
+  same(roles("/coordinator.html"), roleNames("coordinator"));
+  same(roles("/coordinator"), roleNames("coordinator"));
+  same(roles("/staff.html"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost"), ...roleNames("coordinator")])]);
+  same(roles("/api/staff/*"), [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost"), ...roleNames("coordinator")])]);
 });
 
 test("trading post hours: hours are posted per date", async () => {
