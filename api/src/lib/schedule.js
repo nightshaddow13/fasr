@@ -196,6 +196,9 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
       const list = await read(units), old = body.id && list.find((u) => u.id === body.id);
       if (body.id && (!old || !coordinates(who, old.camp))) return fail(404, "That unit no longer exists. Reload the page.");
       if (!old && list.length >= MAX_UNITS) return fail(400, "The unit list is full. Remove old units first.");
+      // The same unit (type and number: a Troop and a Pack can share a number) can't be booked twice for overlapping dates.
+      const twin = list.find((u) => u.id !== (old && old.id) && u.camp === value.camp && u.type === value.type && u.number.toLowerCase() === value.number.toLowerCase() && overlaps({ start: u.arrive, end: u.depart }, { start: value.arrive, end: value.depart }));
+      if (twin) return fail(409, value.type + " " + value.number + " is already booked " + nice(twin.arrive) + (twin.arrive === twin.depart ? "" : " – " + nice(twin.depart)) + ". Update that entry instead.");
       const weekendId = await weekendFor(value.camp, value.arrive, value.depart, who);
       if (!weekendId) return fail(400, "There are too many weekends. Remove old ones first.");
       const id = old ? old.id : randomUUID();

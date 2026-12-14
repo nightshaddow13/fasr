@@ -286,3 +286,16 @@ test("coordinators adjust a weekend's attendance (with staff); units carry a sta
   assert.strictEqual(r.body.weekends[0].totals.adjusted, false);
   assert.strictEqual(r.body.weekends[0].totals.youth, 12);
 });
+
+test("the same unit can't be booked twice for overlapping dates; a Troop and a Pack can share a number", async () => {
+  const { call } = setup();
+  let r = await call("co", COORD, "unit", unit({ type: "Troop", number: "541" }));
+  const id = r.body.weekends[0].units[0].id;
+  r = await call("co", COORD, "unit", unit({ type: "Troop", number: "541", arrive: "2027-03-06", depart: "2027-03-08" }));
+  assert.strictEqual(r.status, 409);
+  assert.match(r.body.error, /Troop 541 is already booked Fri, Mar 5 – Sun, Mar 7/);
+  assert.strictEqual((await call("co", COORD, "unit", unit({ type: "Pack", number: "541" }))).status, 200, "Pack 541 is a different unit");
+  assert.strictEqual((await call("co", COORD, "unit", unit({ type: "Troop", number: "541", arrive: "2027-03-12", depart: "2027-03-14" }))).status, 200, "another weekend is fine");
+  assert.strictEqual((await call("co", COORD, "unit", unit({ id, type: "Troop", number: "541", youth: 20 }))).status, 200, "updating the same entry is fine");
+  assert.strictEqual((await call("co", ["coordinator_cs"], "unit", unit({ camp: "cs", campsite: "" }))).status, 200, "another camp is separate");
+});
