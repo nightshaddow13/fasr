@@ -190,6 +190,18 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
       return view(who);
     },
 
+    // Coordinator: undo "Needs campmasters" for an event. With units booked the weekend stays for them, without the event;
+    // with none, the weekend goes (and any sign-ups on it).
+    async removeEvent(who, body) {
+      const camp = text(body && body.camp, 8) || "fasr", eventId = text(body && body.eventId, 120);
+      if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
+      const w = (await read(weekends)).find((x) => x.camp === camp && x.eventId === eventId);
+      if (!w) return view(who);
+      if ((await read(units)).some((u) => u.weekendId === w.id)) await weekends.put(w.id, stamp({ ...w, eventId: "", title: "" }, who));
+      else await weekends.remove(w.id);
+      return view(who);
+    },
+
     // Coordinator: take a weekend off the schedule. Only once it has no units (remove or move them first).
     async removeWeekend(who, body) {
       const w = (await read(weekends)).find((x) => x.id === (body && body.id));
@@ -289,7 +301,7 @@ async function scheduleRequest(service, { method, action, principal: header, con
   if (method === "GET") return action ? fail(404, "Not found.") : service.view(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   const b = body && typeof body === "object" ? body : {};
-  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", person: "savePerson", "person-delete": "removePerson" };
+  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", person: "savePerson", "person-delete": "removePerson" };
   return routes[action] ? service[routes[action]](who, b) : fail(404, "Not found.");
 }
 

@@ -145,3 +145,19 @@ test("coordinators add campmasters, optionally linked to a GitHub username", asy
   r = await call("co", COORD, "person-delete", { id });
   assert.strictEqual(r.body.people.length, 0);
 });
+
+test("a coordinator can undo Needs campmasters for an event", async () => {
+  const { call } = setup();
+  let r = await call("co", COORD, "event", { camp: "fasr", eventId: "council-77" });
+  r = await call("cm", CM, "signup", { weekendId: r.body.weekends[0].id, slot: "primary", name: "Ana", phone: "8135550199" });
+  assert.strictEqual((await call("cm", CM, "event-delete", { camp: "fasr", eventId: "council-77" })).status, 403, "campmasters can't");
+  r = await call("co", COORD, "event-delete", { camp: "fasr", eventId: "council-77" });
+  assert.strictEqual(r.body.weekends.length, 0, "no units: the weekend goes");
+  // With a unit booked, the weekend stays for it, without the event.
+  await call("co", COORD, "event", { camp: "fasr", eventId: "council-77" });
+  await call("co", COORD, "unit", unit({ arrive: "2027-03-19", depart: "2027-03-21" }));
+  r = await call("co", COORD, "event-delete", { camp: "fasr", eventId: "council-77" });
+  assert.strictEqual(r.body.weekends.length, 1);
+  assert.deepStrictEqual([r.body.weekends[0].eventId, r.body.weekends[0].title, r.body.weekends[0].units.length], ["", "", 1]);
+  assert.strictEqual((await call("co", COORD, "event-delete", { camp: "fasr", eventId: "council-77" })).status, 200, "undoing twice is harmless");
+});
