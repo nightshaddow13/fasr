@@ -159,6 +159,7 @@ body > footer{flex-shrink:0}
 .events-pick{display:grid;gap:8px}
 .ev{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.65)}
 .ev .small{grid-column:1}
-.ev .btn,.ev .tag{grid-column:2;grid-row:1/span 2}
+.ev > .btn,.ev .ev-done{grid-column:2;grid-row:1/span 2}
+.ev-done{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:640px){.two,.slots{grid-template-columns:1fr}.unit-form fieldset{padding:8px 8px 10px}.prog{grid-template-columns:auto 1fr 58px 58px;gap:5px}.prog input[type=number]{width:58px;padding:6px 5px;font-size:.8rem}}
 .prog input[type=number]{-moz-appearance:textfield;appearance:textfield}.prog input[type=number]::-webkit-inner-spin-button,.prog input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

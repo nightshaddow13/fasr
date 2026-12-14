@@ -208,8 +208,22 @@ async function drawEvents() {
   $("events").replaceChildren(...upcoming.map((e) => {
     const row = el("div", "ev");
     row.append(el("div", "", e.title), el("div", "small", range(e.start, e.end)));
-    if (added.has(e.id)) row.append(el("span", "tag", "Needs campmasters ✓"));
-    else {
+    if (added.has(e.id)) {
+      // Undo: the weekend goes unless units are booked for it (then it stays, without the event).
+      const w = data.weekends.find((x) => x.eventId === e.id), side = el("div", "ev-done"), undo = el("button", "btn ghost", "Undo");
+      undo.type = "button";
+      undo.onclick = async () => {
+        if (!undo.dataset.sure) {
+          undo.dataset.sure = "1";
+          undo.textContent = w && w.units.length ? "Tap again: keeps the weekend for its units" : w && (w.primary || w.secondary) ? "Tap again: removes the weekend and its sign-ups" : "Tap again to undo";
+          return;
+        }
+        undo.disabled = true;
+        try { draw(await call("/event-delete", { camp: camp(), eventId: e.id })); } catch (err) { say("loadMsg", err.message); undo.disabled = false; }
+      };
+      side.append(el("span", "tag", "Needs campmasters ✓"), undo);
+      row.append(side);
+    } else {
       const b = el("button", "btn", "Needs campmasters");
       b.type = "button";
       b.onclick = async () => { b.disabled = true; try { draw(await call("/event", { camp: camp(), eventId: e.id })); } catch (err) { say("loadMsg", err.message); b.disabled = false; } };
