@@ -13,7 +13,7 @@ const clock = new Date("2027-03-03T15:00:00Z"); // a Wednesday
 const EVENTS = { fasr: { council: [{ id: "council-77", title: "Spring Camporee", start: "2027-03-19", end: "2027-03-21" }], heartland: [] } };
 
 function setup() {
-  const stores = { units: memory(), weekends: memory(), profiles: memory() };
+  const stores = { units: memory(), weekends: memory(), profiles: memory(), settings: memory() };
   const service = createSchedule({ ...stores, events: async (camp) => EVENTS[camp] || { council: [], heartland: [] } }, () => clock);
   const call = (user, roles, action, body) => scheduleRequest(service, { method: body ? "POST" : "GET", action, principal: header(user, roles), contentType: "application/json", body });
   return { stores, service, call };
@@ -87,13 +87,20 @@ test("campmasters sign up for Primary or Secondary, once each", async () => {
   assert.strictEqual((await call("ana", CM, "signup", { weekendId: wk, slot: "primary" })).status, 400, "needs a name and phone the first time");
   r = await call("ana", CM, "signup", { weekendId: wk, slot: "primary", name: "Ana Ruiz", phone: "8135550199" });
   assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-  assert.deepStrictEqual({ name: r.body.weekends[0].primary.name, mine: r.body.weekends[0].primary.mine }, { name: "Ana Ruiz", mine: true });
-  assert.strictEqual(r.body.weekends[0].units[0].phone, "(813) 555-0101", "now they see the leader's contact");
+  assert.deepStrictEqual({ name: r.body.weekends[0].primary.name, mine: r.body.weekends[0].primary.mine, pending: r.body.weekends[0].primary.pending }, { name: "Ana Ruiz", mine: true, pending: true });
+  assert.strictEqual(r.body.weekends[0].units[0].phone, undefined, "no leader contacts while waiting for approval");
+  assert.strictEqual((await call("cm", CM, "review", { weekendId: wk, slot: "primary", approve: true })).status, 404, "campmasters can't approve");
+  r = await call("co", COORD, "review", { weekendId: wk, slot: "primary", approve: true });
+  assert.strictEqual(r.body.weekends[0].primary.pending, false);
+  r = await call("ana", CM, "");
+  assert.strictEqual(r.body.weekends[0].units[0].phone, "(813) 555-0101", "approved: now they see the leader's contact");
   assert.strictEqual(stores.profiles.map.size, 1, "their name and phone are saved");
   assert.strictEqual((await call("ana", CM, "signup", { weekendId: wk, slot: "secondary" })).status, 400, "not both slots");
   assert.strictEqual((await call("bo", CM, "signup", { weekendId: wk, slot: "primary", name: "Bo", phone: "8135550111" })).status, 409, "taken");
   r = await call("bo", CM, "signup", { weekendId: wk, slot: "secondary", name: "Bo Diaz", phone: "8135550111" });
   assert.strictEqual(r.body.weekends[0].secondary.name, "Bo Diaz");
+  await call("co", COORD, "review", { weekendId: wk, slot: "secondary", approve: true });
+  r = await call("bo", CM, "");
   assert.strictEqual(r.body.weekends[0].primary.phone, "(813) 555-0199", "a working campmaster sees their partner's phone");
   assert.strictEqual((await call("cy", ["campmaster_cs"], "signup", { weekendId: wk, slot: "primary" })).status, 404, "other camps can't");
   r = await call("ana", CM, "drop", { weekendId: wk });
@@ -160,4 +167,52 @@ test("a coordinator can undo Needs campmasters for an event", async () => {
   assert.strictEqual(r.body.weekends.length, 1);
   assert.deepStrictEqual([r.body.weekends[0].eventId, r.body.weekends[0].title, r.body.weekends[0].units.length], ["", "", 1]);
   assert.strictEqual((await call("co", COORD, "event-delete", { camp: "fasr", eventId: "council-77" })).status, 200, "undoing twice is harmless");
+});
+
+test("sign-ups wait for a coordinator: declined frees the spot, and only approved campmasters show publicly", async () => {
+  const { call, stores, service } = setup();
+  let r = await call("co", COORD, "unit", unit({ arrive: "2027-03-02", depart: "2027-03-04" })); // covers "today"
+  const wk = r.body.weekends[0].id;
+  await call("ana", CM, "signup", { weekendId: wk, slot: "primary", name: "Ana Ruiz", phone: "8135550199" });
+  const cms = createCampmasters(memory(), () => clock, stores.profiles, (camp) => service.onDuty(camp));
+  assert.deepStrictEqual((await cms.publicList("fasr")).body.campmasters, [], "waiting: not on the public list");
+  assert.strictEqual((await call("bo", CM, "signup", { weekendId: wk, slot: "primary", name: "Bo", phone: "8135550111" })).status, 409, "the spot is held while waiting");
+  r = await call("co", COORD, "review", { weekendId: wk, slot: "primary", approve: false });
+  assert.strictEqual(r.body.weekends[0].primary, null, "declined: the spot is open again");
+  assert.strictEqual((await call("co", COORD, "review", { weekendId: wk, slot: "primary", approve: true })).status, 400, "nothing to approve");
+  await call("ana", CM, "signup", { weekendId: wk, slot: "primary" });
+  await call("co", COORD, "review", { weekendId: wk, slot: "primary", approve: true });
+  assert.deepStrictEqual((await cms.publicList("fasr")).body.campmasters.map((c) => c.name), ["Ana Ruiz"], "approved: shows publicly");
+  // A coordinator's own assignment needs no approval.
+  await stores.profiles.put("p9", { id: "p9", camp: "fasr", name: "Cal Ng", phone: "(813) 555-0122", owner: "" });
+  r = await call("co", COORD, "assign", { weekendId: wk, slot: "secondary", personId: "p9" });
+  assert.strictEqual(r.body.weekends[0].secondary.pending, false);
+});
+
+test("a campmaster holds at most the camp's limit of weekends; weekends within 30 days don't count", async () => {
+  const { call } = setup();
+  // Clock is 2027-03-03. Five weekends well out (April-May), and one this week.
+  const far = ["2027-04-09", "2027-04-16", "2027-04-23", "2027-04-30", "2027-05-07"];
+  for (const [i, d] of far.entries()) await call("co", COORD, "unit", unit({ number: String(100 + i), arrive: d, depart: new Date(Date.parse(d) + 2 * 86400000).toISOString().slice(0, 10) }));
+  let r = await call("co", COORD, "unit", unit({ number: "9", arrive: "2027-03-05", depart: "2027-03-07" }));
+  const ids = Object.fromEntries(r.body.weekends.map((w) => [w.start, w.id]));
+  assert.strictEqual(r.body.rules.fasr.limit, 3);
+  const sign = (d, slot = "primary") => call("ana", CM, "signup", { weekendId: ids[d], slot, name: "Ana", phone: "8135550199" });
+  for (const d of far.slice(0, 3)) assert.strictEqual((await sign(d)).status, 200);
+  r = await sign(far[3]);
+  assert.strictEqual(r.status, 400, "a fourth far-out weekend is over the limit");
+  assert.match(r.body.error, /up to 3 weekends/);
+  assert.strictEqual((await sign("2027-03-05")).status, 200, "a weekend in the next 30 days doesn't count");
+  r = await call("ana", CM, "");
+  assert.strictEqual(r.body.me.held.fasr, 3);
+  // Dropping one frees room; a coordinator can raise the limit.
+  await call("ana", CM, "drop", { weekendId: ids[far[0]] });
+  assert.strictEqual((await sign(far[3])).status, 200);
+  assert.strictEqual((await sign(far[4])).status, 400);
+  assert.strictEqual((await call("cm", CM, "rules", { camp: "fasr", limit: 9 })).status, 403, "campmasters can't change it");
+  assert.strictEqual((await call("co", COORD, "rules", { camp: "fasr", limit: 0 })).status, 400);
+  r = await call("co", COORD, "rules", { camp: "fasr", limit: 4 });
+  assert.strictEqual(r.body.rules.fasr.limit, 4);
+  assert.strictEqual(r.body.rules.cs.limit, 3, "per camp");
+  assert.strictEqual((await sign(far[4])).status, 200);
 });

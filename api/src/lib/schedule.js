@@ -8,7 +8,8 @@
 //          programs: { <area>: { youth, adult } }, buildings: [<building>], notes } (the Unit Check-In form's fields).
 //
 // Roles (see roles.js): coordinator / coordinator_<camp> (and camp admins) add units, mark events, assign campmasters.
-// campmaster / campmaster_<camp> sign themselves up for a weekend as Primary or Secondary, or drop it.
+// campmaster / campmaster_<camp> sign themselves up for a weekend as Primary or Secondary (held until a coordinator
+// approves it), or drop it.
 // The leader's phone and email are shown to coordinators, and to a campmaster only for a weekend they've signed up for.
 const { randomUUID } = require("node:crypto");
 const CAMPS = require("./camps");
@@ -32,6 +33,9 @@ const CAMPSITES = {
 };
 const SLOTS = ["primary", "secondary"];
 const MAX_UNITS = 2000, MAX_WEEKENDS = 600;
+// Sign-up rules, per camp (a coordinator can change the limit): how many weekends one campmaster may hold at a time.
+// Weekends starting within SOON_DAYS don't count, so last-minute gaps can always be filled.
+const DEFAULT_LIMIT = 3, SOON_DAYS = 30;
 
 const todayEastern = (now) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
@@ -88,8 +92,9 @@ function cleanUnit(v, today) {
   return { value: { camp, type, number, arrive, depart, campsite, youth, adults, leader, phone, email, programs, buildings, notes: text(v.notes, 500) } };
 }
 
-// store: { units, weekends, profiles } (tablestore.js); events(camp) -> { council: [], heartland: [] } (feeds.js)
-function createSchedule({ units, weekends, profiles, events }, now = () => new Date()) {
+// store: { units, weekends, profiles, settings } (tablestore.js); events(camp) -> { council: [], heartland: [] } (feeds.js)
+// settings: one record per camp, { camp, limit }. Optional (defaults apply).
+function createSchedule({ units, weekends, profiles, events, settings = null }, now = () => new Date()) {
   const read = async (s) => (await s.list()).map((r) => r.data);
   const today = () => todayEastern(now());
   const stamp = (o, who) => Object.assign(o, { updated: now().toISOString(), updatedBy: who.user });
@@ -115,6 +120,13 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
     await weekends.put(id, stamp({ id, camp, start, end, title: "", eventId: "", primary: null, secondary: null }, who));
     return id;
   }
+  const rules = async () => {
+    const saved = settings ? Object.fromEntries((await read(settings)).map((r) => [r.camp, r])) : {};
+    return Object.fromEntries(Object.keys(CAMPS).map((c) => [c, { limit: (saved[c] && saved[c].limit) || DEFAULT_LIMIT, soonDays: SOON_DAYS }]));
+  };
+  const soonCutoff = () => new Date(Date.parse(today()) + SOON_DAYS * 86400000).toISOString().slice(0, 10);
+  // The weekends a campmaster holds (waiting or approved) that count toward the limit: not over, and not starting soon.
+  const counted = (all, camp, user) => all.filter((w) => w.camp === camp && w.end >= today() && w.start > soonCutoff() && SLOTS.some((s) => w[s] && w[s].user === user)).length;
   const myProfile = async (camp, user) => (await read(profiles)).find((p) => (p.camp || "fasr") === camp && p.owner === user) || null;
 
   async function view(who) {
@@ -124,8 +136,9 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
     const list = all.filter((w) => camps.includes(w.camp) && w.end >= (who.coordinate.includes(w.camp) ? recent : t)).sort((a, b) => a.start.localeCompare(b.start));
     const shown = list.map((w) => {
       const coord = who.coordinate.includes(w.camp);
-      const mine = SLOTS.some((s) => w[s] && w[s].user && w[s].user === who.user);
-      const slot = (s) => (w[s] ? { name: w[s].name, phone: coord || mine ? w[s].phone : "", mine: !!w[s].user && w[s].user === who.user } : null);
+      // Working this weekend: signed up and approved. (A sign-up waiting for approval doesn't show the leader contacts yet.)
+      const mine = SLOTS.some((s) => w[s] && w[s].user && w[s].user === who.user && !w[s].pending);
+      const slot = (s) => (w[s] ? { name: w[s].name, phone: coord || mine ? w[s].phone : "", mine: !!w[s].user && w[s].user === who.user, pending: !!w[s].pending } : null);
       const own = us.filter((u) => u.weekendId === w.id).sort((a, b) => a.arrive.localeCompare(b.arrive) || a.number.localeCompare(b.number));
       return {
         id: w.id, camp: w.camp, start: w.start, end: w.end, title: w.title, eventId: w.eventId,
@@ -138,7 +151,8 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
     const me = {};
     for (const c of who.signup) { const p = await myProfile(c, who.user); me[c] = p ? { name: p.name, phone: p.phone } : null; }
     const campsites = [...new Set(us.filter((u) => who.coordinate.includes(u.camp) && u.campsite).map((u) => u.campsite))].sort();
-    return reply(200, { me: { user: who.user, coordinate: who.coordinate, signup: who.signup, profiles: me }, programs: PROGRAMS, buildings: BUILDINGS, unitTypes: UNIT_TYPES, weekends: shown, people, campsites, campsiteList: CAMPSITES });
+    const held = Object.fromEntries(who.signup.map((c) => [c, counted(all, c, who.user)]));
+    return reply(200, { me: { user: who.user, coordinate: who.coordinate, signup: who.signup, profiles: me, held }, rules: await rules(), programs: PROGRAMS, buildings: BUILDINGS, unitTypes: UNIT_TYPES, weekends: shown, people, campsites, campsiteList: CAMPSITES });
   }
 
   const coordinates = (who, camp) => who.coordinate.includes(camp);
@@ -228,6 +242,25 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
       return view(who);
     },
 
+    // Coordinator: the sign-up limit for their camp (1 to 20 weekends at a time).
+    async saveRules(who, body) {
+      const camp = text(body && body.camp, 8) || "fasr", limit = Number(body && body.limit);
+      if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
+      if (!Number.isInteger(limit) || limit < 1 || limit > 20) return fail(400, "Pick a limit from 1 to 20.");
+      if (!settings) return fail(503, "Settings can't be saved right now.");
+      await settings.put(camp, stamp({ camp, limit }, who));
+      return view(who);
+    },
+
+    // Coordinator: approve a campmaster's sign-up, or decline it (which frees the spot).
+    async review(who, body) {
+      const w = (await read(weekends)).find((x) => x.id === (body && body.weekendId)), slot = body && body.slot;
+      if (!w || !coordinates(who, w.camp)) return fail(404, "That weekend was not found.");
+      if (!SLOTS.includes(slot) || !w[slot] || !w[slot].pending) return fail(400, "There's no sign-up waiting there. Reload the page.");
+      await weekends.put(w.id, stamp({ ...w, [slot]: body.approve ? { ...w[slot], pending: false } : null }, who));
+      return view(who);
+    },
+
     // Coordinator: add or update a campmaster they can assign (shared with the campmaster desk's saved people).
     // owner: the person's GitHub username, if they have one, so their own sign-ups match this record.
     async savePerson(who, body) {
@@ -265,6 +298,11 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
       if (w[slot] && w[slot].user !== who.user) return fail(409, "Someone has already taken that spot. Reload the page.");
       const other = SLOTS.find((s) => s !== slot);
       if (w[other] && w[other].user === who.user) return fail(400, "You're already the " + other + " campmaster this weekend.");
+      // The limit: weekends further out than SOON_DAYS count; this one too, unless it starts soon (or they already hold it).
+      const limit = (await rules())[w.camp].limit, all = await read(weekends);
+      if (w.start > soonCutoff() && !(w[slot] && w[slot].user === who.user) && counted(all, w.camp, who.user) >= limit) {
+        return fail(400, "You can hold up to " + limit + (limit === 1 ? " weekend" : " weekends") + " at a time. Weekends in the next " + SOON_DAYS + " days don't count, so you can still pick up one of those.");
+      }
       let p = await myProfile(w.camp, who.user);
       if (!p) {
         const name = text(body.name, 60), phone = phoneOf(body.phone);
@@ -272,7 +310,8 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
         p = { id: randomUUID(), camp: w.camp, name, phone, owner: who.user };
         await profiles.put(p.id, p);
       }
-      await weekends.put(w.id, stamp({ ...w, [slot]: { user: who.user, name: p.name, phone: p.phone } }, who));
+      // Held for them, waiting for a coordinator to approve it.
+      await weekends.put(w.id, stamp({ ...w, [slot]: { user: who.user, name: p.name, phone: p.phone, pending: true } }, who));
       return view(who);
     },
 
@@ -285,11 +324,11 @@ function createSchedule({ units, weekends, profiles, events }, now = () => new D
       return view(who);
     },
 
-    // For the public campmaster list: who is signed up for a weekend that covers today.
+    // For the public campmaster list: who is on (approved) for a weekend that covers today.
     async onDuty(camp) {
       const t = today();
       return (await read(weekends)).filter((w) => w.camp === camp && w.start <= t && w.end >= t)
-        .flatMap((w) => SLOTS.filter((s) => w[s]).map((s) => ({ name: w[s].name, phone: w[s].phone, starts: w.start, expires: w.end, role: s })));
+        .flatMap((w) => SLOTS.filter((s) => w[s] && !w[s].pending).map((s) => ({ name: w[s].name, phone: w[s].phone, starts: w.start, expires: w.end, role: s })));
     },
   };
 }
@@ -301,8 +340,8 @@ async function scheduleRequest(service, { method, action, principal: header, con
   if (method === "GET") return action ? fail(404, "Not found.") : service.view(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   const b = body && typeof body === "object" ? body : {};
-  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", person: "savePerson", "person-delete": "removePerson" };
+  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", rules: "saveRules", person: "savePerson", "person-delete": "removePerson" };
   return routes[action] ? service[routes[action]](who, b) : fail(404, "Not found.");
 }
 
-module.exports = { createSchedule, scheduleRequest, scheduleUser, cleanUnit, PROGRAMS, BUILDINGS, UNIT_TYPES, CAMPSITES };
+module.exports = { createSchedule, scheduleRequest, scheduleUser, cleanUnit, PROGRAMS, BUILDINGS, UNIT_TYPES, CAMPSITES, DEFAULT_LIMIT, SOON_DAYS };

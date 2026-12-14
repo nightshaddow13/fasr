@@ -184,11 +184,9 @@ async function staffRequest(service, { method, action, principal, contentType, b
   if (method === "GET") return action ? fail(404, "Not found.") : service.list(who);
   // Requiring JSON stops other websites from posting with a signed-in user's cookie.
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
-  if (!action) return service.save(who, body);
-  if (action === "bulk") return service.bulk(who, body);
+  // Campmasters are now added by a coordinator, or by signing up for a weekend (schedule.js). Old listings can still be removed.
+  if (!action || action === "bulk" || action === "profile" || action === "profile-delete") return fail(410, "Campmasters are added on the campmaster schedule now, or by signing up for a weekend.");
   if (action === "delete") return service.remove(who, body);
-  if (action === "profile") return service.saveProfile(who, body);
-  if (action === "profile-delete") return service.removeProfile(who, body);
   return fail(404, "Not found.");
 }
 

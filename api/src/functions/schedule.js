@@ -13,7 +13,7 @@ function service() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
   const table = TableClient.fromConnectionString(conn, "fasr");
-  return createSchedule({ units: tableStore(table, "units"), weekends: tableStore(table, "weekends"), profiles: tableStore(table, "cmprofiles"), events });
+  return createSchedule({ units: tableStore(table, "units"), weekends: tableStore(table, "weekends"), profiles: tableStore(table, "cmprofiles"), settings: tableStore(table, "schedrules"), events });
 }
 
 // GET /api/staff/schedule, POST /api/staff/schedule/{unit|unit-delete|event|weekend-delete|assign|signup|drop}

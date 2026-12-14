@@ -1,6 +1,6 @@
 "use strict";
 // Campmaster schedule (coordinators): units coming to camp, the weekends they make, events that need campmasters,
-// and who is Primary and Secondary each weekend. The server decides what you may do; this page only reflects it.
+// who is Primary and Secondary each weekend, and approving campmasters' sign-ups. The server decides what you may do; this page only reflects it.
 let data = null, editing = null, editingPerson = null;
 const asked = new URLSearchParams(location.search).get("camp");
 if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
@@ -137,6 +137,22 @@ function weekendCard(w) {
   const people = data.people.filter((p) => p.camp === w.camp);
   for (const [slot, label] of [["primary", "Primary"], ["secondary", "Secondary"]]) {
     const cur = w[slot], wrap = el("div", "slot");
+    if (cur && cur.pending) {
+      // A campmaster signed up: approve it, or decline (which frees the spot).
+      wrap.classList.add("pending");
+      wrap.append(el("div", "small strong", label), el("div", "", cur.name), telLink(cur.phone), el("div", "small waiting", "Signed up, waiting for you to approve"));
+      const row = el("div", "row"), yes = el("button", "btn", "Approve"), no = el("button", "btn danger", "Decline");
+      yes.type = no.type = "button";
+      yes.onclick = async () => { yes.disabled = true; try { draw(await call("/review", { weekendId: w.id, slot, approve: true })); } catch (e) { say("loadMsg", e.message); yes.disabled = false; } };
+      no.onclick = async () => {
+        if (!no.dataset.sure) { no.dataset.sure = "1"; no.textContent = "Tap again to decline"; return; }
+        try { draw(await call("/review", { weekendId: w.id, slot, approve: false })); } catch (e) { say("loadMsg", e.message); }
+      };
+      row.append(yes, no);
+      wrap.append(row);
+      slots.append(wrap);
+      continue;
+    }
     const pick = el("select");
     pick.setAttribute("aria-label", label + " campmaster");
     pick.append(Object.assign(el("option", "", cur ? "— Clear —" : "Open: pick someone"), { value: "" }));
@@ -245,8 +261,13 @@ function draw(d) {
   $("sites").replaceChildren(...d.campsites.map((s) => Object.assign(el("option"), { value: s })));
   drawSites();
   drawPeople();
+  const rule = d.rules[camp()];
+  if (document.activeElement !== $("rLimit")) $("rLimit").value = rule.limit;
+  $("rulesNote").textContent = "Waiting and approved sign-ups both count. Weekends starting in the next " + rule.soonDays + " days don't, so campmasters can always fill a last-minute gap. Your own assignments aren't limited.";
   const list = d.weekends.filter((w) => w.camp === camp());
   $("weekends").replaceChildren(...list.map(weekendCard));
+  const waiting = list.reduce((n, w) => n + ["primary", "secondary"].filter((s) => w[s] && w[s].pending).length, 0);
+  if (waiting) $("weekends").prepend(el("p", "msg waiting-note", waiting + (waiting === 1 ? " sign-up is" : " sign-ups are") + " waiting for you to approve."));
   if (!list.length) $("weekends").append(el("p", "small", "No weekends yet. Add a unit or mark an event below."));
   $("desk").hidden = false;
   drawEvents();
@@ -267,6 +288,11 @@ $("personForm").addEventListener("submit", async (e) => {
     fillPerson(null);
     say("personMsg", was ? "Saved." : name + " added. Pick them on any weekend above.", true);
   } catch (err) { say("personMsg", err.message); }
+});
+$("rulesForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { draw(await call("/rules", { camp: camp(), limit: Number($("rLimit").value) })); say("rulesMsg", "Saved.", true); }
+  catch (err) { say("rulesMsg", err.message); }
 });
 $("clearPerson").onclick = () => { fillPerson(null); say("personMsg", ""); };
 $("pPhone").addEventListener("blur", () => { if ($("pPhone").value) $("pPhone").value = formatPhone($("pPhone").value); });
