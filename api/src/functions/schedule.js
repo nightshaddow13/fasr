@@ -4,6 +4,7 @@ const { TableClient } = require("@azure/data-tables");
 const { createSchedule, scheduleRequest } = require("../lib/schedule");
 const { createFeeds } = require("../lib/feeds");
 const { tableStore } = require("../lib/tablestore");
+const { send: pushSend } = require("../lib/push");
 
 const HEADERS = { "Cache-Control": "no-store" };
 const send = (r) => ({ status: r.status, headers: HEADERS, jsonBody: r.body });
@@ -13,7 +14,7 @@ function service() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
   const table = TableClient.fromConnectionString(conn, "fasr");
-  return createSchedule({ units: tableStore(table, "units"), weekends: tableStore(table, "weekends"), profiles: tableStore(table, "cmprofiles"), events });
+  return createSchedule({ units: tableStore(table, "units"), weekends: tableStore(table, "weekends"), profiles: tableStore(table, "cmprofiles"), settings: tableStore(table, "schedrules"), devices: tableStore(table, "staffpush"), send: pushSend, events });
 }
 
 // GET /api/staff/schedule, POST /api/staff/schedule/{unit|unit-delete|event|weekend-delete|assign|signup|drop}

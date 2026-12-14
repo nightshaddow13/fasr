@@ -5,11 +5,11 @@ const camp = ["fasr", "shsr", "cs", "cojb"].includes(asked) ? asked : "";
 const PAGES = { fasr: "flamingarrow", shsr: "sandhill", cs: "soule", cojb: "brorein" };
 if (camp) $("back").href = "/" + PAGES[camp] + "/";
 const ask = (path) => fetch(path, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-Promise.all([ask("/api/staff/campmasters"), ask("/api/staff/tradingpost"), ask("/api/staff/alerts"), ask("/.auth/me"), ask("/api/staff/schedule")]).then(([desk, hours, alerts, auth, schedule]) => {
+Promise.all([ask("/api/staff/tradingpost"), ask("/api/staff/alerts"), ask("/.auth/me"), ask("/api/staff/schedule")]).then(([hours, alerts, auth, schedule]) => {
   const query = camp ? "?camp=" + camp : "";
   const tools = [
     schedule && schedule.me.coordinate.length && ["Campmaster schedule", "Add the units coming to camp, mark events that need campmasters, and fill each weekend's Primary and Secondary.", "/coordinator.html" + query],
-    desk && ["Campmaster desk", "Sign up for a weekend, and add or update who is on duty and their phone number.", "/campmaster.html" + query],
+    schedule && schedule.me.signup.length && ["Campmaster sign-up", "Sign up to be a weekend's Primary or Secondary campmaster.", "/campmaster.html" + query],
     hours && ["Trading post hours", "Set the weekly hours shown on the camp page.", "/tradingpost.html" + query],
     alerts && ["Send an alert", "Post a notice on the camp page and notify phones.", "/sendalert.html" + query],
   ].filter(Boolean);

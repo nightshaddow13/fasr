@@ -1,6 +1,6 @@
 "use strict";
 // Campmaster schedule (coordinators): units coming to camp, the weekends they make, events that need campmasters,
-// and who is Primary and Secondary each weekend. The server decides what you may do; this page only reflects it.
+// who is Primary and Secondary each weekend, and approving campmasters' sign-ups. The server decides what you may do; this page only reflects it.
 let data = null, editing = null, editingPerson = null;
 const asked = new URLSearchParams(location.search).get("camp");
 if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
@@ -52,6 +52,7 @@ function fillUnit(u) {
   $("uSitePick").value = u ? u.campsite : "";
   $("uYouth").value = u ? u.youth : 0;
   $("uAdults").value = u ? u.adults : 0;
+  $("uStaff").value = u ? u.staff || 0 : 0;
   $("uLeader").value = u ? u.leader : "";
   $("uPhone").value = u ? u.phone : "";
   $("uEmail").value = u ? u.email : "";
@@ -73,7 +74,7 @@ function readUnit() {
   data.programs.forEach(([id]) => { if ($("p_" + id).checked) programs[id] = { youth: Number($("p_" + id + "_y").value || 0), adult: Number($("p_" + id + "_a").value || 0) }; });
   return {
     id: editing || undefined, camp: camp(), type: $("uType").value, number: $("uNumber").value.trim(), arrive: $("uArrive").value, depart: $("uDepart").value,
-    campsite: siteList() ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), leader: $("uLeader").value.trim(),
+    campsite: siteList() ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), staff: Number($("uStaff").value || 0), leader: $("uLeader").value.trim(),
     phone: $("uPhone").value.trim(), email: $("uEmail").value.trim(), programs, buildings: [...$("buildings").querySelectorAll("input:checked")].map((b) => b.value), notes: $("uNotes").value.trim(),
   };
 }
@@ -122,6 +123,28 @@ function drawPeople() {
 const programName = (id) => (data.programs.find(([p]) => p === id) || [id, id])[1];
 const buildingName = (id) => (data.buildings.find(([b]) => b === id) || [id, id])[1];
 
+const headcount = (t) => t.youth + " youth · " + t.adults + " adults · " + t.staff + " staff";
+// Expected attendance for the whole weekend (e.g. an event where not every unit is entered), or back to the units' totals.
+function attendanceEditor(w) {
+  const wrap = el("div", "attend"), open = el("button", "btn ghost", w.totals.adjusted ? "Change attendance" : "Adjust attendance");
+  open.type = "button";
+  const form = el("div", "attend-form");
+  form.hidden = true;
+  const field = (name, label) => { const d = el("div"), id = "a_" + w.id + "_" + name, i = Object.assign(el("input"), { type: "number", min: 0, max: 9999, id, value: w.totals[name] }); d.append(Object.assign(el("label", "", label), { htmlFor: id }), i); return [d, i]; };
+  const [dy, y] = field("youth", "Youth"), [da, a] = field("adults", "Adults"), [ds, st] = field("staff", "Staff");
+  const grid = el("div", "three"), row = el("div", "row"), save = el("button", "btn", "Save attendance"), back = el("button", "btn ghost", "Use unit totals");
+  save.type = back.type = "button";
+  back.hidden = !w.totals.adjusted;
+  grid.append(dy, da, ds);
+  row.append(save, back);
+  form.append(el("p", "small", "Expected for the whole weekend. This replaces the total from the units entered."), grid, row);
+  open.onclick = () => { form.hidden = !form.hidden; };
+  save.onclick = async () => { try { draw(await call("/attendance", { weekendId: w.id, youth: Number(y.value || 0), adults: Number(a.value || 0), staff: Number(st.value || 0) })); } catch (e) { say("loadMsg", e.message); } };
+  back.onclick = async () => { try { draw(await call("/attendance", { weekendId: w.id, clear: true })); } catch (e) { say("loadMsg", e.message); } };
+  wrap.append(open, form);
+  return wrap;
+}
+
 // One weekend: dates and event, the two campmaster spots, and its units.
 function weekendCard(w) {
   const box = el("div", "torn wk");
@@ -129,14 +152,29 @@ function weekendCard(w) {
   head.append(el("div", "name", range(w.start, w.end)));
   if (w.title) head.append(el("span", "tag", w.title));
   if (w.end < today()) head.append(el("span", "tag old", "Past"));
-  const youth = w.units.reduce((n, u) => n + u.youth, 0), adults = w.units.reduce((n, u) => n + u.adults, 0);
-  head.append(el("div", "small", w.units.length + (w.units.length === 1 ? " unit" : " units") + " · " + youth + " youth · " + adults + " adults"));
-  box.append(head);
+  head.append(el("div", "small", w.units.length + (w.units.length === 1 ? " unit" : " units") + " · " + headcount(w.totals) + (w.totals.adjusted ? " (adjusted; units entered: " + headcount(w.totals.fromUnits) + ")" : "")));
+  box.append(head, attendanceEditor(w));
 
   const slots = el("div", "slots");
   const people = data.people.filter((p) => p.camp === w.camp);
   for (const [slot, label] of [["primary", "Primary"], ["secondary", "Secondary"]]) {
     const cur = w[slot], wrap = el("div", "slot");
+    if (cur && cur.pending) {
+      // A campmaster signed up: approve it, or decline (which frees the spot).
+      wrap.classList.add("pending");
+      wrap.append(el("div", "small strong", label), el("div", "", cur.name), telLink(cur.phone), el("div", "small waiting", "Signed up, waiting for you to approve"));
+      const row = el("div", "row"), yes = el("button", "btn", "Approve"), no = el("button", "btn danger", "Decline");
+      yes.type = no.type = "button";
+      yes.onclick = async () => { yes.disabled = true; try { draw(await call("/review", { weekendId: w.id, slot, approve: true })); } catch (e) { say("loadMsg", e.message); yes.disabled = false; } };
+      no.onclick = async () => {
+        if (!no.dataset.sure) { no.dataset.sure = "1"; no.textContent = "Tap again to decline"; return; }
+        try { draw(await call("/review", { weekendId: w.id, slot, approve: false })); } catch (e) { say("loadMsg", e.message); }
+      };
+      row.append(yes, no);
+      wrap.append(row);
+      slots.append(wrap);
+      continue;
+    }
     const pick = el("select");
     pick.setAttribute("aria-label", label + " campmaster");
     pick.append(Object.assign(el("option", "", cur ? "— Clear —" : "Open: pick someone"), { value: "" }));
@@ -159,7 +197,7 @@ function weekendCard(w) {
     const ul = el("ul", "units");
     w.units.forEach((u) => {
       const li = el("li");
-      li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + " · " + u.youth + " youth, " + u.adults + " adults"));
+      li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
       const extra = [...Object.entries(u.programs || {}).map(([id, p]) => programName(id) + " (" + p.youth + "/" + p.adult + ")"), ...(u.buildings || []).map(buildingName)];
       if (extra.length) li.append(el("div", "small", extra.join(" · ")));
       li.append(el("div", "small", "Leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));
@@ -245,8 +283,15 @@ function draw(d) {
   $("sites").replaceChildren(...d.campsites.map((s) => Object.assign(el("option"), { value: s })));
   drawSites();
   drawPeople();
+  const rule = d.rules[camp()];
+  if (document.activeElement !== $("rLimit")) $("rLimit").value = rule.limit;
+  if (document.activeElement !== $("rSoon")) $("rSoon").value = rule.soonDays;
+  $("rulesNote").textContent = "Now: up to " + rule.limit + (rule.limit === 1 ? " weekend" : " weekends") + " each" + (rule.soonDays ? ", not counting weekends in the next " + rule.soonDays + " days" : "") + ". Waiting and approved sign-ups both count. Your own assignments aren't limited.";
+  drawNotify();
   const list = d.weekends.filter((w) => w.camp === camp());
   $("weekends").replaceChildren(...list.map(weekendCard));
+  const waiting = list.reduce((n, w) => n + ["primary", "secondary"].filter((s) => w[s] && w[s].pending).length, 0);
+  if (waiting) $("weekends").prepend(el("p", "msg waiting-note", waiting + (waiting === 1 ? " sign-up is" : " sign-ups are") + " waiting for you to approve."));
   if (!list.length) $("weekends").append(el("p", "small", "No weekends yet. Add a unit or mark an event below."));
   $("desk").hidden = false;
   drawEvents();
@@ -268,6 +313,28 @@ $("personForm").addEventListener("submit", async (e) => {
     say("personMsg", was ? "Saved." : name + " added. Pick them on any weekend above.", true);
   } catch (err) { say("personMsg", err.message); }
 });
+$("rulesForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try { draw(await call("/rules", { camp: camp(), limit: Number($("rLimit").value), soonDays: Number($("rSoon").value) })); say("rulesMsg", "Saved.", true); }
+  catch (err) { say("rulesMsg", err.message); }
+});
+// Sign-up notices on this device, for the camp being worked on.
+let device = null;
+async function drawNotify() {
+  $("nSignupsLabel").textContent = "Notify me on this device when a campmaster signs up at " + $("fCamp").selectedOptions[0].text;
+  if (!data.push || !staffPush.supported) { $("nSignups").disabled = true; say("notifyMsg", !data.push ? "Notifications aren't set up on the site yet." : "This browser can't get notifications. On an iPhone, add this site to your home screen first."); return; }
+  if (!device) device = await staffPush.mine().catch(() => ({ coordinator: [], shifts: false }));
+  $("nSignups").checked = device.coordinator.includes(camp());
+}
+$("nSignups").addEventListener("change", async () => {
+  const on = $("nSignups").checked, camps = new Set(device ? device.coordinator : []);
+  on ? camps.add(camp()) : camps.delete(camp());
+  try {
+    device = await staffPush.set({ coordinator: [...camps], shifts: device ? device.shifts : false });
+    say("notifyMsg", on ? "On. You'll get a notification here when someone signs up." : "Off for this camp.", true);
+  } catch (e) { $("nSignups").checked = !on; say("notifyMsg", e.message); }
+});
+
 $("clearPerson").onclick = () => { fillPerson(null); say("personMsg", ""); };
 $("pPhone").addEventListener("blur", () => { if ($("pPhone").value) $("pPhone").value = formatPhone($("pPhone").value); });
 $("uArrive").addEventListener("change", () => { if (!$("uDepart").value || $("uDepart").value < $("uArrive").value) $("uDepart").value = addDays($("uArrive").value, 2); });

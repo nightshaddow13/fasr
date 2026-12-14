@@ -33,11 +33,11 @@ Each camp has its own roles, so people only see and change their own camp. `<cam
 | Role | Can do |
 | --- | --- |
 | `campadmin` | Everything at every camp, including alerts to all camps |
-| `campadmin_<camp>` | At that camp: add, update and remove any campmaster listing, add a list, set trading post hours, send that camp's alerts |
-| `campmaster_<camp>` | Create, update and remove their own listing at that camp |
+| `campadmin_<camp>` | At that camp: everything a coordinator can do, set trading post hours, send that camp's alerts |
+| `campmaster_<camp>` | Sign up for a weekend at that camp as Primary or Secondary (`/campmaster`). A coordinator approves it; then they show on the camp page for that weekend. Up to the camp's limit of weekends at a time, so everyone gets a chance to volunteer (3 unless changed; weekends in the next 30 days don't count, also changeable). Can turn on camp alerts for their device, which then come automatically during their approved shifts |
 | `tradingpost_<camp>` | Set trading post hours for that camp |
-| `campmaster`, `tradingpost` | Like the two above, but for any camp. Campmasters also sign up for weekends as Primary or Secondary on the campmaster desk, and then show on the camp page for that weekend |
-| `coordinator` | Campmaster scheduling at every camp: add the units coming to camp, mark calendar events that need campmasters, and assign each weekend's Primary and Secondary (`/coordinator`). Camp admins can do this too |
+| `campmaster`, `tradingpost` | Like the two above, but for any camp |
+| `coordinator` | Campmaster scheduling at every camp (`/coordinator`): add the units coming to camp, mark calendar events that need campmasters, add campmasters, assign each weekend's Primary and Secondary, approve or decline sign-ups, set the sign-up rules, and get a notification on their device when someone signs up. Camp admins can do this too |
 | `coordinator_<camp>` | The same, at that camp |
 | `developer` | Sees the developer preview dashboard (bottom of the home page, and `/developer`) to preview any camp's weather, time, season and temperature. Camp admins (`campadmin`) see it too |
 

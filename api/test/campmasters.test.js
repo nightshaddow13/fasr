@@ -85,7 +85,13 @@ test("staff routing checks sign-in and content type", async () => {
   assert.strictEqual((await staffRequest(s, { ...base, principal: null })).status, 403);
   assert.strictEqual((await staffRequest(s, { ...base, contentType: "text/plain" })).status, 415);
   assert.strictEqual((await staffRequest(s, { ...base, action: "nope" })).status, 404);
-  assert.strictEqual((await staffRequest(s, base)).status, 200);
+  // Adding is done on the campmaster schedule now; the desk can only remove old listings.
+  assert.strictEqual((await staffRequest(s, base)).status, 410);
+  assert.strictEqual((await staffRequest(s, { ...base, action: "bulk", body: { entries: [entry()] } })).status, 410);
+  assert.strictEqual((await staffRequest(s, { ...base, action: "profile" })).status, 410);
+  await s.save(admin, entry());
+  const id = (await s.list(admin)).body.campmasters[0].id;
+  assert.strictEqual((await staffRequest(s, { ...base, action: "delete", body: { id } })).status, 200);
 });
 
 test("each camp has its own list, and older records count as Flaming Arrow", async () => {

@@ -2,7 +2,6 @@
 // Trading post hours, alerts and push notifications. Storage is the same table as the campmaster listings.
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
-const webpush = require("web-push");
 const { tableStore } = require("../lib/tablestore");
 const { createHours, staffRequest: hoursRequest } = require("../lib/hours");
 const { createAlerts, staffRequest: alertsRequest } = require("../lib/alerts");
@@ -16,9 +15,8 @@ const { principal } = require("../lib/roles");
 const HEADERS = { "Cache-Control": "no-store" };
 const send = (r, headers = HEADERS) => ({ status: r.status, headers, jsonBody: r.body });
 
-const vapid = { subject: process.env.VAPID_SUBJECT, pub: process.env.VAPID_PUBLIC_KEY, priv: process.env.VAPID_PRIVATE_KEY };
-const pushReady = !!(vapid.subject && vapid.pub && vapid.priv);
-if (pushReady) webpush.setVapidDetails(vapid.subject, vapid.pub, vapid.priv);
+const { send: pushSend, pushReady, vapid } = require("../lib/push");
+const { createSchedule } = require("../lib/schedule");
 
 // Feeds are shared between runs so their short caches work.
 const ids = Object.keys(CAMPS);
@@ -29,7 +27,9 @@ function services() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
   const table = TableClient.fromConnectionString(conn, "fasr");
-  const alerts = createAlerts({ alerts: tableStore(table, "alerts"), subs: tableStore(table, "push"), send: pushReady ? (sub, payload, options) => webpush.sendNotification(sub, payload, options) : null });
+  // Campmasters on an approved shift get the camp's alerts too, on the devices they turned on (schedule.js).
+  const schedule = createSchedule({ units: tableStore(table, "units"), weekends: tableStore(table, "weekends"), profiles: tableStore(table, "cmprofiles"), devices: tableStore(table, "staffpush"), events: async () => ({}) });
+  const alerts = createAlerts({ alerts: tableStore(table, "alerts"), subs: tableStore(table, "push"), send: pushSend, onDuty: { list: (camp) => schedule.dutyDevices(camp), gone: (id) => schedule.deviceGone(id) } });
   return {
     hours: createHours(tableStore(table, "tradingpost")),
     alerts,
