@@ -197,6 +197,6 @@
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'"
   },
-  "mimeTypes": { ".webmanifest": "application/manifest+json" },
+  "mimeTypes": { ".webmanifest": "application/manifest+json", ".gpx": "application/gpx+xml" },
   "platform": { "apiRuntime": "node:22" }
 }

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gpx xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" version="1.0" creator="Flaming Arrow Scout Reservation" xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd http://www.groundspeak.com/cache/1/0/1 http://www.groundspeak.com/cache/1/0/1/cache.xsd" xmlns="http://www.topografix.com/GPX/1/0" xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1">
+  <name>Flaming Arrow Scout Reservation geocaching course</name>
+  <desc>Five geocaches around the core of Flaming Arrow Scout Reservation, Lake Wales, Florida. Course by Frank, Elizabeth and Cameron Brown (T797).</desc>
+  <author>Flaming Arrow Scout Reservation</author>
+  <url>https://fasr.goss.quest/flamingarrow/activities.html#geocaching</url>
+  <time>2020-12-18T12:00:00Z</time>
+  <bounds minlat="27.900250" minlon="-81.451567" maxlat="27.904517" maxlon="-81.448783" />
+  <wpt lat="27.903667" lon="-81.451300">
+    <time>2020-11-07T12:00:00Z</time>
+    <name>FASR01</name>
+    <desc>FASR Geocache 1 (White beads) by Frank Brown, Traditional Cache (1.5/1.5)</desc>
+    <url>https://fasr.goss.quest/flamingarrow/activities.html#geocaching</url>
+    <urlname>FASR Geocache 1 (White beads)</urlname>
+    <sym>Geocache</sym>
+    <type>Geocache|Traditional Cache</type>
+    <groundspeak:cache id="9001" available="True" archived="False">
+      <groundspeak:name>FASR Geocache 1 (White beads)</groundspeak:name>
+      <groundspeak:placed_by>Frank Brown (T797)</groundspeak:placed_by>
+      <groundspeak:owner>Frank Brown</groundspeak:owner>
+      <groundspeak:type>Traditional Cache</groundspeak:type>
+      <groundspeak:container>Small</groundspeak:container>
+      <groundspeak:difficulty>1.5</groundspeak:difficulty>
+      <groundspeak:terrain>1.5</groundspeak:terrain>
+      <groundspeak:country>United States</groundspeak:country>
+      <groundspeak:state>Florida</groundspeak:state>
+      <groundspeak:short_description html="False">Part of the Flaming Arrow Scout Reservation geocaching course. Start and end at Saunders Hall.</groundspeak:short_description>
+      <groundspeak:long_description html="False">Use the course map to reach the general area, then your GPS to find the cache. Sign the logbook; you may take a white bead to show you found it. Repack the cache as its instructions say and put it back where you found it. Some caches are in or around saw palmetto, so take care reaching in. This course is on camp property and isn't listed on geocaching.com, so log your find in the logbook. Maintenance: Frank Brown, febber87@yahoo.com.</groundspeak:long_description>
+      <groundspeak:encoded_hints>White beads</groundspeak:encoded_hints>
+    </groundspeak:cache>
+  </wpt>
+  <wpt lat="27.904517" lon="-81.449950">
+    <time>2020-11-07T12:00:00Z</time>
+    <name>FASR02</name>
+    <desc>FASR Geocache 2 (Yellow beads) by Frank Brown, Traditional Cache (1.5/1.5)</desc>
+    <url>https://fasr.goss.quest/flamingarrow/activities.html#geocaching</url>
+    <urlname>FASR Geocache 2 (Yellow beads)</urlname>
+    <sym>Geocache</sym>
+    <type>Geocache|Traditional Cache</type>
+    <groundspeak:cache id="9002" available="True" archived="False">
+      <groundspeak:name>FASR Geocache 2 (Yellow beads)</groundspeak:name>
+      <groundspeak:placed_by>Frank Brown (T797)</groundspeak:placed_by>
+      <groundspeak:owner>Frank Brown</groundspeak:owner>
+      <groundspeak:type>Traditional Cache</groundspeak:type>
+      <groundspeak:container>Small</groundspeak:container>
+      <groundspeak:difficulty>1.5</groundspeak:difficulty>
+      <groundspeak:terrain>1.5</groundspeak:terrain>
+      <groundspeak:country>United States</groundspeak:country>
+      <groundspeak:state>Florida</groundspeak:state>
+      <groundspeak:short_description html="False">Part of the Flaming Arrow Scout Reservation geocaching course. Start and end at Saunders Hall.</groundspeak:short_description>
+      <groundspeak:long_description html="False">Use the course map to reach the general area, then your GPS to find the cache. Sign the logbook; you may take a yellow bead to show you found it. Repack the cache as its instructions say and put it back where you found it. Some caches are in or around saw palmetto, so take care reaching in. This course is on camp property and isn't listed on geocaching.com, so log your find in the logbook. Maintenance: Frank Brown, febber87@yahoo.com.</groundspeak:long_description>
+      <groundspeak:encoded_hints>Yellow beads</groundspeak:encoded_hints>
+    </groundspeak:cache>
+  </wpt>
+  <wpt lat="27.902917" lon="-81.448783">
+    <time>2020-11-07T12:00:00Z</time>
+    <name>FASR03</name>
+    <desc>FASR Geocache 3 (Red beads) by Frank Brown, Traditional Cache (1.5/1.5)</desc>
+    <url>https://fasr.goss.quest/flamingarrow/activities.html#geocaching</url>
+    <urlname>FASR Geocache 3 (Red beads)</urlname>
+    <sym>Geocache</sym>
+    <type>Geocache|Traditional Cache</type>
+    <groundspeak:cache id="9003" available="True" archived="False">
+      <groundspeak:name>FASR Geocache 3 (Red beads)</groundspeak:name>
+      <groundspeak:placed_by>Frank Brown (T797)</groundspeak:placed_by>
+      <groundspeak:owner>Frank Brown</groundspeak:owner>
+      <groundspeak:type>Traditional Cache</groundspeak:type>
+      <groundspeak:container>Small</groundspeak:container>
+      <groundspeak:difficulty>1.5</groundspeak:difficulty>
+      <groundspeak:terrain>1.5</groundspeak:terrain>
+      <groundspeak:country>United States</groundspeak:country>
+      <groundspeak:state>Florida</groundspeak:state>
+      <groundspeak:short_description html="False">Part of the Flaming Arrow Scout Reservation geocaching course. Start and end at Saunders Hall.</groundspeak:short_description>
+      <groundspeak:long_description html="False">Use the course map to reach the general area, then your GPS to find the cache. Sign the logbook; you may take a red bead to show you found it. Repack the cache as its instructions say and put it back where you found it. Some caches are in or around saw palmetto, so take care reaching in. This course is on camp property and isn't listed on geocaching.com, so log your find in the logbook. Maintenance: Frank Brown, febber87@yahoo.com.</groundspeak:long_description>
+      <groundspeak:encoded_hints>Red beads</groundspeak:encoded_hints>
+    </groundspeak:cache>
+  </wpt>
+  <wpt lat="27.900250" lon="-81.451017">
+    <time>2020-11-07T12:00:00Z</time>
+    <name>FASR04</name>
+    <desc>FASR Geocache 4 (Green beads) by Frank Brown, Traditional Cache (1.5/1.5)</desc>
+    <url>https://fasr.goss.quest/flamingarrow/activities.html#geocaching</url>
+    <urlname>FASR Geocache 4 (Green beads)</urlname>
+    <sym>Geocache</sym>
+    <type>Geocache|Traditional Cache</type>
+    <groundspeak:cache id="9004" available="True" archived="False">
+      <groundspeak:name>FASR Geocache 4 (Green beads)</groundspeak:name>
+      <groundspeak:placed_by>Frank Brown (T797)</groundspeak:placed_by>
+      <groundspeak:owner>Frank Brown</groundspeak:owner>
+      <groundspeak:type>Traditional Cache</groundspeak:type>
+      <groundspeak:container>Small</groundspeak:container>
+      <groundspeak:difficulty>1.5</groundspeak:difficulty>
+      <groundspeak:terrain>1.5</groundspeak:terrain>
+      <groundspeak:country>United States</groundspeak:country>
+      <groundspeak:state>Florida</groundspeak:state>
+      <groundspeak:short_description html="False">Part of the Flaming Arrow Scout Reservation geocaching course. Start and end at Saunders Hall.</groundspeak:short_description>
+      <groundspeak:long_description html="False">Use the course map to reach the general area, then your GPS to find the cache. Sign the logbook; you may take a green bead to show you found it. Repack the cache as its instructions say and put it back where you found it. Some caches are in or around saw palmetto, so take care reaching in. This course is on camp property and isn't listed on geocaching.com, so log your find in the logbook. Maintenance: Frank Brown, febber87@yahoo.com.</groundspeak:long_description>
+      <groundspeak:encoded_hints>Green beads</groundspeak:encoded_hints>
+    </groundspeak:cache>
+  </wpt>
+  <wpt lat="27.902100" lon="-81.451567">
+    <time>2020-11-07T12:00:00Z</time>
+    <name>FASR05</name>
+    <desc>FASR Geocache 5 (Black beads) by Frank Brown, Traditional Cache (1.5/1.5)</desc>
+    <url>https://fasr.goss.quest/flamingarrow/activities.html#geocaching</url>
+    <urlname>FASR Geocache 5 (Black beads)</urlname>
+    <sym>Geocache</sym>
+    <type>Geocache|Traditional Cache</type>
+    <groundspeak:cache id="9005" available="True" archived="False">
+      <groundspeak:name>FASR Geocache 5 (Black beads)</groundspeak:name>
+      <groundspeak:placed_by>Frank Brown (T797)</groundspeak:placed_by>
+      <groundspeak:owner>Frank Brown</groundspeak:owner>
+      <groundspeak:type>Traditional Cache</groundspeak:type>
+      <groundspeak:container>Small</groundspeak:container>
+      <groundspeak:difficulty>1.5</groundspeak:difficulty>
+      <groundspeak:terrain>1.5</groundspeak:terrain>
+      <groundspeak:country>United States</groundspeak:country>
+      <groundspeak:state>Florida</groundspeak:state>
+      <groundspeak:short_description html="False">Part of the Flaming Arrow Scout Reservation geocaching course. Start and end at Saunders Hall.</groundspeak:short_description>
+      <groundspeak:long_description html="False">Use the course map to reach the general area, then your GPS to find the cache. Sign the logbook; you may take a black bead to show you found it. Repack the cache as its instructions say and put it back where you found it. Some caches are in or around saw palmetto, so take care reaching in. This course is on camp property and isn't listed on geocaching.com, so log your find in the logbook. Maintenance: Frank Brown, febber87@yahoo.com.</groundspeak:long_description>
+      <groundspeak:encoded_hints>Black beads</groundspeak:encoded_hints>
+    </groundspeak:cache>
+  </wpt>
+</gpx>
