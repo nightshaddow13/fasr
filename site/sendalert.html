@@ -26,6 +26,7 @@
   <p id="who" class="small">Loading…</p>
   <p class="msg" id="loadMsg" role="alert"></p>
   <div id="desk" hidden>
+    <section class="pane" id="send-tab" data-label="Send">
     <div class="torn">
       <label for="fCamp">Camp</label>
       <select id="fCamp"><option value="all">All camps</option><option value="fasr">Flaming Arrow Scout Reservation</option><option value="shsr">Sand Hill Scout Reservation</option><option value="cs">Camp Soule</option><option value="cojb">Camp Owen J. Brorein</option></select>
@@ -37,11 +38,13 @@
       <textarea id="fMessage" rows="3" maxlength="240"></textarea>
       <div class="checks"><label><input type="checkbox" id="fPush" checked> Also send a notification to phones that follow this camp</label></div>
       <p class="small" id="pushNote"></p>
-      <div class="row"><button class="btn" id="send">Send alert</button></div>
+      <div class="row sticky-save"><button class="btn" id="send">Send alert</button></div>
       <p class="msg" id="msg" role="status"></p>
     </div>
-    <h2><span>Recent alerts</span></h2>
+    </section>
+    <section class="pane" id="recent-tab" data-label="Recent alerts">
     <div class="grid" id="list"></div>
+    </section>
   </div>
   <p class="actions"><a class="btn ghost" href="/staff.html">Staff home</a></p>
 </main>
@@ -50,6 +53,7 @@
   <a target="_blank" rel="noopener" href="https://tampabayscouting.org/calendar">Council calendar</a>
 </div></footer>
 <script src="/js/common.js"></script>
+<script src="/js/panes.js"></script>
 <script src="/js/sendalert.js"></script>
 <script src="/js/appbar.js"></script>
 </body>

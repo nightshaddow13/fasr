@@ -29,44 +29,14 @@
   <p class="msg" id="loadMsg" role="alert"></p>
 
   <div id="desk" hidden>
-    <div class="torn notify-box" id="notifyBox">
-      <h3>Notifications</h3>
-      <label class="bld"><input type="checkbox" id="nSignups"> <span id="nSignupsLabel">Notify me on this device when a campmaster signs up</span></label>
-      <p class="msg" id="notifyMsg" role="status"></p>
-    </div>
-
-    <h2><span>Weekends</span></h2>
+    <section class="pane" id="weekends-tab" data-label="Weekends">
+      <p class="pane-tools"><button class="btn" type="button" data-go="unit-tab">+ Add a unit</button><button class="btn ghost" type="button" data-go="events-tab">Mark an event</button></p>
     <p class="small">Each weekend is made from the units coming to camp and the events you mark below. Pick a Primary and Secondary campmaster, or approve the campmasters who sign themselves up.</p>
     <div id="weekends"></div>
-
-    <h2><span>Sign-up rules</span></h2>
-    <form class="torn" id="rulesForm">
-      <p class="small">To give everyone a chance to volunteer, each campmaster can only hold a few weekends at a time. Weekends coming up soon don't count, so last-minute gaps can always be filled.</p>
-      <div class="two">
-        <div><label for="rLimit">Most weekends one campmaster can hold at a time</label><input id="rLimit" type="number" min="1" max="20"></div>
-        <div><label for="rSoon">Weekends starting within this many days don't count</label><input id="rSoon" type="number" min="0" max="120"></div>
-      </div>
-      <div class="row"><button class="btn" type="submit">Save</button></div>
-      <p class="small" id="rulesNote"></p>
-      <p class="msg" id="rulesMsg" role="status"></p>
-    </form>
-
-    <h2><span>Campmasters</span></h2>
-    <p class="small">The people you can put on a weekend. Add their GitHub username if they have one, so the weekends you give them show as theirs when they sign in. To sign themselves up they also need the campmaster role (ask the site admin).</p>
-    <form class="torn" id="personForm" autocomplete="off">
-      <h3 id="personTitle">Add a campmaster</h3>
-      <div class="two">
-        <div><label for="pName">Name</label><input id="pName" maxlength="60" required></div>
-        <div><label for="pPhone">Phone (shown on the public camp page while they're on duty)</label><input id="pPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100" required></div>
-      </div>
-      <label for="pOwner">GitHub username (optional)</label><input id="pOwner" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="e.g. jsmith">
-      <div class="row"><button class="btn" id="savePerson" type="submit">Add campmaster</button><button class="btn ghost" id="clearPerson" type="button">Clear</button></div>
-      <p class="msg" id="personMsg" role="status"></p>
-    </form>
-    <div class="grid" id="people"></div>
-
-    <h2><span id="unitTitle">Add a unit</span></h2>
+    </section>
+    <section class="pane" id="unit-tab" data-label="Add a unit">
     <form class="torn unit-form" id="unitForm" autocomplete="off">
+      <h3 id="unitTitle">Add a unit</h3>
       <div class="two">
         <div><label for="uType">Unit type</label><select id="uType"></select></div>
         <div><label for="uNumber">Unit number</label><input id="uNumber" maxlength="10" inputmode="numeric" required></div>
@@ -89,13 +59,46 @@
       <fieldset id="programBox"><legend>Program areas reserved</legend><p class="small">Tick each one and enter the number of youth and adults.</p><div id="programs" class="programs"></div></fieldset>
       <fieldset id="buildingBox"><legend>Buildings reserved</legend><div id="buildings" class="buildings"></div></fieldset>
       <label for="uNotes">Notes</label><textarea id="uNotes" rows="2" maxlength="500"></textarea>
-      <div class="row"><button class="btn" id="saveUnit" type="submit">Add unit</button><button class="btn ghost" id="clearUnit" type="button">Clear</button></div>
+      <div class="row sticky-save"><button class="btn" id="saveUnit" type="submit">Add unit</button><button class="btn ghost" id="clearUnit" type="button">Clear</button></div>
       <p class="msg" id="unitMsg" role="status"></p>
     </form>
-
-    <h2><span>Events on the calendar</span></h2>
+    </section>
+    <section class="pane" id="events-tab" data-label="Events">
     <p class="small">Mark an event that needs campmasters and it's added to the weekends above.</p>
     <div id="events" class="events-pick"><p class="small">Loading the calendar…</p></div>
+    </section>
+    <section class="pane" id="people-tab" data-label="Campmasters">
+    <p class="small">The people you can put on a weekend. Add their GitHub username if they have one, so the weekends you give them show as theirs when they sign in. To sign themselves up they also need the campmaster role (ask the site admin).</p>
+    <form class="torn" id="personForm" autocomplete="off">
+      <h3 id="personTitle">Add a campmaster</h3>
+      <div class="two">
+        <div><label for="pName">Name</label><input id="pName" maxlength="60" required></div>
+        <div><label for="pPhone">Phone (shown on the public camp page while they're on duty)</label><input id="pPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100" required></div>
+      </div>
+      <label for="pOwner">GitHub username (optional)</label><input id="pOwner" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="e.g. jsmith">
+      <div class="row sticky-save"><button class="btn" id="savePerson" type="submit">Add campmaster</button><button class="btn ghost" id="clearPerson" type="button">Clear</button></div>
+      <p class="msg" id="personMsg" role="status"></p>
+    </form>
+    <div class="grid" id="people"></div>
+    </section>
+    <section class="pane" id="settings-tab" data-label="Settings">
+    <div class="torn notify-box" id="notifyBox">
+      <h3>Notifications</h3>
+      <label class="bld"><input type="checkbox" id="nSignups"> <span id="nSignupsLabel">Notify me on this device when a campmaster signs up</span></label>
+      <p class="msg" id="notifyMsg" role="status"></p>
+    </div>
+      <h3 class="pane-sub">Sign-up rules</h3>
+    <form class="torn" id="rulesForm">
+      <p class="small">To give everyone a chance to volunteer, each campmaster can only hold a few weekends at a time. Weekends coming up soon don't count, so last-minute gaps can always be filled.</p>
+      <div class="two">
+        <div><label for="rLimit">Most weekends one campmaster can hold at a time</label><input id="rLimit" type="number" min="1" max="20"></div>
+        <div><label for="rSoon">Weekends starting within this many days don't count</label><input id="rSoon" type="number" min="0" max="120"></div>
+      </div>
+      <div class="row sticky-save"><button class="btn" type="submit">Save rules</button></div>
+      <p class="small" id="rulesNote"></p>
+      <p class="msg" id="rulesMsg" role="status"></p>
+    </form>
+    </section>
   </div>
 </main>
 <footer><div class="wrap">
@@ -104,6 +107,7 @@
 </div></footer>
 <script src="/js/common.js"></script>
 <script src="/js/staffpush.js"></script>
+<script src="/js/panes.js"></script>
 <script src="/js/coordinator.js"></script>
 <script src="/js/appbar.js"></script>
 </body>
