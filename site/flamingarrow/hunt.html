@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The Flaming Arrow Scout Reservation scavenger hunt: sixteen stops around camp, with answers that save as you go.">
+<title>Scavenger Hunt | Flaming Arrow Scout Reservation</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0b6674">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Camps">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+<link rel="stylesheet" href="/css/weather.css">
+<link rel="stylesheet" href="/css/notices.css">
+</head>
+<body data-beta-page data-camp="fasr" data-ranger="Mason Knowlton" data-ranger-phone="(863) 632-0389" data-name="Flaming Arrow Scout Reservation">
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <a href="/flamingarrow/"><img class="logo" src="/assets/logo.png" width="640" height="671" alt="Flaming Arrow Scout Reservation"></a>
+    <h1>Camp scavenger hunt</h1>
+    <a class="sos" href="/flamingarrow/activities.html">Things to do</a>
+  </div>
+</header>
+<p class="beta-locked-msg wrap">This page is still being tried out. <a href="/flamingarrow/">Back to the Flaming Arrow page</a></p>
+<main class="wrap hunt">
+  <p class="msg" id="loadMsg" role="alert"></p>
+
+  <section id="join" hidden>
+    <p id="intro" class="lead"></p>
+    <p id="links" class="actions"></p>
+    <div class="grid two-col">
+      <form class="torn" id="startForm">
+        <h3>Start the hunt</h3>
+        <label for="sName">Your name, or your patrol or unit name</label>
+        <input id="sName" autocomplete="name" maxlength="60" required>
+        <label for="sUnit">Unit <span class="small">(optional, like Troop 541)</span></label>
+        <input id="sUnit" maxlength="60">
+        <div class="actions"><button class="btn" type="submit">Start</button></div>
+        <p class="msg" id="startMsg" role="status"></p>
+      </form>
+      <form class="torn" id="resumeForm">
+        <h3>Continue where you left off</h3>
+        <label for="rName">Name you started with</label>
+        <input id="rName" maxlength="60" required>
+        <label for="rKey">Secret key</label>
+        <input id="rKey" maxlength="60" placeholder="like otter-canoe-42" autocapitalize="none" autocomplete="off" spellcheck="false" required>
+        <div class="actions"><button class="btn ghost" type="submit">Continue</button></div>
+        <p class="msg" id="resumeMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="torn keycard" id="keycard">
+      <p class="small">Playing as <b id="pName"></b> &middot; <button type="button" class="linklike" id="switch">Not you?</button></p>
+      <p class="keyline">Your secret key: <b id="pKey"></b></p>
+      <p class="small">Write it down or screenshot it. With your name and this key you can pick up on any phone.</p>
+      <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+      <p class="small" id="progressText"></p>
+      <p class="small saved" id="saveMsg" role="status"></p>
+    </div>
+    <p id="links2" class="actions"></p>
+    <div id="stops"></div>
+    <div class="torn finish" id="finishBox">
+      <h3>All done?</h3>
+      <p>Tap finish to let the hunt manager know you're done. You can still change answers afterward.</p>
+      <div class="actions"><button class="btn" type="button" id="finish">I'm finished</button></div>
+      <p class="msg" id="finishMsg" role="status"></p>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">
+  <a href="/flamingarrow/">Flaming Arrow camp page</a> &middot; <a href="/flamingarrow/activities.html">Things to do</a>
+</div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/hunt.js"></script>
+<script src="/js/pwa.js"></script>
+</body>
+</html>

@@ -171,3 +171,83 @@ body > footer{flex-shrink:0}
 .attend{margin:0 0 10px}
 .attend-form{margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.05)}
 @media (max-width:640px){.three{grid-template-columns:1fr 1fr 1fr;gap:0 8px}}
+/* Things to do (flamingarrow/activities.html, hunt.html) */
+.activities section{margin-bottom:26px}
+.grid.two-col{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.act-card h3{margin-top:0}
+.act-card.center{text-align:center}
+.act-card .qr{width:220px;height:220px;background:#fff;padding:8px;border-radius:8px;margin:6px auto;display:block}
+.act-map{width:100%;height:auto;border-radius:8px;display:block}
+.steps{padding-left:1.3em;margin:8px 0}.steps li{margin:4px 0}
+.caches{list-style:none;padding:0;margin:6px 0 12px}
+.caches li{padding:8px 0 8px 30px;position:relative;border-top:1px dashed rgba(0,0,0,.15)}
+.caches .bead{position:absolute;left:4px;top:12px;width:16px;height:16px;border-radius:50%;border:2px solid rgba(0,0,0,.35)}
+.bead.white{background:#fff}.bead.yellow{background:#f6d02f}.bead.red{background:#d33}.bead.green{background:#2e9b47}.bead.black{background:#222}
+.credits{margin-top:10px;opacity:.85}
+/* Beta features: hidden unless ?beta=true was opened on this device */
+[data-beta]{display:none !important}
+html.beta [data-beta]{display:revert !important}
+html.beta details[data-beta]{display:block !important}
+.beta-bar{position:relative;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 12px;background:#5b2a86;color:#fff;font-size:.9rem;text-align:center}
+.beta-bar b{background:#fff;color:#5b2a86;border-radius:4px;padding:1px 6px;margin-right:6px;letter-spacing:.04em;text-transform:uppercase;font-size:.75rem}
+.beta-bar button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:6px;padding:2px 10px;cursor:pointer;font:inherit}
+@media (max-width:600px){.beta-bar{font-size:.8rem;padding:5px 10px;gap:8px;flex-wrap:nowrap}.beta-bar .long{display:none}}
+.beta-tag{display:inline-block;background:#5b2a86;color:#fff;border-radius:4px;padding:0 6px;font-size:.7rem;vertical-align:middle;letter-spacing:.04em;text-transform:uppercase;margin-left:6px}
+body.beta-locked main,body.beta-locked header .sos:not(:first-of-type){display:none}
+body.beta-locked .beta-locked-msg{display:block}
+.beta-locked-msg{display:none;text-align:center;padding:40px 16px}
+/* Scavenger hunt (player) */
+.hunt .lead{font-size:1.05rem}
+.hunt form.torn label{display:block;font-weight:700;margin-top:8px}
+.keycard{margin:6px 0 14px}
+.keycard p{margin:.3em 0}
+.keyline{font-size:1.15rem;color:var(--ink)!important}
+.keyline b{white-space:nowrap;display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace;background:#fff6d6;border:2px dashed var(--flame);border-radius:8px;padding:2px 10px;letter-spacing:.02em}
+.progress{height:10px;background:rgba(0,0,0,.1);border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--flame),var(--ember));transition:width .4s}
+.saved{min-height:1.3em}
+.linklike{background:none;border:0;padding:0;color:var(--lake);text-decoration:underline;cursor:pointer;font:inherit}
+.stop .count{margin-left:10px;font-size:.8rem;background:rgba(0,0,0,.12);border-radius:10px;padding:1px 8px;vertical-align:middle;font-family:var(--body)}
+.stop .count.all{background:#2d6a31;color:#fff}
+.stop .count:empty{display:none}
+fieldset.q{border:0;border-top:1px dashed rgba(0,0,0,.18);margin:12px 0 0;padding:12px 0 0;min-width:0}
+fieldset.q legend{font-weight:700;padding:0;margin-bottom:6px;float:left;width:100%}
+fieldset.q legend+*{clear:both}
+fieldset.q .hint{margin:0 0 4px}
+fieldset.q .opt{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-radius:8px;cursor:pointer}
+fieldset.q .opt:hover{background:rgba(0,0,0,.04)}
+fieldset.q .opt input{width:20px;height:20px;margin:1px 0 0;flex:none}
+fieldset.q input:not([type]),fieldset.q textarea{width:100%;box-sizing:border-box}
+.note{background:#fff6d6;border-radius:8px;padding:8px 10px}
+.finish{margin-top:24px}
+/* Scavenger hunt scorecard (huntmaster.html) */
+.hm .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 14px}
+.hm .stat{background:var(--card);border-radius:10px;padding:10px 12px;box-shadow:0 2px 5px rgba(0,0,0,.15)}
+.hm .stat b{display:block;font-size:1.6rem;line-height:1.1}
+.hm .stat span{font-size:.85rem;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table.scores{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,.15)}
+.scores th,.scores td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(0,0,0,.08);vertical-align:middle}
+.scores th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.scores .rank{font-weight:800;font-size:1.1rem;text-align:center}
+.scores .score b{font-size:1.15rem}
+.scores .todo{font-weight:800;color:#8d2b1b}
+.scores tr.done td:first-child{box-shadow:inset 4px 0 #2d6a31}
+.scores .btn{padding:6px 12px;font-size:.85rem}
+.stopstrip{display:flex;gap:2px}
+.stopstrip span{width:12px;height:18px;border-radius:3px;background:rgba(0,0,0,.12)}
+.stopstrip span.part{background:var(--sun)}
+.stopstrip span.full{background:#2d6a31}
+.dstop,.kstop{margin:12px 0}
+.arow{border-left:5px solid rgba(0,0,0,.15);padding:6px 10px;margin:8px 0;border-radius:4px;background:rgba(0,0,0,.02)}
+.arow.right{border-color:#2d6a31}.arow.wrong{border-color:#8d2b1b}.arow.unmarked{border-color:var(--flame);background:#fff6d6}.arow.blank{opacity:.6}
+.arow .aq,.kq .aq{font-weight:700;font-size:.92rem}
+.arow .aa{margin:4px 0;white-space:pre-wrap}
+.atools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.atools .btn{padding:4px 12px;font-size:.82rem;min-height:0}
+.btn.ok{background:transparent;color:#2d6a31;border-color:#2d6a31}
+.kq{border-top:1px dashed rgba(0,0,0,.15);padding:8px 0}
+.kq select,.kq input:not([type]){width:100%;box-sizing:border-box;margin-top:4px}
+.kq .opt{display:flex;gap:8px;align-items:center;padding:3px 0}
+.kq .opt input{width:18px;height:18px;margin:0}
+@media (max-width:640px){.scores th:nth-child(6),.scores td:nth-child(6){display:none}}
