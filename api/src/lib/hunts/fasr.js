@@ -7,8 +7,8 @@ module.exports = {
   title: "Flaming Arrow Scavenger Hunt",
   intro: "This scavenger hunt introduces you to the camp, its facilities, and the training that lets units use different areas of camp. Answer from the clues at each stop, by asking staff, or by searching the council or national websites. Go in order or jump to different stops as you visit different areas of camp. In order, the route is about 1.85 miles.",
   links: [
-    { label: "FASR digital map", url: "https://maps.app.goo.gl/R4G8J2N7b4jokeRN9" },
-    { label: "Camp map (PDF)", url: "https://tampabayscouting.org/wp-content/uploads/2026/08/2026-Camp-Map-Flaming-Arrow-Scout-reservation.pdf" },
+    { label: "Digital camp map", url: "https://maps.app.goo.gl/R4G8J2N7b4jokeRN9" },
+    { label: "Printable camp map", url: "https://tampabayscouting.org/wp-content/uploads/2026/08/2026-Camp-Map-Flaming-Arrow-Scout-reservation.pdf" },
     { label: "Council camp page", url: "https://tampabayscouting.org/camps/flaming-arrow-scout-reservation" },
   ],
   stops: [

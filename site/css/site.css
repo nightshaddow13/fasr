@@ -251,3 +251,8 @@ table.scores{width:100%;border-collapse:collapse;background:var(--card);border-r
 .kq .opt{display:flex;gap:8px;align-items:center;padding:3px 0}
 .kq .opt input{width:18px;height:18px;margin:0}
 @media (max-width:640px){.scores th:nth-child(6),.scores td:nth-child(6){display:none}}
+.applist{list-style:none;padding:0;margin:8px 0 12px}.applist li{padding:4px 0}
+.hunt form.torn label:first-of-type{margin-top:4px}
+.hunt form.torn .actions{margin-top:18px}
+.hunt form.torn .msg:empty{display:none}
+.hunt form.torn h3{margin-bottom:6px}
