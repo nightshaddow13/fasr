@@ -185,9 +185,7 @@ body > footer{flex-shrink:0}
 .bead.white{background:#fff}.bead.yellow{background:#f6d02f}.bead.red{background:#d33}.bead.green{background:#2e9b47}.bead.black{background:#222}
 .credits{margin-top:10px;opacity:.85}
 /* Beta features: hidden unless ?beta=true was opened on this device */
-[data-beta]{display:none !important}
-html.beta [data-beta]{display:revert !important}
-html.beta details[data-beta]{display:block !important}
+html:not(.beta) [data-beta]{display:none !important}
 .beta-bar{position:relative;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px 12px;background:#5b2a86;color:#fff;font-size:.9rem;text-align:center}
 .beta-bar b{background:#fff;color:#5b2a86;border-radius:4px;padding:1px 6px;margin-right:6px;letter-spacing:.04em;text-transform:uppercase;font-size:.75rem}
 .beta-bar button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7);border-radius:6px;padding:2px 10px;cursor:pointer;font:inherit}

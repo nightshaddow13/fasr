@@ -1,5 +1,5 @@
 "use strict";
-// Beta layout for the camp pages (only with ?beta=true; see common.js). It rearranges the classic page instead of
+// Camp page layout. It rearranges the classic page markup instead of
 // replacing it, so the scripts that fill each part (home.js, hours.js, weather.js) keep working untouched:
 //   - "Right now" card at the top: weather, this weekend's campmasters, trading post open/closed
 //   - top buttons cut to Emergency and Maps, with small "All camps" and phone-alert links in the corners
@@ -8,7 +8,7 @@
 //   - on phones, a bottom tab bar: Now, Events, Do, Map, Help
 (() => {
   const main = document.querySelector("main");
-  if (!beta || !main || !$("cmList")) return;
+  if (!main || !$("cmList")) return;
   const hero = document.querySelector("header.hero .wrap");
   const fold = (title, id) => {
     const d = el("details", "fold");
