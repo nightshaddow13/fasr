@@ -48,6 +48,8 @@ Invite yourself as `campadmin` first.
 ### Beta features
 New features go out in beta first. Open any page with `?beta=true` (for example `https://fasr.goss.quest/flamingarrow/?beta=true`) and beta stays on for every page after that on that device, with a purple Beta bar at the top. Tap **Leave beta** on the bar, or open any page with `?beta=false`, to turn it off. In the code, anything marked `data-beta` is hidden unless beta is on, and a whole page marked `<body data-beta-page>` shows only to beta visitors. To make a feature final, remove those attributes.
 
+The phone tab bar on every other page comes from `js/appbar.js`: staff pages get Staff home plus the tools the account has; camp pages and pages that belong to a camp get that camp's tabs.
+
 Currently in beta: the Flaming Arrow scavenger hunt (the hunt page, and its cards on the camp and activities pages). The camp page layout (`js/simplify.js`) and the activities page are live for everyone.
 
 If you set up a custom domain (step 5), do it first so invitations use that domain.
