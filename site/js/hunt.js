@@ -120,6 +120,12 @@
       }
       s.questions.forEach((q) => card.append(question(q, ++n)));
       d.append(card);
+      // When the last unanswered question in a stop is answered, move on to the next stop that still has questions.
+      // Wait a moment after the last change so picking several checkboxes or fixing a typo doesn't jump away.
+      let wait = 0, wasDone = stopDone(s);
+      const later = () => { clearTimeout(wait); wait = setTimeout(() => { const done = stopDone(s); if (done && !wasDone) advance(s); wasDone = done; }, 1200); };
+      card.addEventListener("change", later);
+      card.addEventListener("input", () => clearTimeout(wait)); // still typing; a typed answer counts once the box is left ("change")
       d.addEventListener("toggle", () => { if (d.open) { const w = recall(); if (w) remember({ ...w, open: s.id }); } });
       if (saved && saved.open === s.id) d.open = true;
       return d;
@@ -130,6 +136,18 @@
     }
     if (me.finished) say("finishMsg", "Marked finished. Nice work!", true);
     progress();
+  }
+
+  const stopDone = (s) => s.questions.every((q) => has(answers[q.id]));
+  function advance(s) {
+    const i = hunt.stops.indexOf(s);
+    const next = hunt.stops.slice(i + 1).concat(hunt.stops.slice(0, i)).find((x) => !stopDone(x));
+    const here = document.querySelector('[data-stop="' + s.id + '"]');
+    if (!next) { here.open = false; $("finishBox").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    const box = document.querySelector('[data-stop="' + next.id + '"]');
+    here.open = false;
+    box.open = true;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function begin(d) {
