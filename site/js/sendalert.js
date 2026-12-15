@@ -34,6 +34,7 @@ function draw(data) {
     return box;
   });
   $("list").replaceChildren(...(cards.length ? cards : [el("p", "", "No alerts yet.")]));
+  if (window.paneCount) paneCount("recent-tab", data.alerts.filter((a) => Date.parse(a.expires) > now).length); // alerts showing now
 }
 $("fMessage").addEventListener("input", () => { $("count").textContent = $("fMessage").value.length + "/240"; });
 $("send").onclick = async () => {

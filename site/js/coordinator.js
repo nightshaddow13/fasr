@@ -108,7 +108,7 @@ function drawPeople() {
     box.append(el("div", "name", p.name), telLink(p.phone), el("div", "small", p.owner ? "GitHub: " + p.owner : "No GitHub username: assign them to weekends above"));
     const row = el("div", "row"), edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
     edit.type = remove.type = "button";
-    edit.onclick = () => { fillPerson(p); say("personMsg", ""); $("personTitle").scrollIntoView({ behavior: "smooth" }); };
+    edit.onclick = () => { fillPerson(p); say("personMsg", ""); showPane("people-tab"); $("personTitle").scrollIntoView({ behavior: "smooth" }); };
     remove.onclick = async () => {
       if (!remove.dataset.sure) { remove.dataset.sure = "1"; remove.textContent = "Tap again to remove"; return; }
       try { draw(await call("/person-delete", { id: p.id })); say("personMsg", "Removed " + p.name + ". Weekends they're on keep their name until you change them.", true); } catch (e) { say("personMsg", e.message); }
@@ -204,7 +204,7 @@ function weekendCard(w) {
       if (u.notes) li.append(el("div", "small", u.notes));
       const row = el("div", "row"), edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
       edit.type = remove.type = "button";
-      edit.onclick = () => { fillUnit(u); say("unitMsg", ""); $("unitTitle").scrollIntoView({ behavior: "smooth" }); };
+      edit.onclick = () => { fillUnit(u); say("unitMsg", ""); showPane("unit-tab"); $("unitTitle").scrollIntoView({ behavior: "smooth" }); };
       remove.onclick = async () => {
         if (!remove.dataset.sure) { remove.dataset.sure = "1"; remove.textContent = "Tap again to remove"; return; }
         try { draw(await call("/unit-delete", { id: u.id })); } catch (e) { say("loadMsg", e.message); }
@@ -292,7 +292,8 @@ function draw(d) {
   $("weekends").replaceChildren(...list.map(weekendCard));
   const waiting = list.reduce((n, w) => n + ["primary", "secondary"].filter((s) => w[s] && w[s].pending).length, 0);
   if (waiting) $("weekends").prepend(el("p", "msg waiting-note", waiting + (waiting === 1 ? " sign-up is" : " sign-ups are") + " waiting for you to approve."));
-  if (!list.length) $("weekends").append(el("p", "small", "No weekends yet. Add a unit or mark an event below."));
+  if (!list.length) $("weekends").append(el("p", "small", "No weekends yet. Add a unit or mark an event."));
+  if (window.paneCount) paneCount("weekends-tab", waiting); // sign-ups waiting for approval
   $("desk").hidden = false;
   drawEvents();
 }

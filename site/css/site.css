@@ -367,3 +367,30 @@ a.tab{text-decoration:none}
 .tile-badge{position:absolute;top:10px;right:34px;min-width:22px;height:22px;border-radius:11px;background:#c62828;color:#fff;font:800 .75rem var(--body);display:grid;place-items:center;padding:0 6px}
 .tile-go{font-size:1.6rem;color:var(--muted);line-height:1}
 @media (max-width:700px){.tiles{grid-template-columns:1fr}}
+
+/* ---------- Staff page tabs (js/panes.js) ---------- */
+.pane-nav{position:sticky;top:0;z-index:35;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px 0 16px;padding:8px 2px;background:var(--paper)}
+.pane-nav::-webkit-scrollbar{display:none}
+.pane-tab{flex:none;display:inline-flex;align-items:center;gap:6px;border:2px solid var(--lake);background:transparent;color:var(--lake);font:700 .92rem var(--body);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:40px}
+.pane-tab.on{background:var(--lake);color:#fff}
+.pane-count{min-width:20px;height:20px;border-radius:10px;background:#c62828;color:#fff;font-size:.72rem;display:inline-grid;place-items:center;padding:0 5px}
+.pane[hidden]{display:none}
+.pane-tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.pane-sub{margin:22px 0 10px;color:var(--lake)}
+@media (max-width:700px){
+  html.has-tabbar .pane-nav{top:64px;margin:10px -16px 14px;padding:8px 16px;box-shadow:0 4px 8px -6px rgba(0,0,0,.25)}
+  /* Staff pages: a compact top section */
+  html.app-staff main.wrap > h2:first-child{margin:14px 0 4px}
+  html.app-staff main.wrap > h2:first-child span{font-size:1.05rem;padding:6px 14px}
+  html.app-staff main.wrap > h2:first-child::after{display:none}
+  html.app-staff main.wrap > #who{margin:4px 0 8px}
+  html.app-staff main .msg:empty{min-height:0;margin:0}
+  html.app-staff main.wrap > label[for="fCamp"]{display:none}
+  html.app-staff main.wrap > #fCamp{padding:8px 10px;font-weight:700}
+  html.app-staff main.wrap > .actions:not(:has(> :not(#back):not([href^="/staff.html"]))){display:none}
+  /* Save buttons stay in reach above the tab bar while a form is on screen */
+  .sticky-save{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:30;background:var(--card);margin:14px -12px 0;padding:10px 12px;border-radius:12px;box-shadow:0 -4px 12px rgba(0,0,0,.12)}
+  .sticky-save .btn{flex:1}
+  /* Trading post days: bigger touch targets */
+  .special-row input,.special-row select{min-height:44px}
+}

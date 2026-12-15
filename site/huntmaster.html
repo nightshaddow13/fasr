@@ -28,6 +28,7 @@
   <p class="msg" id="loadMsg" role="alert"></p>
 
   <div id="desk" hidden>
+    <section class="pane" id="scores-tab" data-label="Scores">
     <div class="stats" id="stats"></div>
     <div class="table-wrap">
       <table class="scores">
@@ -44,18 +45,19 @@
       <p class="msg" id="dMsg" role="status"></p>
       <div id="dAnswers"></div>
     </section>
+    </section>
 
-    <details class="fold" id="keyFold">
-      <summary><h2><span>Answer key</span></h2></summary>
+    <section class="pane" id="keyFold" data-label="Answer key">
       <p class="small">Choice questions score themselves from this key. For written questions, list accepted answers separated by commas; an answer that contains one of them scores itself, and you can mark any written answer right or wrong by hand. Leave a question blank to mark it by hand only.</p>
       <div id="keyForm"></div>
-      <p class="actions"><button class="btn" type="button" id="keySave">Save answer key</button></p>
+      <p class="actions sticky-save"><button class="btn" type="button" id="keySave">Save answer key</button></p>
       <p class="msg" id="keyMsg" role="status"></p>
-    </details>
+    </section>
   </div>
 </main>
 <footer><div class="wrap"><a href="/">All camps</a></div></footer>
 <script src="/js/common.js"></script>
+<script src="/js/panes.js"></script>
 <script src="/js/huntmaster.js"></script>
 <script src="/js/appbar.js"></script>
 </body>

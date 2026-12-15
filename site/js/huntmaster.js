@@ -37,6 +37,7 @@
       stat(ps.reduce((n, p) => n + p.score.unmarked, 0), "answers to mark"),
       stat(total, "points possible"));
     $("empty").hidden = !!ps.length;
+    if (window.paneCount) paneCount("scores-tab", ps.reduce((n, p) => n + p.score.unmarked, 0)); // answers to mark
     let rank = 0, last = null;
     $("rows").replaceChildren(...ps.map((p, i) => {
       if (p.score.right !== last) { rank = i + 1; last = p.score.right; }
@@ -176,5 +177,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   load(false);
-  setInterval(() => { if (!document.hidden && !open && !$("keyFold").open) load(false); }, 60000);
+  setInterval(() => { if (!document.hidden && !open && $("keyFold").hidden) load(false); }, 60000);
 })();
