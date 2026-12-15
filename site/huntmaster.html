@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Scavenger hunt scorecard | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <img class="logo" src="/assets/logo.png" alt="">
+    <h1>Flaming Arrow Scout Reservation</h1>
+  </div>
+</header>
+<main class="wrap hm">
+  <h2><span>Scavenger hunt scorecard</span></h2>
+  <p id="who" class="small">Loading…</p>
+  <div id="campPick" hidden><label for="fCamp">Camp</label><select id="fCamp"></select></div>
+  <p class="actions"><a class="btn ghost" href="/flamingarrow/hunt.html">Open the hunt</a><a class="btn ghost" href="/staff.html">Staff home</a><button class="btn ghost" type="button" id="refresh">Refresh</button><button class="btn ghost" type="button" id="csv">Download scores (CSV)</button></p>
+  <p class="msg" id="loadMsg" role="alert"></p>
+
+  <div id="desk" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="table-wrap">
+      <table class="scores">
+        <thead><tr><th>#</th><th>Player</th><th>Score</th><th>To mark</th><th>Progress by stop</th><th>Last saved</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="small" id="empty" hidden>No one has started the hunt yet.</p>
+
+    <section id="detail" hidden>
+      <h2><span id="dTitle"></span></h2>
+      <p class="small" id="dMeta"></p>
+      <p class="actions"><button class="btn ghost" type="button" id="dClose">Back to the scorecard</button><button class="btn danger" type="button" id="dDelete">Remove this player</button></p>
+      <p class="msg" id="dMsg" role="status"></p>
+      <div id="dAnswers"></div>
+    </section>
+
+    <details class="fold" id="keyFold">
+      <summary><h2><span>Answer key</span></h2></summary>
+      <p class="small">Choice questions score themselves from this key. For written questions, list accepted answers separated by commas; an answer that contains one of them scores itself, and you can mark any written answer right or wrong by hand. Leave a question blank to mark it by hand only.</p>
+      <div id="keyForm"></div>
+      <p class="actions"><button class="btn" type="button" id="keySave">Save answer key</button></p>
+      <p class="msg" id="keyMsg" role="status"></p>
+    </details>
+  </div>
+</main>
+<footer><div class="wrap"><a href="/">All camps</a></div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/huntmaster.js"></script>
+</body>
+</html>

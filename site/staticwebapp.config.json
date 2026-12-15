@@ -81,6 +81,34 @@
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
+    { "route": "/huntmaster", "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "huntmaster",
+        "huntmaster_fasr",
+        "huntmaster_shsr",
+        "huntmaster_cs",
+        "huntmaster_cojb"
+      ], "rewrite": "/huntmaster.html" },
+    {
+      "route": "/huntmaster.html",
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "huntmaster",
+        "huntmaster_fasr",
+        "huntmaster_shsr",
+        "huntmaster_cs",
+        "huntmaster_cojb"
+      ],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
     {
       "route": "/sendalert.html",
       "allowedRoles": [
@@ -120,7 +148,12 @@
         "coordinator_fasr",
         "coordinator_shsr",
         "coordinator_cs",
-        "coordinator_cojb"
+        "coordinator_cojb",
+        "huntmaster",
+        "huntmaster_fasr",
+        "huntmaster_shsr",
+        "huntmaster_cs",
+        "huntmaster_cojb"
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
@@ -146,7 +179,12 @@
         "coordinator_fasr",
         "coordinator_shsr",
         "coordinator_cs",
-        "coordinator_cojb"
+        "coordinator_cojb",
+        "huntmaster",
+        "huntmaster_fasr",
+        "huntmaster_shsr",
+        "huntmaster_cs",
+        "huntmaster_cojb"
       ] }
   ],
   "responseOverrides": {

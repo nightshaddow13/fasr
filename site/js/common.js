@@ -1,5 +1,36 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+// Beta: ?beta=true turns on features still being tried out, and keeps them on for every page after
+// (saved on this device). ?beta=false or the "Leave beta" button turns it off. Anything marked
+// data-beta is hidden unless beta is on; pages that are beta-only add data-beta-page to <body>.
+const beta = (() => {
+  const asked = new URLSearchParams(location.search).get("beta");
+  let on = false, stored = true;
+  try {
+    if (asked === "true" || asked === "1") localStorage.setItem("beta", "on");
+    if (asked === "false" || asked === "0") localStorage.removeItem("beta");
+    on = localStorage.getItem("beta") === "on";
+  } catch (e) { stored = false; on = asked === "true" || asked === "1"; }
+  document.documentElement.classList.toggle("beta", on);
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+  if (on) ready(() => {
+    // Storage blocked (some private modes): carry the flag on links instead so it lasts the visit.
+    if (!stored) document.querySelectorAll("a[href]").forEach((a) => {
+      const u = new URL(a.href, location.href);
+      if (u.origin === location.origin && !u.pathname.startsWith("/.auth") && !u.pathname.startsWith("/api")) { u.searchParams.set("beta", "true"); a.href = u.pathname + u.search + u.hash; }
+    });
+    const bar = document.createElement("div");
+    bar.className = "beta-bar";
+    bar.innerHTML = '<span><b>Beta</b> New features on test<span class="long">: you\'re seeing them before they go live. Tell us what you think</span>.</span>';
+    const off = document.createElement("button");
+    off.type = "button"; off.textContent = "Leave beta";
+    off.onclick = () => { try { localStorage.removeItem("beta"); } catch (e) { /* ignore */ } const u = new URL(location.href); u.searchParams.delete("beta"); location.href = document.body.hasAttribute("data-beta-page") ? "/" : u.pathname + u.search + u.hash; };
+    bar.append(off);
+    document.body.prepend(bar);
+  });
+  else if (document.body && document.body.hasAttribute("data-beta-page")) ready(() => document.body.classList.add("beta-locked"));
+  return on;
+})();
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 // Today's date (YYYY-MM-DD) at camp, whatever the visitor's time zone is.
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());

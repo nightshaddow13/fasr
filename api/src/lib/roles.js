@@ -6,6 +6,7 @@
 //   campmaster           their own listing at any camp;   campmaster_<camp>   at one camp
 //   tradingpost          trading post hours at any camp;  tradingpost_<camp>  at one camp
 //   coordinator          campmaster scheduling (units at camp, weekends, assigning) at any camp;  coordinator_<camp>  at one camp
+//   huntmaster           scavenger hunt scorecard and answer key at any camp;  huntmaster_<camp>  at one camp
 // <camp> is fasr, shsr, cs or cojb.
 const CAMPS = require("./camps");
 const CAMP_IDS = Object.keys(CAMPS);
