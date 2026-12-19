@@ -1,7 +1,13 @@
 "use strict";
 // Campmaster schedule (coordinators): units coming to camp, the weekends they make, events that need campmasters,
 // who is Primary and Secondary each weekend, and approving campmasters' sign-ups. The server decides what you may do; this page only reflects it.
-let data = null, editing = null, editingPerson = null;
+let data = null, editing = null, editingPerson = null, multiSite = false;
+// Groups (not Scouting units) have a name instead of a number.
+function groupMode() {
+  const g = $("uType").value === "Group";
+  $("numberBox").hidden = g;
+  $("nameBox").hidden = !g;
+}
 const asked = new URLSearchParams(location.search).get("camp");
 if ([...$("fCamp").options].some((o) => o.value === asked)) $("fCamp").value = asked;
 const camp = () => $("fCamp").value;
@@ -12,6 +18,9 @@ function showCamp() {
   $("campName").textContent = $("fCamp").selectedOptions[0].text;
   $("back").href = "/" + PAGES[camp()] + "/";
 }
+// "Troop 541", or a group's name; with where it's from underneath.
+const unitLabel = (u) => (u.type === "Group" ? u.name : u.type + " " + u.number);
+const unitFrom = (u) => [u.type === "Group" ? u.kind : u.council || (u.district ? u.district + " District" : ""), u.reservation ? "Reservation " + u.reservation : ""].filter(Boolean).join(" · ");
 function say(id, text, ok) { const m = $(id); m.textContent = text; m.className = "msg" + (ok ? " ok" : ""); }
 const range = (a, b) => (a === b ? fmt(a, { weekday: "short", month: "short", day: "numeric" }) : fmt(a, { weekday: "short", month: "short", day: "numeric" }) + " – " + fmt(b, { weekday: "short", month: "short", day: "numeric", year: "numeric" }));
 
@@ -46,16 +55,25 @@ function fillUnit(u) {
   editing = u ? u.id : null;
   $("uType").value = u ? u.type : "Troop";
   $("uNumber").value = u ? u.number : "";
+  $("uName").value = u ? u.name || "" : "";
+  $("uFrom").textContent = u && u.reservation ? "From 247scouting: " + unitFrom(u) + ". Importing the report again replaces changes made here." : "";
+  $("uFrom").hidden = !(u && u.reservation);
+  groupMode();
   $("uArrive").value = u ? u.arrive : "";
   $("uDepart").value = u ? u.depart : "";
+  multiSite = !!(u && u.campsite && u.campsite.includes(","));
+  drawSites();
   $("uSite").value = u ? u.campsite : "";
-  $("uSitePick").value = u ? u.campsite : "";
+  $("uSitePick").value = u && !multiSite ? u.campsite : "";
   $("uYouth").value = u ? u.youth : 0;
   $("uAdults").value = u ? u.adults : 0;
   $("uStaff").value = u ? u.staff || 0 : 0;
   $("uLeader").value = u ? u.leader : "";
   $("uPhone").value = u ? u.phone : "";
   $("uEmail").value = u ? u.email : "";
+  $("uLeader2").value = u ? u.leader2 || "" : "";
+  $("uPhone2").value = u ? u.phone2 || "" : "";
+  $("uEmail2").value = u ? u.email2 || "" : "";
   $("uNotes").value = u ? u.notes : "";
   data.programs.forEach(([id]) => {
     const p = u && u.programs && u.programs[id], tick = $("p_" + id);
@@ -65,7 +83,7 @@ function fillUnit(u) {
     $("p_" + id + "_y").disabled = $("p_" + id + "_a").disabled = !p;
   });
   $("buildings").querySelectorAll("input").forEach((b) => { b.checked = !!(u && u.buildings && u.buildings.includes(b.value)); });
-  $("unitTitle").textContent = u ? "Update " + u.type + " " + u.number : "Add a unit";
+  $("unitTitle").textContent = u ? "Update " + unitLabel(u) : "Add a unit";
   $("saveUnit").textContent = u ? "Save changes" : "Add unit";
 }
 
@@ -73,9 +91,9 @@ function readUnit() {
   const programs = {};
   data.programs.forEach(([id]) => { if ($("p_" + id).checked) programs[id] = { youth: Number($("p_" + id + "_y").value || 0), adult: Number($("p_" + id + "_a").value || 0) }; });
   return {
-    id: editing || undefined, camp: camp(), type: $("uType").value, number: $("uNumber").value.trim(), arrive: $("uArrive").value, depart: $("uDepart").value,
-    campsite: siteList() ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), staff: Number($("uStaff").value || 0), leader: $("uLeader").value.trim(),
-    phone: $("uPhone").value.trim(), email: $("uEmail").value.trim(), programs, buildings: [...$("buildings").querySelectorAll("input:checked")].map((b) => b.value), notes: $("uNotes").value.trim(),
+    id: editing || undefined, camp: camp(), type: $("uType").value, number: $("uNumber").value.trim(), name: $("uName").value.trim(), arrive: $("uArrive").value, depart: $("uDepart").value,
+    campsite: siteList() && !multiSite ? $("uSitePick").value : $("uSite").value.trim(), youth: Number($("uYouth").value || 0), adults: Number($("uAdults").value || 0), staff: Number($("uStaff").value || 0), leader: $("uLeader").value.trim(),
+    phone: $("uPhone").value.trim(), email: $("uEmail").value.trim(), leader2: $("uLeader2").value.trim(), phone2: $("uPhone2").value.trim(), email2: $("uEmail2").value.trim(), programs, buildings: [...$("buildings").querySelectorAll("input:checked")].map((b) => b.value), notes: $("uNotes").value.trim(),
   };
 }
 
@@ -83,8 +101,9 @@ function readUnit() {
 const siteList = () => (data.campsiteList || {})[camp()] || null;
 function drawSites() {
   const list = siteList();
-  $("uSitePick").hidden = !list;
-  $("uSite").hidden = !!list;
+  // An imported group can hold several campsites: then it's typed (comma separated) instead of picked.
+  $("uSitePick").hidden = !list || multiSite;
+  $("uSite").hidden = !!list && !multiSite;
   if (list) {
     const keep = $("uSitePick").value;
     $("uSitePick").replaceChildren(Object.assign(el("option", "", "Not assigned yet"), { value: "" }), ...list.map((n) => Object.assign(el("option", "", n), { value: n })));
@@ -197,10 +216,12 @@ function weekendCard(w) {
     const ul = el("ul", "units");
     w.units.forEach((u) => {
       const li = el("li");
-      li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
-      const extra = [...Object.entries(u.programs || {}).map(([id, p]) => programName(id) + " (" + p.youth + "/" + p.adult + ")"), ...(u.buildings || []).map(buildingName)];
+      li.append(el("b", "", unitLabel(u)), document.createTextNode(" · " + (u.campsite || "No campsite yet") + " · " + range(u.arrive, u.depart) + (u.arriveTime ? " (arrives " + u.arriveTime + ")" : "") + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
+      if (unitFrom(u)) li.append(el("div", "small muted", unitFrom(u)));
+      const extra = [...Object.entries(u.programs || {}).map(([id, p]) => programName(id) + (p.youth || p.adult ? " (" + p.youth + "/" + p.adult + ")" : "")), ...(u.buildings || []).map(buildingName), ...(u.reserved || [])];
       if (extra.length) li.append(el("div", "small", extra.join(" · ")));
-      li.append(el("div", "small", "Leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));
+      li.append(el("div", "small", "Primary leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));
+      if (u.leader2) li.append(el("div", "small", "Secondary leader: " + u.leader2 + (u.phone2 ? " · " + u.phone2 : "") + (u.email2 ? " · " + u.email2 : "")));
       if (u.notes) li.append(el("div", "small", u.notes));
       const row = el("div", "row"), edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
       edit.type = remove.type = "button";
@@ -346,3 +367,66 @@ call("").then((d) => {
   if (!d.me.coordinate.length) return void say("loadMsg", "Your account is not set up to coordinate a camp. Ask the site admin for the coordinator role.");
   draw(d);
 }).catch((e) => say("loadMsg", e.message));
+
+// ---------- Import from the 247scouting Ranger - Attending report ----------
+let importCsv = "";
+async function previewImport() {
+  if (!importCsv) return;
+  $("iApply").disabled = true;
+  say("importMsg", "Reading the report…", true);
+  try {
+    const { preview: p } = await call("/import", { camp: camp(), csv: importCsv, from: $("iFrom").value || undefined, to: $("iTo").value || undefined });
+    if (!$("iFrom").value) $("iFrom").value = p.from;
+    if (!$("iTo").value) $("iTo").value = p.to;
+    const box = $("iPreview");
+    box.hidden = false;
+    const group = (title, list, cls, line) => {
+      if (!list.length) return null;
+      const d = el("details", "ip-group " + cls);
+      d.open = cls === "rem" || (cls !== "skip" && list.length <= 5);
+      d.append(el("summary", "", title + " (" + list.length + ")"));
+      const ul = el("ul");
+      list.forEach((x) => ul.append(el("li", "", line(x))));
+      d.append(ul);
+      return d;
+    };
+    const when = (x) => range(x.arrive, x.depart) + (x.campsite ? " · " + x.campsite : "");
+    const parts = [
+      group("New", p.add, "add", (x) => x.name + " · " + when(x)),
+      group("Updated", p.update, "upd", (x) => x.name + " · " + when(x) + (x.was ? " · matches " + x.was : "")),
+      group("Removed: no longer reserved", p.remove, "rem", (x) => x.name + " · " + when(x) + " · reservation " + x.reservation),
+      group("Skipped", p.skipped, "skip", (x) => x.name + " · " + x.reason),
+    ].filter(Boolean);
+    box.replaceChildren(el("p", "small", "Between " + range(p.from, p.to) + ": " + [p.add.length + " new", p.update.length + " updated", p.unchanged + " unchanged", p.remove.length + " removed"].join(", ") + "."), ...parts);
+    const changes = p.add.length + p.update.length + p.remove.length;
+    $("iApply").disabled = !changes;
+    $("iApply").textContent = changes ? "Import " + changes + " change" + (changes === 1 ? "" : "s") : "Nothing to change";
+    say("importMsg", "");
+  } catch (e) { $("iPreview").hidden = true; say("importMsg", e.message); }
+}
+$("iFile").addEventListener("change", async () => {
+  const f = $("iFile").files[0];
+  importCsv = "";
+  $("iFrom").value = $("iTo").value = "";
+  if (!f) return;
+  if (f.size > 2000000) { say("importMsg", "That file is too big. Export a shorter date range."); return; }
+  importCsv = await f.text();
+  previewImport();
+});
+$("iFrom").addEventListener("change", previewImport);
+$("iTo").addEventListener("change", previewImport);
+$("iApply").addEventListener("click", async () => {
+  $("iApply").disabled = true;
+  say("importMsg", "Importing…", true);
+  try {
+    const d = await call("/import", { camp: camp(), csv: importCsv, from: $("iFrom").value, to: $("iTo").value, apply: true });
+    const n = d.imported;
+    draw(d);
+    say("importMsg", "Done: " + n.added + " added, " + n.updated + " updated, " + n.removed + " removed. They're on the Weekends tab.", true);
+    $("iPreview").hidden = true;
+    importCsv = "";
+    $("iFile").value = "";
+  } catch (e) { say("importMsg", e.message); $("iApply").disabled = false; }
+});
+$("uType").addEventListener("change", groupMode);
+$("fCamp").addEventListener("change", () => { importCsv = ""; $("iFile").value = ""; $("iPreview").hidden = true; $("iApply").disabled = true; say("importMsg", ""); });
