@@ -70,10 +70,11 @@
       const ul = el("ul", "units");
       w.units.forEach((u) => {
         const li = el("li");
-        li.append(el("b", "", u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "Campsite to come") + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
+        li.append(el("b", "", u.type === "Group" ? u.name : u.type + " " + u.number), document.createTextNode(" · " + (u.campsite || "Campsite to come") + " · " + u.youth + " youth, " + u.adults + " adults" + (u.staff ? ", " + u.staff + " staff" : "")));
         const areas = Object.keys(u.programs || {}).map(programName);
         if (areas.length) li.append(el("div", "small", areas.join(" · ")));
-        if (u.leader) li.append(el("div", "small", "Leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));
+        if (u.leader) li.append(el("div", "small", "Primary leader: " + u.leader + (u.phone ? " · " + u.phone : "") + (u.email ? " · " + u.email : "")));
+        if (u.leader2) li.append(el("div", "small", "Secondary leader: " + u.leader2 + (u.phone2 ? " · " + u.phone2 : "") + (u.email2 ? " · " + u.email2 : "")));
         ul.append(li);
       });
       box.append(ul);

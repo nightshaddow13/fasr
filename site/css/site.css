@@ -404,3 +404,16 @@ a.tab{text-decoration:none}
 .signin-btn small{color:var(--muted);font-size:.82rem}
 .signin-btn.gh{background:#24292f;color:#fff;border-color:#24292f}
 .signin-btn.gh small{color:#c9d1d9}
+
+/* Coordinator: import from 247scouting */
+.import-box{margin-bottom:18px}
+.import-box h3{margin-top:0}
+.steps-fold{margin:8px 0 12px;border:1px solid rgba(14,84,104,.2);border-radius:10px;padding:6px 12px;background:rgba(255,255,255,.5)}
+.steps-fold summary{cursor:pointer;font-weight:700;color:var(--lake);padding:4px 0}
+.steps-fold .steps li{margin:6px 0}
+.import-preview{margin:12px 0;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #c9d6da}
+.ip-group{margin:6px 0}
+.ip-group summary{cursor:pointer;font-weight:700}
+.ip-group ul{margin:4px 0 8px;padding-left:1.2em;font-size:.9rem}
+.ip-group.add summary{color:#2d6a31}.ip-group.upd summary{color:var(--lake)}.ip-group.rem summary{color:#c62828}.ip-group.skip summary{color:var(--muted)}
+.small.muted{color:var(--muted)}

@@ -35,12 +35,39 @@
     <div id="weekends"></div>
     </section>
     <section class="pane" id="unit-tab" data-label="Add a unit">
+      <div class="torn import-box" id="importBox">
+        <h3>Import from 247scouting</h3>
+        <p class="small">Bring in every reservation from the council's camp reservation system at once, instead of typing each unit. Import again any time: changed reservations are updated, new ones added, and cancelled ones removed.</p>
+        <details class="steps-fold" open>
+          <summary>How to export the report</summary>
+          <ol class="steps">
+            <li>Sign in to <a href="https://campreservation.com/089" target="_blank" rel="noopener">247scouting Camp Reservation</a> with your council staff account.</li>
+            <li>Open the reports list and choose <b>Ranger - Attending</b>.</li>
+            <li><b>Start Date</b> and <b>End Date</b>: the dates to bring in, for example today to a year from now. You'll enter the same dates here.</li>
+            <li><b>Camp Name</b>: pick this camp (for example <b>Flaming Arrow Scout Reservation</b>).</li>
+            <li>Leave <b>Suppress Ranger Comments</b> ticked. <b>Sort by Start Date</b> doesn't matter.</li>
+            <li>Set the box next to <b>Preview Report</b> to <b>CSV</b>, then click <b>Preview Report</b>. A file named like <i>Camp_Attending_Report_….csv</i> downloads.</li>
+            <li>Back here, choose that file below, check the dates match the ones you picked, look over the changes, and tap <b>Import</b>.</li>
+          </ol>
+        </details>
+        <label for="iFile">Report file (CSV)</label><input id="iFile" type="file" accept=".csv,text/csv">
+        <div class="two">
+          <div><label for="iFrom">Report start date</label><input id="iFrom" type="date"></div>
+          <div><label for="iTo">Report end date</label><input id="iTo" type="date"></div>
+        </div>
+        <p class="small">Units imported earlier that arrive between these dates but aren't in this file are removed, since their reservation was cancelled. In-Council, Out of Council and Non-BSA reservations become units; council events come from the calendar instead. The report's details replace edits made here.</p>
+        <div id="iPreview" class="import-preview" hidden></div>
+        <div class="row"><button class="btn" id="iApply" type="button" disabled>Import</button></div>
+        <p class="msg" id="importMsg" role="status"></p>
+      </div>
     <form class="torn unit-form" id="unitForm" autocomplete="off">
       <h3 id="unitTitle">Add a unit</h3>
       <div class="two">
         <div><label for="uType">Unit type</label><select id="uType"></select></div>
-        <div><label for="uNumber">Unit number</label><input id="uNumber" maxlength="10" inputmode="numeric" required></div>
+        <div id="numberBox"><label for="uNumber">Unit number</label><input id="uNumber" maxlength="10" inputmode="numeric"></div>
+        <div id="nameBox" hidden><label for="uName">Group name</label><input id="uName" maxlength="80"></div>
       </div>
+      <p class="small" id="uFrom" hidden></p>
       <div class="two">
         <div><label for="uArrive">Arrives</label><input id="uArrive" type="date" required></div>
         <div><label for="uDepart">Departs</label><input id="uDepart" type="date" required></div>
@@ -51,10 +78,15 @@
         <div><label for="uAdults">Adults expected</label><input id="uAdults" type="number" min="0" max="999" value="0"></div>
         <div><label for="uStaff">Staff</label><input id="uStaff" type="number" min="0" max="999" value="0"></div>
       </div>
-      <label for="uLeader">Leader name</label><input id="uLeader" maxlength="60" required>
+      <label for="uLeader">Primary leader</label><input id="uLeader" maxlength="60" required>
       <div class="two">
-        <div><label for="uPhone">Leader phone</label><input id="uPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100"></div>
-        <div><label for="uEmail">Leader email</label><input id="uEmail" type="email" maxlength="120"></div>
+        <div><label for="uPhone">Primary leader phone</label><input id="uPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100"></div>
+        <div><label for="uEmail">Primary leader email</label><input id="uEmail" type="email" maxlength="120"></div>
+      </div>
+      <label for="uLeader2">Secondary leader (optional)</label><input id="uLeader2" maxlength="60">
+      <div class="two">
+        <div><label for="uPhone2">Secondary leader phone</label><input id="uPhone2" type="tel" inputmode="numeric" placeholder="(863) 555-0100"></div>
+        <div><label for="uEmail2">Secondary leader email</label><input id="uEmail2" type="email" maxlength="120"></div>
       </div>
       <fieldset id="programBox"><legend>Program areas reserved</legend><p class="small">Tick each one and enter the number of youth and adults.</p><div id="programs" class="programs"></div></fieldset>
       <fieldset id="buildingBox"><legend>Buildings reserved</legend><div id="buildings" class="buildings"></div></fieldset>

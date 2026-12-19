@@ -6,7 +6,10 @@
 //   start/end: YYYY-MM-DD. A weekend is made when a coordinator adds a unit (it covers the unit's dates, and grows if more
 //   units overlap it) or marks a calendar event as needing campmasters. primary/secondary: null or { user, name, phone }.
 // Units: { id, camp, weekendId, type, number, arrive, depart, campsite, youth, adults, staff, leader, phone, email,
-//          programs: { <area>: { youth, adult } }, buildings: [<building>], notes } (the Unit Check-In form's fields).
+//          leader2, phone2, email2, programs: { <area>: { youth, adult } }, buildings: [<building>], notes } (the Unit Check-In
+//          form's fields). type "Group" (a non-Scouting group) has a name instead of a number. Units imported from the
+//          247scouting Ranger - Attending report (import247.js) also carry reservation (its number), section, district,
+//          council, gender, kind, arriveTime, departTime and reserved (other reserved items); campsite can then list several.
 //
 // Roles (see roles.js): coordinator / coordinator_<camp> (and camp admins) add units, mark events, assign campmasters.
 // campmaster / campmaster_<camp> sign themselves up for a weekend as Primary or Secondary (held until a coordinator
@@ -15,6 +18,7 @@
 const { randomUUID, createHash } = require("node:crypto");
 const CAMPS = require("./camps");
 const { principal, camps: rolesAt, reply, fail, text, accountOf } = require("./roles");
+const { parseReport } = require("./import247");
 
 // The back of the Flaming Arrow Unit Check-In form.
 const PROGRAMS = [
@@ -27,12 +31,16 @@ const BUILDINGS = [
   ["wood", "Wood Hall"], ["saunders", "Saunders Hall"], ["staffcity", "Staff City"], ["lakeside", "Lakeside"],
   ["firstaid", "First Aid"], ["ecology", "Ecology"], ["woodkitchen", "Wood Hall With Kitchen"], ["jenkins", "Jenkins"],
 ];
-const UNIT_TYPES = ["Troop", "Pack", "Crew", "Ship", "Post"];
+const UNIT_TYPES = ["Troop", "Pack", "Crew", "Ship", "Post", "Group"];
 // Campsites to pick from, by camp. Camps not listed type the campsite in.
 const CAMPSITES = {
-  fasr: ["Arapaho", "Blackfoot", "Cheyenne", "Dakota", "Fox", "Gossuite", "Hopi", "Baden Powell", "Beard", "Seton", "West", "Outpost Camp (#14)"],
+  fasr: ["Arapaho", "Blackfoot", "Cheyenne", "Dakota", "Fox", "Gossuite", "Hopi", "Baden Powell", "Beard", "Seton", "West", "Outpost Camp (#14)", "Livingston", "Tad Stoler", "Erie Hammock Camping"],
 };
 const SLOTS = ["primary", "secondary"];
+const IMPORT_KEYS = ["reservation", "section", "district", "council", "gender", "kind", "arriveTime", "departTime", "reserved"];
+const unitName = (u) => (u.type === "Group" ? u.name : u.type + " " + u.number);
+// Same unit: same camp and type, and the same number (or, for groups, name).
+const sameUnit = (a, b) => a.camp === b.camp && a.type === b.type && (a.type === "Group" ? (a.name || "").toLowerCase() === (b.name || "").toLowerCase() : a.number.toLowerCase() === b.number.toLowerCase());
 const MAX_UNITS = 2000, MAX_WEEKENDS = 600;
 // Sign-up rules, per camp (a coordinator can change both): how many weekends one campmaster may hold at a time, so everyone
 // gets a chance to volunteer; weekends starting within soonDays don't count, so last-minute gaps can always be filled.
@@ -65,8 +73,9 @@ function cleanUnit(v, today) {
   if (!Object.hasOwn(CAMPS, camp)) return { error: "Pick a camp." };
   const type = text(v.type, 10);
   if (!UNIT_TYPES.includes(type)) return { error: "Pick the unit type." };
-  const number = text(v.number, 10);
-  if (!/^[0-9A-Za-z-]{1,10}$/.test(number)) return { error: "Enter the unit number." };
+  const group = type === "Group", number = group ? "" : text(v.number, 10), name = text(v.name, 80);
+  if (!group && !/^[0-9A-Za-z-]{1,10}$/.test(number)) return { error: "Enter the unit number." };
+  if (group && !name) return { error: "Enter the group's name." };
   const arrive = text(v.arrive, 10), depart = text(v.depart, 10);
   if (!isDate(arrive) || !isDate(depart)) return { error: "Pick the arrival and departure dates." };
   if (depart < arrive) return { error: "Departure is before arrival." };
@@ -80,6 +89,12 @@ function cleanUnit(v, today) {
   if (phone === null) return { error: "Enter a 10-digit phone number for the leader, or leave it blank." };
   const email = text(v.email, 120);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email address doesn't look right." };
+  // Secondary leader: all optional.
+  const leader2 = text(v.leader2, 60);
+  const phone2 = text(v.phone2, 30) ? phoneOf(v.phone2) : "";
+  if (phone2 === null) return { error: "Enter a 10-digit phone number for the secondary leader, or leave it blank." };
+  const email2 = text(v.email2, 120);
+  if (email2 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email2)) return { error: "The secondary leader's email address doesn't look right." };
   const programs = {};
   const inPrograms = v.programs && typeof v.programs === "object" ? v.programs : {};
   for (const [id] of PROGRAMS) {
@@ -90,9 +105,15 @@ function cleanUnit(v, today) {
     programs[id] = { youth: y, adult: a };
   }
   const buildings = Array.isArray(v.buildings) ? BUILDINGS.map(([id]) => id).filter((id) => v.buildings.includes(id)) : [];
-  const campsite = text(v.campsite, 40);
-  if (campsite && CAMPSITES[camp] && !CAMPSITES[camp].includes(campsite)) return { error: "Pick a campsite from the list." };
-  return { value: { camp, type, number, arrive, depart, campsite, youth, adults, staff, leader, phone, email, programs, buildings, notes: text(v.notes, 500) } };
+  // One campsite, or several (an imported group can book many), comma separated.
+  const sites = text(v.campsite, 400).split(",").map((x) => x.trim()).filter(Boolean);
+  if (CAMPSITES[camp] && sites.some((x) => !CAMPSITES[camp].includes(x))) return { error: "Pick a campsite from the list." };
+  const campsite = [...new Set(sites)].join(", ");
+  // From the reservation report; kept as they are when a coordinator edits the unit.
+  const extra = {};
+  for (const k of ["reservation", "section", "district", "council", "gender", "kind", "arriveTime", "departTime"]) { const x = text(v[k], 60); if (x) extra[k] = x; }
+  if (Array.isArray(v.reserved)) extra.reserved = v.reserved.map((x) => text(x, 60)).filter(Boolean).slice(0, 40);
+  return { value: { camp, type, number, name: group ? name : "", arrive, depart, campsite, youth, adults, staff, leader, phone, email, leader2, phone2, email2, programs, buildings, notes: text(v.notes, 500), ...extra } };
 }
 
 // store: { units, weekends, profiles, settings } (tablestore.js); events(camp) -> { council: [], heartland: [] } (feeds.js)
@@ -165,12 +186,12 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
       // Working this weekend: signed up and approved. (A sign-up waiting for approval doesn't show the leader contacts yet.)
       const mine = SLOTS.some((s) => w[s] && w[s].user && w[s].user === who.user && !w[s].pending);
       const slot = (s) => (w[s] ? { name: w[s].name, phone: coord || mine ? w[s].phone : "", mine: !!w[s].user && w[s].user === who.user, pending: !!w[s].pending } : null);
-      const own = us.filter((u) => u.weekendId === w.id).sort((a, b) => a.arrive.localeCompare(b.arrive) || a.number.localeCompare(b.number));
+      const own = us.filter((u) => u.weekendId === w.id).sort((a, b) => a.arrive.localeCompare(b.arrive) || unitName(a).localeCompare(unitName(b)));
       return {
         id: w.id, camp: w.camp, start: w.start, end: w.end, title: w.title, eventId: w.eventId,
         primary: slot("primary"), secondary: slot("secondary"), canSignUp: who.signup.includes(w.camp) && w.end >= t,
         // Leader contacts: coordinators, and the campmasters working that weekend.
-        units: own.map((u) => (coord || mine ? u : { id: u.id, type: u.type, number: u.number, arrive: u.arrive, depart: u.depart, campsite: u.campsite, youth: u.youth, adults: u.adults, staff: u.staff || 0, programs: u.programs, buildings: u.buildings })),
+        units: own.map((u) => (coord || mine ? u : { id: u.id, type: u.type, number: u.number, name: u.name || "", district: u.district || "", council: u.council || "", kind: u.kind || "", arrive: u.arrive, depart: u.depart, arriveTime: u.arriveTime || "", departTime: u.departTime || "", campsite: u.campsite, youth: u.youth, adults: u.adults, staff: u.staff || 0, programs: u.programs, buildings: u.buildings })),
         totals: totalsOf(w, own),
       };
     });
@@ -196,9 +217,12 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
       const list = await read(units), old = body.id && list.find((u) => u.id === body.id);
       if (body.id && (!old || !coordinates(who, old.camp))) return fail(404, "That unit no longer exists. Reload the page.");
       if (!old && list.length >= MAX_UNITS) return fail(400, "The unit list is full. Remove old units first.");
-      // The same unit (type and number: a Troop and a Pack can share a number) can't be booked twice for overlapping dates.
-      const twin = list.find((u) => u.id !== (old && old.id) && u.camp === value.camp && u.type === value.type && u.number.toLowerCase() === value.number.toLowerCase() && overlaps({ start: u.arrive, end: u.depart }, { start: value.arrive, end: value.depart }));
-      if (twin) return fail(409, value.type + " " + value.number + " is already booked " + nice(twin.arrive) + (twin.arrive === twin.depart ? "" : " – " + nice(twin.depart)) + ". Update that entry instead.");
+      // Keep what came from the reservation report when a coordinator edits an imported unit.
+      if (old) for (const k of IMPORT_KEYS) if (old[k] !== undefined && value[k] === undefined) value[k] = old[k];
+      // The same unit (type and number: a Troop and a Pack can share a number) can't be booked twice for overlapping dates,
+      // unless both came from separate reservations in 247scouting.
+      const twin = list.find((u) => u.id !== (old && old.id) && sameUnit(u, value) && !(u.reservation && value.reservation && u.reservation !== value.reservation) && overlaps({ start: u.arrive, end: u.depart }, { start: value.arrive, end: value.depart }));
+      if (twin) return fail(409, unitName(value) + " is already booked " + nice(twin.arrive) + (twin.arrive === twin.depart ? "" : " – " + nice(twin.depart)) + ". Update that entry instead.");
       const weekendId = await weekendFor(value.camp, value.arrive, value.depart, who);
       if (!weekendId) return fail(400, "There are too many weekends. Remove old ones first.");
       const id = old ? old.id : randomUUID();
@@ -213,6 +237,69 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
       await units.remove(u.id);
       await tidy(u.weekendId);
       return view(who);
+    },
+
+    // Coordinator: bring in units from the 247scouting Ranger - Attending report (CSV). Without apply: true it only
+    // returns what would change. One unit per reservation (two reservations for the same unit stay two units).
+    //   - A reservation already imported is updated from the report (the report wins over edits made here).
+    //   - A unit entered by hand with the same type and number (or group name) and overlapping dates takes the
+    //     reservation's details instead of being added again.
+    //   - An imported unit whose reservation is no longer in the report, and that arrives within the report's dates
+    //     (from-to, the dates picked when exporting it), is removed: the reservation was cancelled.
+    // Council events and nameless reservations are skipped (council events come from the calendar).
+    async importUnits(who, body) {
+      const camp = text(body && body.camp, 8) || "fasr";
+      if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
+      const parsed = parseReport(body && body.csv);
+      if (parsed.error) return fail(400, parsed.error);
+      const t = today(), skipped = [...parsed.skipped], incoming = [];
+      for (const r of parsed.reservations) {
+        const { value, error } = cleanUnit({ ...r, camp, staff: 0 }, t);
+        if (error) skipped.push({ reservation: r.reservation, name: unitName(r), section: r.section, reason: error });
+        else incoming.push(value);
+      }
+      const arrivals = incoming.map((u) => u.arrive).sort();
+      const from = isDate(body.from) ? body.from : arrivals[0] || t, to = isDate(body.to) ? body.to : arrivals[arrivals.length - 1] || t;
+      if (to < from) return fail(400, "The report's end date is before its start date.");
+      const all = await read(units), here = all.filter((u) => u.camp === camp), claimed = new Set();
+      const SAME = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+      const plan = incoming.map((v) => {
+        let old = here.find((u) => u.reservation === v.reservation), how = old ? "update" : "add";
+        if (!old) {
+          old = here.find((u) => !u.reservation && !claimed.has(u.id) && sameUnit(u, v) && overlaps({ start: u.arrive, end: u.depart }, { start: v.arrive, end: v.depart }));
+          if (old) how = "match";
+        }
+        if (old) claimed.add(old.id);
+        const changed = !old || how === "match" || Object.keys({ ...v, ...old }).some((k) => !["id", "weekendId", "updated", "updatedBy", "staff"].includes(k) && !SAME(v[k], old[k]));
+        return { v, old, how, changed };
+      });
+      // Reservations in the file (even ones skipped above) are never treated as cancelled.
+      const present = new Set([...parsed.reservations, ...parsed.skipped].map((r) => r.reservation).filter(Boolean));
+      const gone = here.filter((u) => u.reservation && !present.has(u.reservation) && u.arrive >= from && u.arrive <= to);
+      const brief = (u, how) => ({ reservation: u.reservation || "", name: unitName(u), arrive: u.arrive, depart: u.depart, campsite: u.campsite, section: u.section || "", how });
+      const adds = plan.filter((p) => p.how === "add"), changes = plan.filter((p) => p.how !== "add" && p.changed);
+      if (all.length - gone.length + adds.length > MAX_UNITS) return fail(400, "The unit list would be too long. Remove old units first.");
+      const summary = {
+        from, to,
+        add: adds.map((p) => brief(p.v, "add")),
+        update: changes.map((p) => ({ ...brief(p.v, p.how), was: p.how === "match" ? unitName(p.old) + " (entered by hand)" : "" })),
+        unchanged: plan.length - adds.length - changes.length,
+        remove: gone.map((u) => brief(u, "remove")),
+        skipped,
+      };
+      if (!body.apply) return reply(200, { preview: summary });
+      for (const p of plan) {
+        if (!p.changed) continue;
+        const weekendId = await weekendFor(camp, p.v.arrive, p.v.depart, who);
+        if (!weekendId) return fail(400, "There are too many weekends. Remove old ones first.");
+        const id = p.old ? p.old.id : randomUUID();
+        await units.put(id, stamp({ id, ...p.v, staff: p.old ? p.old.staff || 0 : 0, weekendId }, who));
+        if (p.old && p.old.weekendId !== weekendId) await tidy(p.old.weekendId);
+      }
+      for (const u of gone) { await units.remove(u.id); await tidy(u.weekendId); }
+      const res = await view(who);
+      res.body.imported = { added: summary.add.length, updated: summary.update.length, unchanged: summary.unchanged, removed: summary.remove.length, skipped: skipped.length };
+      return res;
     },
 
     // Coordinator: an event on the camp's calendar needs campmasters. Its title and dates come from the calendar itself.
@@ -424,7 +511,7 @@ async function scheduleRequest(service, { method, action, principal: header, con
   if (method === "GET") return action ? fail(404, "Not found.") : service.view(who);
   if (!/^application\/json\b/i.test(contentType || "")) return fail(415, "Send JSON.");
   const b = body && typeof body === "object" ? body : {};
-  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", attendance: "setAttendance", rules: "saveRules", notify: "notifyOn", "notify-mine": "notifyMine", person: "savePerson", "person-delete": "removePerson" };
+  const routes = { unit: "saveUnit", "unit-delete": "removeUnit", event: "addEvent", "event-delete": "removeEvent", "weekend-delete": "removeWeekend", assign: "assign", signup: "signUp", drop: "drop", review: "review", attendance: "setAttendance", rules: "saveRules", notify: "notifyOn", "notify-mine": "notifyMine", person: "savePerson", "person-delete": "removePerson", import: "importUnits" };
   return routes[action] ? service[routes[action]](who, b) : fail(404, "Not found.");
 }
 
