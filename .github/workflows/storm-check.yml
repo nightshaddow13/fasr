@@ -22,6 +22,11 @@ jobs:
         env:
           STORM_CRON_KEY: ${{ secrets.STORM_CRON_KEY }}
         run: |
+          # The site answers 404 to a missing or wrong key, on purpose, so say plainly when the key was never set.
+          if [ -z "$STORM_CRON_KEY" ]; then
+            echo "::error title=STORM_CRON_KEY is not set::Add the STORM_CRON_KEY repository secret (Settings > Secrets and variables > Actions), with the same value as the Static Web App's STORM_CRON_KEY environment variable. See docs/SETUP.md, section 4c."
+            exit 1
+          fi
           curl --fail --silent --show-error --max-time 60 --retry 2 \
             -X POST -H "x-storm-key: $STORM_CRON_KEY" \
             https://fasr.goss.quest/api/internal/storms
