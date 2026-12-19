@@ -49,6 +49,9 @@ Each camp has its own roles, so people only see and change their own camp. `<cam
 
 Invite yourself as `campadmin` first.
 
+### Importing reservations from 247scouting
+Coordinators can bring in units from the camp reservation system instead of typing them: on the schedule's **Add a unit** tab, **Import from 247scouting** has the steps (run the **Ranger - Attending** report for the camp, save it as **CSV**, choose the file). One unit per reservation, matched by its reservation number, so importing again updates units instead of duplicating them; a unit already typed in by hand is matched by type and number (or group name) and overlapping dates. In-Council, Out of Council and Non-BSA reservations are imported; council events and nameless reservations are skipped. Imported units that arrive within the report's dates but are missing from a newer report are removed (cancelled), and the report's details replace edits made on the site. The file itself isn't stored, only the units made from it.
+
 ### Beta features
 New features go out in beta first. Open any page with `?beta=true` (for example `https://fasr.goss.quest/flamingarrow/?beta=true`) and beta stays on for every page after that on that device, with a purple Beta bar at the top. Tap **Leave beta** on the bar, or open any page with `?beta=false`, to turn it off. In the code, anything marked `data-beta` is hidden unless beta is on, and a whole page marked `<body data-beta-page>` shows only to beta visitors. To make a feature final, remove those attributes.
 
