@@ -14,7 +14,7 @@
 // The leader's phone and email are shown to coordinators, and to a campmaster only for a weekend they've signed up for.
 const { randomUUID, createHash } = require("node:crypto");
 const CAMPS = require("./camps");
-const { principal, camps: rolesAt, reply, fail, text } = require("./roles");
+const { principal, camps: rolesAt, reply, fail, text, accountOf } = require("./roles");
 
 // The back of the Flaming Arrow Unit Check-In form.
 const PROGRAMS = [
@@ -345,14 +345,14 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
     },
 
     // Coordinator: add or update a campmaster they can assign (shared with the campmaster desk's saved people).
-    // owner: the person's GitHub username, if they have one, so their own sign-ups match this record.
+    // owner: the account they sign in with (GitHub username or Microsoft email), if any, so their own sign-ups match this record.
     async savePerson(who, body) {
       const camp = text(body.camp, 8) || "fasr";
       if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
-      const name = text(body.name, 60), phone = phoneOf(body.phone), owner = text(body.owner, 40).replace(/^@/, "").toLowerCase();
+      const name = text(body.name, 60), phone = phoneOf(body.phone), owner = accountOf(body.owner);
       if (!name) return fail(400, "Enter a name.");
       if (!phone) return fail(400, "Enter a 10-digit phone number.");
-      if (owner && !/^[a-z0-9-]{1,39}$/.test(owner)) return fail(400, "That GitHub username is not valid.");
+      if (owner === null) return fail(400, "Enter a GitHub username or the email of their Microsoft account.");
       const list = (await read(profiles)).filter((p) => (p.camp || "fasr") === camp);
       const old = body.id ? list.find((p) => p.id === body.id) : null;
       if (body.id && !old) return fail(404, "That campmaster was not found. Reload the page.");

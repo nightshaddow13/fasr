@@ -394,3 +394,13 @@ a.tab{text-decoration:none}
   /* Trading post days: bigger touch targets */
   .special-row input,.special-row select{min-height:44px}
 }
+
+/* Staff sign-in (login.html) */
+.signin-options{display:flex;flex-direction:column;gap:12px;max-width:460px;margin:18px 0}
+.signin-btn{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:#fff;color:#1b1b1b;text-decoration:none;border:2px solid #c9d6da;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.signin-btn:hover{border-color:var(--lake)}
+.signin-btn span{display:flex;flex-direction:column}
+.signin-btn b{font-size:1.05rem}
+.signin-btn small{color:var(--muted);font-size:.82rem}
+.signin-btn.gh{background:#24292f;color:#fff;border-color:#24292f}
+.signin-btn.gh small{color:#c9d1d9}

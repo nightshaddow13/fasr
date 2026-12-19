@@ -299,3 +299,12 @@ test("the same unit can't be booked twice for overlapping dates; a Troop and a P
   assert.strictEqual((await call("co", COORD, "unit", unit({ id, type: "Troop", number: "541", youth: 20 }))).status, 200, "updating the same entry is fine");
   assert.strictEqual((await call("co", ["coordinator_cs"], "unit", unit({ camp: "cs", campsite: "" }))).status, 200, "another camp is separate");
 });
+
+test("campmasters can be linked by GitHub username or Microsoft email", () => {
+  const { accountOf } = require("../src/lib/roles");
+  assert.strictEqual(accountOf("@JSmith"), "jsmith");
+  assert.strictEqual(accountOf(" Pat.Lee@Outlook.com "), "pat.lee@outlook.com");
+  assert.strictEqual(accountOf(""), "");
+  assert.strictEqual(accountOf("no spaces"), null);
+  assert.strictEqual(accountOf("pat@nowhere"), null);
+});

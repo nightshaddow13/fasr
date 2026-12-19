@@ -26,7 +26,11 @@ GitHub > **Actions**: the latest **Azure Static Web Apps CI/CD** run should be g
 The table (`fasr`) is created on the first save.
 
 ## 4. Invite people
-Static Web App > **Settings** > **Role management** > **Invite**. Provider **GitHub**, their GitHub username, your site's domain, and a role:
+Static Web App > **Settings** > **Role management** > **Invite**. Pick the provider for the account they'll sign in with:
+- **Microsoft Entra ID** with their email address, for a Microsoft account (Outlook, Hotmail, Live, or a work or school account). Someone with a Gmail address can create a free Microsoft account with it at signup.live.com.
+- **GitHub** with their GitHub username.
+
+Then your site's domain and a role. Each person signs in at the **Staff sign-in** page, which opens whenever they visit a staff page signed out. Azure allows **25 people with roles** on this plan (all providers together); the Standard plan removes that limit.
 
 Each camp has its own roles, so people only see and change their own camp. `<camp>` is `fasr` (Flaming Arrow), `shsr` (Sand Hill), `cs` (Soule) or `cojb` (Brorein). A person can hold several roles: enter them comma separated, for example `campadmin_cs,tradingpost_shsr`.
 
@@ -79,7 +83,7 @@ Static Web App > **Custom domains** > **Add**. Create the CNAME record Azure sho
 
 ## 6. Smoke test
 - [ ] Home page loads and events appear
-- [ ] **Campmaster sign-in** sends you to GitHub and back
+- [ ] Visiting `/staff.html` signed out shows **Staff sign-in**; both **Microsoft** and **GitHub** sign you in and bring you back
 - [ ] Save a listing; it appears on the home page
 - [ ] In a private window, a GitHub account with no role gets **No access**
 - [ ] Remove the test listing

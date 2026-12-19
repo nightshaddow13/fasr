@@ -105,7 +105,7 @@ function drawPeople() {
   const list = data.people.filter((p) => p.camp === camp());
   $("people").replaceChildren(...list.map((p) => {
     const box = el("div", "torn cm");
-    box.append(el("div", "name", p.name), telLink(p.phone), el("div", "small", p.owner ? "GitHub: " + p.owner : "No GitHub username: assign them to weekends above"));
+    box.append(el("div", "name", p.name), telLink(p.phone), el("div", "small", p.owner ? "Signs in as " + p.owner : "No sign-in account linked: assign them to weekends above"));
     const row = el("div", "row"), edit = el("button", "btn ghost", "Update"), remove = el("button", "btn danger", "Remove");
     edit.type = remove.type = "button";
     edit.onclick = () => { fillPerson(p); say("personMsg", ""); showPane("people-tab"); $("personTitle").scrollIntoView({ behavior: "smooth" }); };

@@ -68,14 +68,14 @@
     <div id="events" class="events-pick"><p class="small">Loading the calendar…</p></div>
     </section>
     <section class="pane" id="people-tab" data-label="Campmasters">
-    <p class="small">The people you can put on a weekend. Add their GitHub username if they have one, so the weekends you give them show as theirs when they sign in. To sign themselves up they also need the campmaster role (ask the site admin).</p>
+    <p class="small">The people you can put on a weekend. Add the account they sign in with (their GitHub username, or the email of their Microsoft account) so the weekends you give them show as theirs when they sign in. To sign themselves up they also need the campmaster role (ask the site admin).</p>
     <form class="torn" id="personForm" autocomplete="off">
       <h3 id="personTitle">Add a campmaster</h3>
       <div class="two">
         <div><label for="pName">Name</label><input id="pName" maxlength="60" required></div>
         <div><label for="pPhone">Phone (shown on the public camp page while they're on duty)</label><input id="pPhone" type="tel" inputmode="numeric" placeholder="(863) 555-0100" required></div>
       </div>
-      <label for="pOwner">GitHub username (optional)</label><input id="pOwner" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="e.g. jsmith">
+      <label for="pOwner">Sign-in account (optional)</label><input id="pOwner" maxlength="100" autocapitalize="off" spellcheck="false" placeholder="GitHub username or Microsoft email">
       <div class="row sticky-save"><button class="btn" id="savePerson" type="submit">Add campmaster</button><button class="btn ghost" id="clearPerson" type="button">Clear</button></div>
       <p class="msg" id="personMsg" role="status"></p>
     </form>
