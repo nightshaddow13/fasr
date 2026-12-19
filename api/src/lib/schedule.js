@@ -247,12 +247,15 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
     //   - An imported unit whose reservation is no longer in the report, and that arrives within the report's dates
     //     (from-to, the dates picked when exporting it), is removed: the reservation was cancelled.
     // Council events and nameless reservations are skipped (council events come from the calendar).
+    // exclude: reservation numbers to leave alone this time (unticked in the preview).
     async importUnits(who, body) {
       const camp = text(body && body.camp, 8) || "fasr";
       if (!Object.hasOwn(CAMPS, camp) || !coordinates(who, camp)) return fail(403, "Your account is not set up to coordinate this camp.");
       const parsed = parseReport(body && body.csv);
       if (parsed.error) return fail(400, parsed.error);
       const t = today(), skipped = [...parsed.skipped], incoming = [];
+      // Reservations the coordinator unticked in the preview: left exactly as they are this time (not added, updated or removed).
+      const exclude = new Set((Array.isArray(body.exclude) ? body.exclude : []).map((x) => text(x, 12).toUpperCase()).filter(Boolean));
       for (const r of parsed.reservations) {
         const { value, error } = cleanUnit({ ...r, camp, staff: 0 }, t);
         if (error) skipped.push({ reservation: r.reservation, name: unitName(r), section: r.section, reason: error });
@@ -288,17 +291,20 @@ function createSchedule({ units, weekends, profiles, events, settings = null, de
         skipped,
       };
       if (!body.apply) return reply(200, { preview: summary });
+      const kept = (code) => exclude.has(code);
       for (const p of plan) {
-        if (!p.changed) continue;
+        if (!p.changed || kept(p.v.reservation)) continue;
         const weekendId = await weekendFor(camp, p.v.arrive, p.v.depart, who);
         if (!weekendId) return fail(400, "There are too many weekends. Remove old ones first.");
         const id = p.old ? p.old.id : randomUUID();
         await units.put(id, stamp({ id, ...p.v, staff: p.old ? p.old.staff || 0 : 0, weekendId }, who));
         if (p.old && p.old.weekendId !== weekendId) await tidy(p.old.weekendId);
       }
-      for (const u of gone) { await units.remove(u.id); await tidy(u.weekendId); }
+      for (const u of gone) { if (kept(u.reservation)) continue; await units.remove(u.id); await tidy(u.weekendId); }
       const res = await view(who);
-      res.body.imported = { added: summary.add.length, updated: summary.update.length, unchanged: summary.unchanged, removed: summary.remove.length, skipped: skipped.length };
+      const n = (list) => list.filter((x) => !kept(x.reservation)).length;
+      const excluded = [...summary.add, ...summary.update, ...summary.remove].length - n(summary.add) - n(summary.update) - n(summary.remove);
+      res.body.imported = { added: n(summary.add), updated: n(summary.update), unchanged: summary.unchanged, removed: n(summary.remove), excluded, skipped: skipped.length };
       return res;
     },
 

@@ -417,3 +417,7 @@ a.tab{text-decoration:none}
 .ip-group ul{margin:4px 0 8px;padding-left:1.2em;font-size:.9rem}
 .ip-group.add summary{color:#2d6a31}.ip-group.upd summary{color:var(--lake)}.ip-group.rem summary{color:#c62828}.ip-group.skip summary{color:var(--muted)}
 .small.muted{color:var(--muted)}
+.ip-pick{list-style:none;padding-left:0!important}
+.ip-item{display:flex;gap:10px;align-items:flex-start;padding:5px 2px;cursor:pointer}
+.ip-item input{width:20px;height:20px;flex:none;margin:1px 0 0}
+.ip-pick li.out span{text-decoration:line-through;color:var(--muted)}
