@@ -18,11 +18,12 @@ const admin = { user: "boss", admin: true };
 const pat = { user: "pat", admin: false };
 const entry = (extra) => Object.assign({ name: "Pat Example", phone: "863-555-0101", expires: "2027-01-31" }, extra);
 
-test("only GitHub users with a staff role count", () => {
+test("only GitHub or Microsoft users with a staff role count", () => {
   assert.strictEqual(staffUser(null), null);
   assert.strictEqual(staffUser("not base64 json"), null);
   assert.strictEqual(staffUser(header("x", ["authenticated"])), null);
-  assert.strictEqual(staffUser(header("x", ["campadmin"], "aad")), null);
+  assert.strictEqual(staffUser(header("x", ["campadmin"], "twitter")), null);
+  assert.deepStrictEqual(staffUser(header("Pat@Outlook.com", ["campmaster_cs"], "aad")), { user: "pat@outlook.com", admin: false, manage: [], post: ["cs"] });
   const ALL = ["fasr", "shsr", "cs", "cojb"];
   assert.deepStrictEqual(staffUser(header("Pat", ["campmaster"])), { user: "pat", admin: false, manage: [], post: ALL });
   assert.deepStrictEqual(staffUser(header("Pat", ["campmaster_cs"])), { user: "pat", admin: false, manage: [], post: ["cs"] });

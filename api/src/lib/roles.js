@@ -1,5 +1,6 @@
 "use strict";
-// Reads the header Static Web Apps adds for a signed-in user. Returns null unless it is a GitHub user.
+// Reads the header Static Web Apps adds for a signed-in user: a GitHub user (user = their username) or a Microsoft
+// account (provider "aad"; user = their email address). Anything else is treated as signed out.
 // Roles (a person can hold several; invite them in Azure > Role management, comma separated):
 //   campadmin            everything at every camp, including alerts to all camps
 //   campadmin_<camp>     everything at one camp: campmaster listings, trading post hours, that camp's alerts
@@ -10,13 +11,24 @@
 // <camp> is fasr, shsr, cs or cojb.
 const CAMPS = require("./camps");
 const CAMP_IDS = Object.keys(CAMPS);
+const PROVIDERS = ["github", "aad"];
+
+// A linked account on a campmaster record: a GitHub username, or the email of a Microsoft account. "" if none.
+// Returns null when it is neither.
+function accountOf(x) {
+  const v = text(x, 100).replace(/^@/, "").toLowerCase();
+  if (!v) return "";
+  if (/^[a-z0-9-]{1,39}$/.test(v)) return v;
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v)) return v;
+  return null;
+}
 
 function principal(header) {
   try {
     const p = JSON.parse(Buffer.from(header, "base64").toString("utf8"));
     const roles = Array.isArray(p.userRoles) ? p.userRoles : [];
-    if (p.identityProvider !== "github" || !p.userDetails) return null;
-    return { user: String(p.userDetails).toLowerCase(), roles, admin: roles.includes("campadmin") };
+    if (!PROVIDERS.includes(p.identityProvider) || !p.userDetails) return null;
+    return { user: String(p.userDetails).toLowerCase(), provider: p.identityProvider, roles, admin: roles.includes("campadmin") };
   } catch (e) {
     return null;
   }
@@ -48,4 +60,4 @@ async function staffRoute(handlers, { method, action, principal: header, content
   return fail(404, "Not found.");
 }
 
-module.exports = { principal, manageable, manages, camps, has, roleNames, CAMP_IDS, reply, fail, text, staffRoute };
+module.exports = { accountOf, principal, manageable, manages, camps, has, roleNames, CAMP_IDS, reply, fail, text, staffRoute };

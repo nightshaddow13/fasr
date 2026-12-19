@@ -46,7 +46,7 @@
   const cachedTools = () => { try { const c = JSON.parse(sessionStorage.getItem("staffTools") || "null"); return c && Date.now() - c.at < 30 * 60000 ? c.tools : null; } catch (e) { return null; } };
 
   const STAFF_PAGES = ["/staff.html", "/coordinator.html", "/coordinator", "/campmaster.html", "/campmaster", "/tradingpost.html", "/sendalert.html", "/huntmaster.html", "/huntmaster", "/developer.html", "/developer"];
-  const isStaff = STAFF_PAGES.includes(path);
+  const isStaff = STAFF_PAGES.includes(path) && !document.querySelector("main.signin"); // sign-in page shown in place of a staff page
   const keepCamp = query.get("camp") && PAGES[query.get("camp")] ? "?camp=" + query.get("camp") : "";
   const TOOLS = {
     schedule: { label: "Schedule", href: "/coordinator.html", icon: "schedule", match: ["/coordinator.html", "/coordinator"] },

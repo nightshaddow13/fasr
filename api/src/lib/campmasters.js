@@ -3,7 +3,7 @@
 //   camp:    fasr, shsr, cs or cojb. Records saved before camps were added have none and count as fasr.
 //   starts:  YYYY-MM-DD, the first day (Eastern) the listing shows. Older records may not have it.
 //   expires: YYYY-MM-DD, the last day (Eastern) the listing shows on the home page.
-//   owner:   GitHub username allowed to edit the record, or "".
+//   owner:   account allowed to edit the record (GitHub username or Microsoft email), or "".
 // Roles (see roles.js): a camp admin manages every listing at their camps (all camps for "campadmin");
 // a campmaster manages only records they own (one per camp), at the camps their role covers.
 // Saved people: { id, camp, name, phone, owner }, kept by camp admins so a person can be picked again instead of retyped.
@@ -12,7 +12,7 @@
 const { randomUUID } = require("node:crypto");
 
 const CAMPS = require("./camps");
-const { principal, manageable, camps: rolesAt } = require("./roles");
+const { principal, manageable, camps: rolesAt, accountOf } = require("./roles");
 const MAX_RECORDS = 300;
 const MAX_BULK = 50;
 const reply = (status, body) => ({ status, body });
@@ -53,8 +53,8 @@ function clean(input, today) {
   if (expires < starts) return { error: "The end date is before the start date." };
   if (expires < today) return { error: "The end date is in the past." };
   if (Number(expires.slice(0, 4)) > Number(today.slice(0, 4)) + 2) return { error: "The end date is too far ahead." };
-  const owner = text(v.owner).replace(/^@/, "").toLowerCase();
-  if (owner && !/^[a-z0-9-]{1,39}$/.test(owner)) return { error: "That GitHub username is not valid." };
+  const owner = accountOf(v.owner);
+  if (owner === null) return { error: "Enter a GitHub username or the email of their Microsoft account." };
   return { value: { camp, name, phone: "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6), starts, expires, owner } };
 }
 
