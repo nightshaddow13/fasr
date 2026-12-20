@@ -91,7 +91,7 @@ test("previews, then imports one unit per reservation without duplicates on re-i
   assert.deepStrictEqual([pre.body.preview.add.length, pre.body.preview.update.length, pre.body.preview.remove.length, pre.body.preview.skipped.length], [6, 0, 0, 2]);
   assert.strictEqual(units().length, 0); // preview changes nothing
   const done = await call("import", { camp: "fasr", csv: file({}), apply: true });
-  assert.deepStrictEqual(done.body.imported, { added: 6, updated: 0, unchanged: 0, removed: 0, skipped: 2 });
+  assert.deepStrictEqual(done.body.imported, { added: 6, updated: 0, unchanged: 0, removed: 0, excluded: 0, skipped: 2 });
   assert.strictEqual(units().length, 6);
   // Troop 606's two reservations stay two units on the same weekend.
   const t606 = units().filter((u) => u.number === "606");
@@ -101,7 +101,7 @@ test("previews, then imports one unit per reservation without duplicates on re-i
   assert.deepStrictEqual([g.name, g.campsite, g.leader2], ["Example Youth Fellowship", "Blackfoot, Gossuite", ""]);
   // Importing the same report again changes nothing.
   const again = await call("import", { camp: "fasr", csv: file({}), apply: true });
-  assert.deepStrictEqual(again.body.imported, { added: 0, updated: 0, unchanged: 6, removed: 0, skipped: 2 });
+  assert.deepStrictEqual(again.body.imported, { added: 0, updated: 0, unchanged: 6, removed: 0, excluded: 0, skipped: 2 });
   assert.strictEqual(units().length, 6);
   assert.strictEqual(stores.weekends.map.size, [...new Set(units().map((u) => u.weekendId))].length);
 });
@@ -153,4 +153,20 @@ test("hand-entered groups and secondary leaders", async () => {
   assert.strictEqual(ok.status, 200);
   assert.deepStrictEqual([units()[0].number, units()[0].name, units()[0].phone2, units()[0].campsite], ["", "Example Hiking Club", "(813) 555-0199", "Arapaho, Blackfoot"]);
   assert.strictEqual((await call("unit", { camp: "fasr", type: "Troop", number: "9", arrive: "2027-04-02", depart: "2027-04-04", campsite: "Narnia", youth: 1, adults: 1, leader: "X" })).status, 400);
+});
+
+test("changes unticked in the preview are left alone", async () => {
+  const { call, units } = setup();
+  // First import, leaving out the group's reservation.
+  const first = await call("import", { camp: "fasr", csv: file({}), apply: true, exclude: ["1eee1"] });
+  assert.deepStrictEqual(first.body.imported, { added: 5, updated: 0, unchanged: 0, removed: 0, excluded: 1, skipped: 2 });
+  assert.ok(!units().some((u) => u.reservation === "1EEE1"));
+  // It's offered again next time.
+  assert.deepStrictEqual((await call("import", { camp: "fasr", csv: file({}) })).body.preview.add.map((x) => x.reservation), ["1EEE1"]);
+  // A newer report moves 541 and drops 1BBB2: keep the old 541 details and keep 1BBB2.
+  const next = file({ inCouncil: [{ ...A, items: "Fri Mar 05 - Sat Mar 06 Dakota" }, B1, DAY] });
+  const done = await call("import", { camp: "fasr", csv: next, from: "2027-01-01", to: "2027-12-31", apply: true, exclude: ["1AAA1", "1BBB2"] });
+  assert.deepStrictEqual([done.body.imported.updated, done.body.imported.removed, done.body.imported.excluded], [0, 0, 2]);
+  assert.strictEqual(units().find((u) => u.reservation === "1AAA1").campsite, "Hopi");
+  assert.ok(units().some((u) => u.reservation === "1BBB2"));
 });

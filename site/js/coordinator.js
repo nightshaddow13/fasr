@@ -369,7 +369,13 @@ call("").then((d) => {
 }).catch((e) => say("loadMsg", e.message));
 
 // ---------- Import from the 247scouting Ranger - Attending report ----------
-let importCsv = "";
+let importCsv = "", importChanges = [];
+const excluded = new Set(); // reservation numbers unticked in the preview
+function countImport() {
+  const n = importChanges.filter((code) => !excluded.has(code)).length, off = importChanges.length - n;
+  $("iApply").disabled = !n;
+  $("iApply").textContent = n ? "Import " + n + " change" + (n === 1 ? "" : "s") + (off ? " (" + off + " left out)" : "") : importChanges.length ? "Everything is left out" : "Nothing to change";
+}
 async function previewImport() {
   if (!importCsv) return;
   $("iApply").disabled = true;
@@ -385,8 +391,19 @@ async function previewImport() {
       const d = el("details", "ip-group " + cls);
       d.open = cls === "rem" || (cls !== "skip" && list.length <= 5);
       d.append(el("summary", "", title + " (" + list.length + ")"));
-      const ul = el("ul");
-      list.forEach((x) => ul.append(el("li", "", line(x))));
+      const ul = el("ul", cls === "skip" ? "" : "ip-pick");
+      list.forEach((x) => {
+        const li = el("li");
+        if (cls === "skip" || !x.reservation) { li.append(line(x)); ul.append(li); return; }
+        // Untick to leave this one out of the import (it stays as it is now, and is offered again next time).
+        const lab = el("label", "ip-item"), tick = Object.assign(el("input"), { type: "checkbox", checked: !excluded.has(x.reservation) });
+        tick.setAttribute("aria-label", "Include " + x.name);
+        tick.onchange = () => { if (tick.checked) excluded.delete(x.reservation); else excluded.add(x.reservation); li.classList.toggle("out", !tick.checked); countImport(); };
+        li.classList.toggle("out", excluded.has(x.reservation));
+        lab.append(tick, el("span", "", line(x)));
+        li.append(lab);
+        ul.append(li);
+      });
       d.append(ul);
       return d;
     };
@@ -397,16 +414,17 @@ async function previewImport() {
       group("Removed: no longer reserved", p.remove, "rem", (x) => x.name + " · " + when(x) + " · reservation " + x.reservation),
       group("Skipped", p.skipped, "skip", (x) => x.name + " · " + x.reason),
     ].filter(Boolean);
-    box.replaceChildren(el("p", "small", "Between " + range(p.from, p.to) + ": " + [p.add.length + " new", p.update.length + " updated", p.unchanged + " unchanged", p.remove.length + " removed"].join(", ") + "."), ...parts);
-    const changes = p.add.length + p.update.length + p.remove.length;
-    $("iApply").disabled = !changes;
-    $("iApply").textContent = changes ? "Import " + changes + " change" + (changes === 1 ? "" : "s") : "Nothing to change";
+    importChanges = [...p.add, ...p.update, ...p.remove].map((x) => x.reservation);
+    const tip = importChanges.length ? [el("p", "small", "Untick any change to leave it out of this import. That unit stays as it is, and the change is offered again next time.")] : [];
+    box.replaceChildren(el("p", "small", "Between " + range(p.from, p.to) + ": " + [p.add.length + " new", p.update.length + " updated", p.unchanged + " unchanged", p.remove.length + " removed"].join(", ") + "."), ...tip, ...parts);
+    countImport();
     say("importMsg", "");
   } catch (e) { $("iPreview").hidden = true; say("importMsg", e.message); }
 }
 $("iFile").addEventListener("change", async () => {
   const f = $("iFile").files[0];
   importCsv = "";
+  excluded.clear();
   $("iFrom").value = $("iTo").value = "";
   if (!f) return;
   if (f.size > 2000000) { say("importMsg", "That file is too big. Export a shorter date range."); return; }
@@ -419,14 +437,15 @@ $("iApply").addEventListener("click", async () => {
   $("iApply").disabled = true;
   say("importMsg", "Importing…", true);
   try {
-    const d = await call("/import", { camp: camp(), csv: importCsv, from: $("iFrom").value, to: $("iTo").value, apply: true });
+    const d = await call("/import", { camp: camp(), csv: importCsv, from: $("iFrom").value, to: $("iTo").value, apply: true, exclude: [...excluded] });
     const n = d.imported;
     draw(d);
-    say("importMsg", "Done: " + n.added + " added, " + n.updated + " updated, " + n.removed + " removed. They're on the Weekends tab.", true);
+    say("importMsg", "Done: " + n.added + " added, " + n.updated + " updated, " + n.removed + " removed" + (n.excluded ? ", " + n.excluded + " left out" : "") + ". They're on the Weekends tab.", true);
+    excluded.clear();
     $("iPreview").hidden = true;
     importCsv = "";
     $("iFile").value = "";
   } catch (e) { say("importMsg", e.message); $("iApply").disabled = false; }
 });
 $("uType").addEventListener("change", groupMode);
-$("fCamp").addEventListener("change", () => { importCsv = ""; $("iFile").value = ""; $("iPreview").hidden = true; $("iApply").disabled = true; say("importMsg", ""); });
+$("fCamp").addEventListener("change", () => { importCsv = ""; excluded.clear(); $("iFile").value = ""; $("iPreview").hidden = true; $("iApply").disabled = true; say("importMsg", ""); });
