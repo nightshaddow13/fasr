@@ -62,6 +62,7 @@
   function question(q, n) {
     const box = el("fieldset", "q");
     box.append(el("legend", "", n + ". " + q.q));
+    if (q.link) box.append(Object.assign(el("a", "small", q.link.label), { href: q.link.url, target: "_blank", rel: "noopener" }));
     const name = "a-" + q.id;
     if (q.type === "choice" || q.type === "multi") {
       if (q.type === "multi") box.append(el("p", "small hint", "Pick all that apply."));
