@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Camp TV | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/tv.css">
+</head>
+<body class="tv">
+<!-- Full-screen slideshow for a camp TV: /tv.html?camp=fasr. Pictures, their order and the seconds per picture
+     are set on the staff Slideshow page (/slideshow). Click or press F for full screen; arrows step, space pauses. -->
+<div class="stage" id="stage" aria-live="off">
+  <img class="slide" id="a" alt="">
+  <img class="slide" id="b" alt="">
+</div>
+<p class="caption" id="caption" hidden></p>
+<div class="empty" id="empty" hidden>
+  <img src="/assets/camps/council.png" alt="" id="emptyLogo">
+  <p id="emptyText">No pictures to show yet.</p>
+</div>
+<p class="hint" id="hint" hidden>Click or press F for full screen</p>
+<p class="paused" id="paused" hidden>Paused</p>
+<script src="/js/tv.js"></script>
+</body>
+</html>

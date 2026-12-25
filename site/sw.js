@@ -1,7 +1,7 @@
 "use strict";
 // Service worker: keeps the camp pages available offline (camps have patchy signal) and shows push notifications.
 // Live data (alerts, lightning, weather, hours, events) and signed-in pages are never stored: they come from the network or not at all.
-const CACHE = "camps-v114";
+const CACHE = "camps-v115";
 const PAGES = ["/", "/flamingarrow/", "/sandhill/", "/soule/", "/brorein/", "/settings.html"];
 const FILES = [
   "/css/site.css", "/css/themes.css", "/css/weather.css", "/css/notices.css",
@@ -10,7 +10,7 @@ const FILES = [
   "/js/preload.js", "/js/devpanel.js", "/assets/camps/shsr-bare.png", "/assets/camps/cs-bare.png", "/assets/camps/cojb-bare.png", "/assets/camps/cs-gull1l.png", "/assets/camps/cs-gull1r.png", "/assets/camps/cs-gull2l.png", "/assets/camps/cs-gull2r.png",
   "/assets/camps/shsr-b1body.png", "/assets/camps/shsr-b1w0.png", "/assets/camps/shsr-b2full.png", "/assets/camps/shsr-b3body.png", "/assets/camps/shsr-b3w0.png", "/assets/camps/shsr-b3w1.png", "/assets/camps/shsr-b1w0-root.png", "/assets/camps/shsr-b3w0-root.png", "/assets/camps/shsr-b3w1-root.png",
 ];
-const NEVER = /^\/(api\/|\.auth\/|campmaster|staff\.html|tradingpost\.html|sendalert\.html|coordinator|huntmaster|sw\.js)/; // live data and staff pages
+const NEVER = /^\/(api\/|\.auth\/|campmaster|staff\.html|tradingpost\.html|sendalert\.html|coordinator|huntmaster|slideshow|sw\.js)/; // live data and staff pages
 const WAIT_MS = 3000; // on a weak connection, use the saved copy after this long
 
 self.addEventListener("install", (event) => {

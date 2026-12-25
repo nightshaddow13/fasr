@@ -109,6 +109,35 @@
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
+    { "route": "/slideshow", "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "slideshow",
+        "slideshow_fasr",
+        "slideshow_shsr",
+        "slideshow_cs",
+        "slideshow_cojb"
+      ], "rewrite": "/slideshow.html" },
+    {
+      "route": "/slideshow.html",
+      "allowedRoles": [
+        "campadmin",
+        "campadmin_fasr",
+        "campadmin_shsr",
+        "campadmin_cs",
+        "campadmin_cojb",
+        "slideshow",
+        "slideshow_fasr",
+        "slideshow_shsr",
+        "slideshow_cs",
+        "slideshow_cojb"
+      ],
+      "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
+    },
+    { "route": "/tv", "rewrite": "/tv.html" },
     {
       "route": "/sendalert.html",
       "allowedRoles": [
@@ -153,7 +182,12 @@
         "huntmaster_fasr",
         "huntmaster_shsr",
         "huntmaster_cs",
-        "huntmaster_cojb"
+        "huntmaster_cojb",
+        "slideshow",
+        "slideshow_fasr",
+        "slideshow_shsr",
+        "slideshow_cs",
+        "slideshow_cojb"
       ],
       "headers": { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" }
     },
@@ -184,7 +218,12 @@
         "huntmaster_fasr",
         "huntmaster_shsr",
         "huntmaster_cs",
-        "huntmaster_cojb"
+        "huntmaster_cojb",
+        "slideshow",
+        "slideshow_fasr",
+        "slideshow_shsr",
+        "slideshow_cs",
+        "slideshow_cojb"
       ] }
   ],
   "responseOverrides": {
