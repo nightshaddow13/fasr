@@ -45,6 +45,8 @@ Each camp has its own roles, so people only see and change their own camp. `<cam
 | `coordinator_<camp>` | The same, at that camp |
 | `huntmaster` | The scavenger hunt scorecard at every camp with a hunt (`/huntmaster`): see who's playing and their scores, read written answers (they aren't scored), edit questions, add new ones and set their right answers (Questions and answers tab; the right answers score pick-one and pick-any questions), remove players, download scores as CSV. Camp admins can do this too |
 | `huntmaster_<camp>` | The same, at that camp |
+| `slideshow` | The TV slideshow at every camp (`/slideshow`): add and remove pictures, put them in order, give each a caption and show-from and show-until dates, and set the seconds per picture and whether pictures fill the screen. Camp admins can do this too |
+| `slideshow_<camp>` | The same, at that camp |
 | `developer` | Sees the developer preview dashboard (bottom of the home page, and `/developer`) to preview any camp's weather, time, season and temperature. Camp admins (`campadmin`) see it too |
 
 Invite yourself as `campadmin` first.

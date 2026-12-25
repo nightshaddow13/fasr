@@ -183,7 +183,9 @@ test("route lists in staticwebapp.config.json name every role for every camp", (
   same(roles("/coordinator"), roleNames("coordinator"));
   same(roles("/huntmaster.html"), roleNames("huntmaster"));
   same(roles("/huntmaster"), roleNames("huntmaster"));
-  const staff = [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost"), ...roleNames("coordinator"), ...roleNames("huntmaster")])];
+  same(roles("/slideshow.html"), roleNames("slideshow"));
+  same(roles("/slideshow"), roleNames("slideshow"));
+  const staff = [...new Set([...roleNames("campmaster"), ...roleNames("tradingpost"), ...roleNames("coordinator"), ...roleNames("huntmaster"), ...roleNames("slideshow")])];
   same(roles("/staff.html"), staff);
   same(roles("/api/staff/*"), staff);
 });

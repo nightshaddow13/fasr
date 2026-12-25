@@ -1,6 +1,6 @@
 "use strict";
 // Bottom tab bar on phones for every page except the camp pages (those build their own in simplify.js).
-//   Staff pages: Home plus the tools this account has (Schedule, Sign up, Hours, Alert, Hunt); "More" if they don't fit.
+//   Staff pages: Home plus the tools this account has (Schedule, Sign up, Hours, Alert, Hunt, TV); "More" if they don't fit.
 //   Public pages: the camp's tabs (Camp, Do, Hunt, Alerts, Help) when the page belongs to a camp, otherwise Camps, Alerts, Staff.
 // Stands alone (no common.js) so pages like developer.html can use it. window.staffTools() is shared with staff.js.
 (() => {
@@ -15,6 +15,7 @@
     hours: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm1 3h-2v6l5 3 1-1.7-4-2.3Z",
     alert: "M3 10v4h3l5 4V6L6 10Zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z",
     hunt: "M5 3h14v3a5 5 0 0 1-4 4.9V13h2v2H7v-2h2v-2.1A5 5 0 0 1 5 6Zm2 2v1a3 3 0 0 0 6 0V5Zm1 13h8v3H8Z",
+    slides: "M3 4h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm1 2v10h16V6Zm2 8 3-4 2 2.5 2-3 4 4.5Z",
     more: "M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
     camp: "M12 2 2 21h7l3-6 3 6h7Z",
     todo: "M14 6l-3.75 5 2.85 3.8-1.6 1.2C9.81 13.75 7 10 7 10l-6 8h22Z",
@@ -28,14 +29,15 @@
   let loading = null;
   window.staffTools = (fresh) => {
     if (!loading || fresh) {
-      loading = Promise.all([ask("/api/staff/schedule"), ask("/api/staff/tradingpost"), ask("/api/staff/alerts"), ask("/api/staff/hunt"), ask("/.auth/me")]).then(([schedule, hours, alerts, hunt, auth]) => {
-        const data = { schedule, hours, alerts, hunt, user: auth && auth.clientPrincipal ? auth.clientPrincipal.userDetails : "", roles: auth && auth.clientPrincipal ? auth.clientPrincipal.userRoles || [] : [] };
+      loading = Promise.all([ask("/api/staff/schedule"), ask("/api/staff/tradingpost"), ask("/api/staff/alerts"), ask("/api/staff/hunt"), ask("/api/staff/slides"), ask("/.auth/me")]).then(([schedule, hours, alerts, hunt, slides, auth]) => {
+        const data = { schedule, hours, alerts, hunt, slides, user: auth && auth.clientPrincipal ? auth.clientPrincipal.userDetails : "", roles: auth && auth.clientPrincipal ? auth.clientPrincipal.userRoles || [] : [] };
         data.tools = [
           schedule && schedule.me.coordinate.length && "schedule",
           schedule && schedule.me.signup.length && "signup",
           hours && "hours",
           alerts && "alert",
           hunt && hunt.camps && hunt.camps.length && "hunt",
+          slides && slides.camps && slides.camps.length && "slides",
         ].filter(Boolean);
         try { sessionStorage.setItem("staffTools", JSON.stringify({ at: Date.now(), tools: data.tools })); } catch (e) { /* ignore */ }
         return data;
@@ -45,7 +47,7 @@
   };
   const cachedTools = () => { try { const c = JSON.parse(sessionStorage.getItem("staffTools") || "null"); return c && Date.now() - c.at < 30 * 60000 ? c.tools : null; } catch (e) { return null; } };
 
-  const STAFF_PAGES = ["/staff.html", "/coordinator.html", "/coordinator", "/campmaster.html", "/campmaster", "/tradingpost.html", "/sendalert.html", "/huntmaster.html", "/huntmaster", "/developer.html", "/developer"];
+  const STAFF_PAGES = ["/staff.html", "/coordinator.html", "/coordinator", "/campmaster.html", "/campmaster", "/tradingpost.html", "/sendalert.html", "/huntmaster.html", "/huntmaster", "/slideshow.html", "/slideshow", "/developer.html", "/developer"];
   const isStaff = STAFF_PAGES.includes(path) && !document.querySelector("main.signin"); // sign-in page shown in place of a staff page
   const keepCamp = query.get("camp") && PAGES[query.get("camp")] ? "?camp=" + query.get("camp") : "";
   const TOOLS = {
@@ -54,6 +56,7 @@
     hours: { label: "Hours", href: "/tradingpost.html", icon: "hours", match: ["/tradingpost.html"] },
     alert: { label: "Alert", href: "/sendalert.html", icon: "alert", match: ["/sendalert.html"] },
     hunt: { label: "Hunt", href: "/huntmaster.html", icon: "hunt", match: ["/huntmaster.html", "/huntmaster"] },
+    slides: { label: "TV", href: "/slideshow.html", icon: "slides", match: ["/slideshow.html", "/slideshow"] },
   };
 
   function draw(tabs) {
