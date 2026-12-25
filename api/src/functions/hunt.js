@@ -33,7 +33,7 @@ app.http("hunt", {
   handler: run(async (s, request) => huntRequest(s, { method: request.method, camp: request.params.camp, action: request.params.action || "", contentType: request.headers.get("content-type"), body: await body(request) })),
 });
 
-// GET /api/staff/hunt, POST /api/staff/hunt/{key|grade|delete|question}: hunt managers
+// GET /api/staff/hunt, POST /api/staff/hunt/{key|grade|delete|question|stop}: hunt managers
 app.http("staffHunt", {
   methods: ["GET", "POST"],
   authLevel: "anonymous",
