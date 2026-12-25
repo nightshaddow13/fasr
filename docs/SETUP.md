@@ -43,7 +43,7 @@ Each camp has its own roles, so people only see and change their own camp. `<cam
 | `campmaster`, `tradingpost` | Like the two above, but for any camp |
 | `coordinator` | Campmaster scheduling at every camp (`/coordinator`): add the units coming to camp, mark calendar events that need campmasters, add campmasters, assign each weekend's Primary and Secondary, approve or decline sign-ups, set the sign-up rules, and get a notification on their device when someone signs up. Camp admins can do this too |
 | `coordinator_<camp>` | The same, at that camp |
-| `huntmaster` | The scavenger hunt scorecard at every camp with a hunt (`/huntmaster`): see who's playing and their scores, read written answers (they aren't scored), set the answer key for pick-one and pick-any questions, remove players, download scores as CSV. Camp admins can do this too |
+| `huntmaster` | The scavenger hunt scorecard at every camp with a hunt (`/huntmaster`): see who's playing and their scores, read written answers (they aren't scored), edit questions, add new ones and set their right answers (Questions and answers tab; the right answers score pick-one and pick-any questions), remove players, download scores as CSV. Camp admins can do this too |
 | `huntmaster_<camp>` | The same, at that camp |
 | `slideshow` | The TV slideshow at every camp (`/slideshow`): add and remove pictures, put them in order, give each a caption and show-from and show-until dates, and set the seconds per picture and whether pictures fill the screen. Camp admins can do this too |
 | `slideshow_<camp>` | The same, at that camp |

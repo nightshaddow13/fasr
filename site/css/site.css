@@ -251,6 +251,29 @@ table.scores{width:100%;border-collapse:collapse;background:var(--card);border-r
 .kq select,.kq input:not([type]){width:100%;box-sizing:border-box;margin-top:4px}
 .kq .opt{display:flex;gap:8px;align-items:center;padding:3px 0}
 .kq .opt input{width:18px;height:18px;margin:0}
+/* Hunt manager: question editor */
+.qrow{border-top:1px dashed rgba(0,0,0,.15);padding:8px 0;display:flex;gap:10px;align-items:flex-start}
+.qrow .qtext{flex:1}
+.qrow .qtext .aq{font-weight:700;font-size:.92rem}
+.qrow .qopts{margin:2px 0 0;padding-left:18px;font-size:.88rem;color:var(--muted)}
+.qrow .btn,.qadd .btn,.qedit .btn{padding:6px 12px;font-size:.85rem;min-height:0}
+.qrow .tag{margin:0 6px 0 0;font-size:.68rem}
+.qmeta{margin-top:3px}
+.qrow .qopts li.right{color:#2d6a31;font-weight:700}
+.qrow .tag.need{background:#fff0c2;color:#7a4a00}
+.qedit .optline input.right{width:22px;height:22px;flex:none;margin:0;accent-color:#2d6a31}
+.qadd{margin:10px 0 2px}
+.qedit{border:2px solid var(--lake);border-radius:10px;padding:10px 12px;margin:10px 0;background:rgba(255,255,255,.6)}
+.qedit label{display:block;font-weight:700;font-size:.88rem;margin:10px 0 4px}
+.qedit label.check{display:flex;gap:8px;align-items:center;font-weight:400}
+.qedit label.check input{width:18px;height:18px;margin:0}
+.qedit textarea{min-height:70px}
+.qedit .optline{display:flex;gap:6px;align-items:center;margin:4px 0}
+.qedit .optline input{flex:1}
+.qedit .optline .btn{flex:none}
+.qedit .warn{background:#fff6d6;border-left:5px solid var(--flame);border-radius:4px;padding:8px 10px;margin:10px 0 0;font-size:.9rem}
+.qedit .linkrow{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+@media (max-width:560px){.qedit .linkrow{grid-template-columns:1fr}}
 .applist{list-style:none;padding:0;margin:8px 0 12px}.applist li{padding:4px 0}
 .hunt form.torn label:first-of-type{margin-top:4px}
 .hunt form.torn .actions{margin-top:18px}
