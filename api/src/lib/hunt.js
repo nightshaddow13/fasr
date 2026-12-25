@@ -281,9 +281,11 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
       await players.put(row.rowKey, p);
       return reply(200, { grades: p.grades });
     },
-    // Edits the questions: { camp, op: "save", id?, stop, after?, question } adds a question (no id) after the
-    // question `after` in that stop (none: at the start), or changes question `id`. op "remove" takes question `id`
-    // out of the hunt and "restore" brings it back; answers and its key entry are kept either way.
+    // Edits the questions: { camp, op: "save", id?, stop, after?, question, answer? } adds a question (no id) after
+    // the question `after` in that stop (none: at the start), or changes question `id`. `answer`, when sent, sets the
+    // question's answer key entry in the same step (an option index, a list of them for pick-any, null for none).
+    // op "remove" takes question `id` out of the hunt and "restore" brings it back; answers and its key entry are
+    // kept either way.
     async question(who, body) {
       const camp = body && body.camp;
       if (!camps(who, "huntmaster").includes(camp) || !BASE[camp]) return fail(403, "You can't manage this camp's hunt.");
@@ -301,7 +303,7 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
       };
       const op = body.op;
       const id = typeof body.id === "string" ? body.id : "";
-      let result = {};
+      let result = {}, setsAnswer = false, answer;
       if (op === "remove" || op === "restore") {
         if (!exists(id)) return fail(404, "That question is gone.");
         ed.removed = ed.removed.filter((x) => x !== id);
@@ -312,6 +314,10 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
         const def = questionDef(body.question);
         if (def.error) return fail(400, def.error);
         const q = def.q;
+        // The answer comes with the question; only scored pick-one and pick-any questions have one.
+        setsAnswer = body.answer !== undefined && picks(q.type) && !q.unscored;
+        answer = setsAnswer ? answerFor(q, body.answer) : undefined;
+        if (answer === null) return fail(400, "The right answer has to be one of the question's options.");
         if (!id) {
           const stop = base.stops.find((s) => s.id === body.stop);
           if (!stop) return fail(400, "Pick the stop the question goes in.");
@@ -326,7 +332,8 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
           let fresh = breaks(old, q);
           if (fresh) {
             const key = (await keys.list()).find((r) => r.rowKey === camp);
-            const used = (key && key.data.answers && key.data.answers[id] !== undefined) || (await players.list()).some((r) => r.data.camp === camp && r.data.answers && r.data.answers[id] !== undefined);
+            // A key entry only matters if this save doesn't set a new answer anyway.
+            const used = (!setsAnswer && key && key.data.answers && key.data.answers[id] !== undefined) || (await players.list()).some((r) => r.data.camp === camp && r.data.answers && r.data.answers[id] !== undefined);
             fresh = !!used;
           }
           if (fresh) {
@@ -356,6 +363,14 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
       ed.updated = now().toISOString();
       ed.by = who.user;
       await edits.put(camp, ed);
+      if (op === "save" && setsAnswer) {
+        const row = (await keys.list()).find((r) => r.rowKey === camp);
+        const key = { ...((row && row.data.answers) || {}) };
+        if (answer === undefined) delete key[result.id];
+        else key[result.id] = answer;
+        await keys.put(camp, { answers: key, updated: ed.updated, by: who.user });
+        result.answer = answer === undefined ? null : answer;
+      }
       return reply(200, result);
     },
     async remove(who, body) {

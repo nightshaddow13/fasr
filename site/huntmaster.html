@@ -47,20 +47,14 @@
     </section>
     </section>
 
-    <section class="pane" id="keyFold" data-label="Answer key">
-      <p class="small">Choice questions score themselves from this key. For written questions, list accepted answers separated by commas; an answer that contains one of them scores itself, and you can mark any written answer right or wrong by hand. Leave a question blank to mark it by hand only.</p>
-      <div id="keyForm"></div>
-      <p class="actions sticky-save"><button class="btn" type="button" id="keySave">Save answer key</button></p>
-      <p class="msg" id="keyMsg" role="status"></p>
-    </section>
-
-    <section class="pane" id="qTab" data-label="Questions">
-      <p class="small">Change a question's wording, answer options, link or scoring, or add new questions to any stop. Players see changes the next time the hunt loads. Answers already given stay with their question.</p>
+    <section class="pane" id="qTab" data-label="Questions and answers">
+      <span id="keyFold" hidden></span>
+      <p class="small">Each question shows its right answer with a check mark. Tap Edit to change a question, its answer options, link, scoring or right answer, or add new questions to any stop. Pick-one and pick-any questions score themselves from the right answer; written answers are never scored, and you can still mark any scored answer right or wrong by hand on the Scores tab. Players see changes the next time the hunt loads.</p>
       <p class="msg" id="qMsg" role="status"></p>
       <div id="qList"></div>
       <section id="qRemoved" hidden>
         <h2><span>Taken out of the hunt</span></h2>
-        <p class="small">Players don't see these. Their saved answers and answer key entries are kept, so bringing one back picks up where it was.</p>
+        <p class="small">Players don't see these. Their saved answers and right answers are kept, so bringing one back picks up where it was.</p>
         <div id="qRemovedList"></div>
       </section>
     </section>

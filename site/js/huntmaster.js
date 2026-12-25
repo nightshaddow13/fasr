@@ -1,6 +1,7 @@
 "use strict";
 // Hunt manager: scorecard of everyone playing, each player's answers with right/wrong marks, the answer key,
-// and the question editor (change wording, options, links and scoring, add questions, take them out).
+// and the questions with their right answers (change wording, options, links, scoring and the right answer, add
+// questions, take them out). The right answers are the answer key that scores pick-one and pick-any questions.
 // The server checks every request; this only shows what it sends back.
 (() => {
   const NAMES = { fasr: "Flaming Arrow Scout Reservation", shsr: "Sand Hill Scout Reservation", cs: "Camp Soule", cojb: "Camp Owen J. Brorein" };
@@ -24,7 +25,6 @@
     $("who").textContent = cur().hunt.title + " · updated " + when(new Date().toISOString());
     $("desk").hidden = false;
     board();
-    keyForm();
     questionsTab();
     if (keepOpen && open) detail(open); else close();
   }
@@ -108,43 +108,6 @@
     catch (e) { $("dMsg").textContent = e.message; }
   }
 
-  function keyForm() {
-    const c = cur();
-    let n = 0;
-    $("keyForm").replaceChildren(...c.hunt.stops.map((s) => {
-      const box = el("div", "torn kstop");
-      box.append(el("h3", "", s.title));
-      for (const q of s.questions) {
-        n++;
-        const f = el("div", "kq");
-        f.dataset.id = q.id;
-        f.dataset.type = q.type;
-        f.append(el("div", "aq", n + ". " + q.q + (q.unscored ? " (not scored)" : "")));
-        const k = c.key[q.id];
-        if (q.unscored) { box.append(f); continue; }
-        if (q.type === "choice") {
-          const sel = document.createElement("select");
-          sel.append(Object.assign(el("option", "", "No key yet"), { value: "" }), ...q.options.map((o, i) => Object.assign(el("option", "", o), { value: i, selected: k === i })));
-          sel.setAttribute("aria-label", "Correct answer");
-          f.append(sel);
-        } else if (q.type === "multi") {
-          q.options.forEach((o, i) => {
-            const lab = el("label", "opt");
-            const cb = Object.assign(document.createElement("input"), { type: "checkbox", value: i, checked: Array.isArray(k) && k.includes(i) });
-            lab.append(cb, el("span", "", o));
-            f.append(lab);
-          });
-        } else {
-          const input = Object.assign(document.createElement("input"), { value: Array.isArray(k) ? k.join(", ") : "", placeholder: "Accepted answers, separated by commas" });
-          input.setAttribute("aria-label", "Accepted answers");
-          f.append(input);
-        }
-        box.append(f);
-      }
-      return box;
-    }));
-  }
-
   // ---- Questions: edit, add, take out ----
   const TYPES = { choice: "Pick one", multi: "Pick any", text: "Short answer", long: "Paragraph" };
   const picks = (t) => t === "choice" || t === "multi";
@@ -163,7 +126,7 @@
 
   function questionsTab() {
     const c = cur();
-    let n = 0;
+    let n = 0, missing = 0;
     $("qList").replaceChildren(...c.hunt.stops.map((s) => {
       const box = el("div", "torn kstop");
       box.dataset.stop = s.id;
@@ -174,14 +137,20 @@
         row.dataset.id = q.id;
         const t = el("div", "qtext");
         t.append(el("div", "aq", n + ". " + q.q));
+        const k = picks(q.type) ? [].concat(c.key[q.id] === undefined ? [] : c.key[q.id]) : [];
         if (picks(q.type)) {
           const ul = el("ul", "qopts");
-          ul.append(...q.options.map((o) => el("li", "", o)));
+          ul.append(...q.options.map((o, i) => {
+            const li = el("li", !q.unscored && k.includes(i) ? "right" : "", o);
+            if (li.className) li.prepend(el("span", "check", "✓ "));
+            return li;
+          }));
           t.append(ul);
         }
         const meta = el("div", "qmeta");
         meta.append(el("span", "tag", TYPES[q.type] || q.type));
         if (q.unscored) meta.append(el("span", "tag old", "Not scored"));
+        else if (picks(q.type) && !k.length) { meta.append(el("span", "tag need", "No right answer yet")); missing++; }
         if (q.added) meta.append(el("span", "tag", "Added"));
         else if (q.edited) meta.append(el("span", "tag", "Edited"));
         if (q.link) meta.append(el("span", "small", "Link: " + q.link.label));
@@ -200,6 +169,7 @@
       box.append(add);
       return box;
     }));
+    if (window.paneCount) paneCount("qTab", missing); // scored questions with no right answer yet
     const gone = c.removed || [];
     $("qRemoved").hidden = !gone.length;
     $("qRemovedList").replaceChildren(...gone.map((r) => {
@@ -234,25 +204,35 @@
 
     const optBox = el("div");
     const optList = el("div");
-    const optLine = (v) => {
+    const unscored = Object.assign(document.createElement("input"), { type: "checkbox", checked: !!(old && old.unscored && picks(old.type)) });
+    // Each option has a "right answer" mark: a radio button for pick one, a checkbox for pick any.
+    const oldKey = old && picks(old.type) ? [].concat(c.key[old.id] === undefined ? [] : c.key[old.id]) : [];
+    const optLine = (v, right) => {
       const line = el("div", "optline");
+      const mark = Object.assign(document.createElement("input"), { type: "checkbox", className: "right", checked: !!right });
+      mark.name = "eRight";
+      mark.setAttribute("aria-label", "Right answer");
+      mark.title = "Right answer";
+      mark.addEventListener("change", () => { if (type.value === "choice" && mark.checked) optList.querySelectorAll("input.right").forEach((x) => { if (x !== mark) x.checked = false; }); });
       const input = Object.assign(document.createElement("input"), { maxLength: 200, value: v || "", placeholder: "Answer option" });
       input.setAttribute("aria-label", "Answer option");
       input.addEventListener("input", warn);
       const x = el("button", "btn danger", "Remove");
       x.type = "button";
       x.onclick = () => { line.remove(); warn(); };
-      line.append(input, x);
+      if (type.value === "choice") mark.type = "radio";
+      mark.hidden = unscored.checked;
+      line.append(mark, input, x);
       return line;
     };
-    optList.append(...(old && picks(old.type) ? old.options : ["", ""]).map(optLine));
+    optList.append(...(old && picks(old.type) ? old.options : ["", ""]).map((o, i) => optLine(o, oldKey.includes(i))));
+    const rightNote = el("p", "small", "");
     const addOpt = el("button", "btn ghost", "Add an option");
     addOpt.type = "button";
-    addOpt.onclick = () => { const l = optLine(""); optList.append(l); l.querySelector("input").focus(); warn(); };
-    const unscored = Object.assign(document.createElement("input"), { type: "checkbox", checked: !!(old && old.unscored && picks(old.type)) });
+    addOpt.onclick = () => { const l = optLine(""); optList.append(l); l.querySelector("input:not(.right)").focus(); warn(); };
     const unLab = el("label", "check");
     unLab.append(unscored, el("span", "", "Not scored (for questions with no right answer, like a survey)"));
-    optBox.append(el("label", "", "Answer options"), optList, addOpt, unLab);
+    optBox.append(el("label", "", "Answer options"), rightNote, optList, addOpt, unLab);
     f.append(optBox);
     const writtenNote = el("p", "small", "Written answers are collected for you to read but never count toward points.");
     f.append(writtenNote);
@@ -301,26 +281,46 @@
 
     const read = () => {
       const q = { type: type.value, q: qText.value.trim() };
-      if (picks(q.type)) { q.options = [...optList.querySelectorAll("input")].map((x) => x.value.trim()).filter(Boolean); q.unscored = unscored.checked; }
+      if (picks(q.type)) {
+        const lines = [...optList.querySelectorAll(".optline")].map((l) => ({ text: l.querySelector("input:not(.right)").value.trim(), right: l.querySelector("input.right").checked })).filter((l) => l.text);
+        q.options = lines.map((l) => l.text);
+        q.unscored = unscored.checked;
+        const right = lines.map((l, i) => (l.right ? i : -1)).filter((i) => i >= 0);
+        q.answer = q.unscored ? undefined : q.type === "choice" ? (right.length ? right[0] : null) : right;
+      }
       if (linkUrl.value.trim()) q.link = { label: linkLabel.value.trim(), url: linkUrl.value.trim() };
       return q;
     };
     function warn() {
       if (!old) { warnBox.hidden = true; return; }
       const q = read();
-      const used = answeredBy(old.id), keyed = c.key[old.id] !== undefined;
+      const used = answeredBy(old.id), keyed = c.key[old.id] !== undefined && !(picks(q.type) && !q.unscored); // a new right answer replaces the old one
       if ((used || keyed) && breaks(old, q)) {
-        warnBox.textContent = "This change starts the question fresh" + (used ? ": the " + used + (used === 1 ? " answer" : " answers") + " already given" + (keyed ? " and its answer key entry" : "") : ": its answer key entry") + " stay with the old version, which you can bring back at the bottom of this tab. Set its answer key again after you save.";
+        warnBox.textContent = "This change starts the question fresh" + (used ? ": the " + used + (used === 1 ? " answer" : " answers") + " already given" + (keyed ? " and its right answer" : "") : ": its right answer") + " stay with the old version, which you can bring back at the bottom of this tab.";
         warnBox.hidden = false;
       } else warnBox.hidden = true;
     }
-    const shape = () => { optBox.hidden = !picks(type.value); writtenNote.hidden = picks(type.value); if (picks(type.value) && !optList.children.length) optList.append(optLine(""), optLine("")); warn(); };
+    const shape = () => {
+      const t = type.value;
+      optBox.hidden = !picks(t);
+      writtenNote.hidden = picks(t);
+      if (picks(t) && !optList.children.length) optList.append(optLine(""), optLine(""));
+      const marks = [...optList.querySelectorAll("input.right")];
+      if (t === "choice") { let seen = false; marks.forEach((m) => { m.type = "radio"; if (m.checked && seen) m.checked = false; seen = seen || m.checked; }); }
+      else marks.forEach((m) => (m.type = "checkbox"));
+      marks.forEach((m) => (m.hidden = unscored.checked));
+      rightNote.textContent = unscored.checked ? "" : t === "choice" ? "Tick the circle beside the right answer." : "Tick every right answer. Players have to pick exactly these to score.";
+      warn();
+    };
     type.addEventListener("change", shape);
-    unscored.addEventListener("change", warn);
+    unscored.addEventListener("change", shape);
     shape();
 
     save.onclick = async () => {
-      const body = { op: "save", question: read() };
+      const question = read(), answer = question.answer;
+      delete question.answer;
+      const body = { op: "save", question };
+      if (answer !== undefined) body.answer = answer;
       if (old) body.id = old.id;
       else { body.stop = stop.id; body.after = after.value || null; }
       msg.textContent = "Saving…";
@@ -328,7 +328,7 @@
       save.disabled = true;
       try {
         const d = await send("question", body);
-        const needKey = (!old || d.replaced) && picks(body.question.type) && !body.question.unscored;
+        const needKey = picks(question.type) && !question.unscored && (answer === null || (Array.isArray(answer) && !answer.length));
         await load(true);
         say(old ? (d.replaced ? "Saved as a fresh question." : "Saved.") : "Question added.", needKey);
         const r = document.querySelector('.qrow[data-id="' + d.id + '"]');
@@ -344,10 +344,7 @@
   function say(text, needKey) {
     const m = $("qMsg");
     m.replaceChildren(el("span", "", text + " Players see it the next time the hunt loads."));
-    if (needKey) {
-      const go = Object.assign(el("a", "", "Set its answer in the Answer key tab"), { href: "#keyFold" });
-      m.append(" ", go, ".");
-    }
+    if (needKey) m.append(" It has no right answer yet, so answers to it wait for you to mark them by hand.");
     m.classList.add("ok");
   }
   async function change(body, done) {
@@ -355,18 +352,6 @@
     catch (e) { $("qMsg").textContent = e.message; $("qMsg").classList.remove("ok"); }
   }
 
-  $("keySave").addEventListener("click", async () => {
-    const answers = {};
-    document.querySelectorAll("#keyForm .kq").forEach((f) => {
-      const t = f.dataset.type, id = f.dataset.id;
-      if (t === "choice") { const v = f.querySelector("select"); if (v) answers[id] = v.value === "" ? null : Number(v.value); }
-      else if (t === "multi") answers[id] = [...f.querySelectorAll("input:checked")].map((x) => Number(x.value));
-      else { const v = f.querySelector("input"); if (v) answers[id] = v.value; }
-    });
-    $("keyMsg").textContent = "Saving…";
-    try { await send("key", { answers }); $("keyMsg").textContent = "Answer key saved. Scores are updated."; $("keyMsg").classList.add("ok"); await load(true); }
-    catch (e) { $("keyMsg").textContent = e.message; $("keyMsg").classList.remove("ok"); }
-  });
   $("dClose").addEventListener("click", () => { close(); $("rows").scrollIntoView({ block: "center" }); });
   $("dDelete").addEventListener("click", async () => {
     const p = cur().players.find((x) => x.key === open);
@@ -389,5 +374,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
   load(false);
-  setInterval(() => { if (!document.hidden && !open && $("keyFold").hidden && $("qTab").hidden) load(false); }, 60000);
+  setInterval(() => { if (!document.hidden && !open && $("qTab").hidden) load(false); }, 60000);
 })();

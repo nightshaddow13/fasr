@@ -240,3 +240,33 @@ test("hunt managers add questions where they want them, edit them, and take ques
   assert.strictEqual((await q({ op: "save", id: "nope", question: { type: "text", q: "Gone?" } })).status, 404);
   assert.strictEqual((await q({ op: "shuffle" })).status, 400);
 });
+
+test("the right answer saves with the question, for new and edited questions", async () => {
+  const { play, staff } = setup();
+  const q = (body) => staff(["huntmaster_fasr"], "question", { camp: "fasr", op: "save", ...body });
+  const key = async () => (await staff(["huntmaster_fasr"], "")).body.camps[0].key;
+  // a new question with its answer
+  assert.strictEqual((await q({ stop: "chapel", question: { type: "choice", q: "Open-air?", options: ["Yes", "No"] }, answer: 5 })).status, 400);
+  const r = await q({ stop: "chapel", question: { type: "multi", q: "What do you see?", options: ["Benches", "A cross", "A bell"] }, answer: [2, 0] });
+  assert.deepStrictEqual(r.body, { id: r.body.id, answer: [0, 2] });
+  assert.deepStrictEqual((await key())[r.body.id], [0, 2]);
+  assert.strictEqual((await play("")).status, 200);
+  // edit an existing question's answer; null clears it
+  await q({ id: "q14", question: { type: "choice", q: "How tall is the rappelling tower (in feet)?", options: ["30", "35", "40", "45"] }, answer: 1 });
+  assert.strictEqual((await key()).q14, 1);
+  await q({ id: "q14", question: { type: "choice", q: "How tall is the rappelling tower (in feet)?", options: ["30", "35", "40", "45"] }, answer: null });
+  assert.ok(!("q14" in (await key())));
+  // nobody answered q18: fewer options with a new answer keeps the id even though it had a key entry
+  await q({ id: "q18", question: { type: "choice", q: "Dock?", options: ["a", "b", "c", "d", "e"] }, answer: 4 });
+  assert.deepStrictEqual((await q({ id: "q18", question: { type: "choice", q: "Dock?", options: ["a", "b"] }, answer: 1 })).body, { id: "q18", answer: 1 });
+  // once answered, the same change starts it fresh and the answer goes to the new id; the old key entry stays put
+  const a = (await play("start", { name: "Ana" })).body.key;
+  await play("save", { name: "Ana", key: a, answers: { q18: 1 } });
+  const fresh = (await q({ id: "q18", question: { type: "choice", q: "Dock?", options: ["b", "z"] }, answer: 0 })).body;
+  assert.strictEqual(fresh.replaced, undefined); // still two options, so nothing to start fresh
+  const cut = (await q({ id: "q18", question: { type: "text", q: "Dock?" }, answer: 0 })).body;
+  assert.strictEqual(cut.replaced, "q18");
+  assert.ok(!("answer" in cut)); // written: no answer
+  // not scored: the answer is ignored
+  assert.deepStrictEqual((await q({ id: "q6", question: { type: "choice", q: "Lightning?", options: ["1", "3"], unscored: true }, answer: 0 })).body, { id: "q6" });
+});
