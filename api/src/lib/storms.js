@@ -18,7 +18,7 @@ function createStorms({ alerts, state, lightning, weather, now = () => new Date(
       const prev = saved[camp] || {}, next = { ...prev }, said = [];
       const lx = await Promise.resolve(lightning[camp]()).catch(() => ({ state: "unknown" }));
       if (lx.state === "active" && !prev.lightning) {
-        await alerts.create(SYSTEM, { camp, level: "warning", message: "Lightning alert at camp: seek shelter. Wait for the official all clear.", hours: 3, push: true });
+        await alerts.create(SYSTEM, { camp, level: "warning", message: "Lightning alert at camp: seek shelter. Wait for the official all clear.", hours: 3, push: true, kind: "lightning" });
         next.lightning = true;
         said.push("lightning");
       } else if (lx.state === "inactive") next.lightning = false; // an unknown reading leaves it as it was
@@ -26,7 +26,7 @@ function createStorms({ alerts, state, lightning, weather, now = () => new Date(
       const storm = wx.state === "ok" && wx.storm;
       if (storm && Date.parse(storm.start) <= now().getTime() + SOON_MS && Date.parse(storm.end) > now().getTime() && prev.stormStart !== storm.start) {
         const when = Date.parse(storm.start) <= now().getTime() ? "now" : "around " + clock(storm.start);
-        await alerts.create(SYSTEM, { camp, level: "warning", message: "Thunderstorms in the forecast " + when + ". Watch the sky and follow camp staff.", hours: 4, push: true });
+        await alerts.create(SYSTEM, { camp, level: "warning", message: "Thunderstorms in the forecast " + when + ". Watch the sky and follow camp staff.", hours: 4, push: true, kind: "forecast" });
         next.stormStart = storm.start;
         said.push("forecast");
       }

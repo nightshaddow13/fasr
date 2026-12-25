@@ -33,6 +33,17 @@ test("only admins send alerts; the public sees active ones for their camp", asyn
   assert.strictEqual(Object.hasOwn((await service.publicList("cs")).body.alerts[0], "createdBy"), false);
 });
 
+test("automatic notices say what they're about; staff notices don't", async () => {
+  const { service } = setup();
+  await service.create(admin, { camp: "cs", level: "warning", message: "Thunderstorms in the forecast now.", hours: 4, kind: "forecast" });
+  await service.create(admin, { camp: "cs", message: "Gate closed", hours: 2, kind: "anything else" });
+  const list = (await service.publicList("cs")).body.alerts;
+  assert.deepStrictEqual(list.map((a) => [a.message, a.kind]).sort(), [["Gate closed", undefined], ["Thunderstorms in the forecast now.", "forecast"]]);
+  // A storm monitor notice from before kinds existed is still recognized.
+  await service.create({ user: "storm monitor", admin: true, roles: [] }, { camp: "fasr", level: "warning", message: "Thunderstorms in the forecast around 9 PM. Watch the sky and follow camp staff.", hours: 4 });
+  assert.strictEqual((await service.publicList("fasr")).body.alerts[0].kind, "forecast");
+});
+
 test("alerts end on time, and are validated", async () => {
   const { service } = setup();
   await service.create(admin, { camp: "cs", message: "Short one", hours: 1 });
@@ -215,7 +226,7 @@ test("storm check: announces lightning and forecast storms once each, never repe
   lx = { state: "active", secondsLeft: 1800 };
   await check(); await check();
   assert.strictEqual(made.length, 1); // announced once, not every run
-  assert.deepStrictEqual([made[0].camp, made[0].level, made[0].push], ["cs", "warning", true]);
+  assert.deepStrictEqual([made[0].camp, made[0].level, made[0].push, made[0].kind], ["cs", "warning", true, "lightning"]);
   lx = { state: "unknown" };
   await check();
   lx = { state: "active" };
@@ -233,6 +244,7 @@ test("storm check: announces lightning and forecast storms once each, never repe
   await check(); await check();
   assert.strictEqual(made.length, 3);
   assert.match(made[2].message, /Thunderstorms in the forecast around/);
+  assert.strictEqual(made[2].kind, "forecast"); // so the site folds it into its thunderstorm banner
 });
 
 test("developer push test goes only to the caller's own signed-up phone", async () => {

@@ -12,6 +12,9 @@ const { reply, fail, text, staffRoute, manageable, manages } = require("./roles"
 
 const MAX_ACTIVE = 20;
 const MAX_SUBSCRIBERS = 5000;
+const KINDS = ["forecast", "lightning"];
+// Storm monitor notices posted before they carried a kind are recognized by who posted them and what they say.
+const kindOf = (a) => a.kind || (a.createdBy === "storm monitor" ? (/^Thunderstorms in the forecast/.test(a.message) ? "forecast" : /^Lightning alert/.test(a.message) ? "lightning" : "") : "");
 const LEVELS = ["info", "warning"];
 const KEEP_MS = 7 * 24 * 3600000; // expired alerts are kept a week for the admin's history
 const MAX_FOLLOW_DAYS = 400;
@@ -52,7 +55,7 @@ function createAlerts({ alerts, subs, send, now = () => new Date(), onDuty = nul
     async publicList(camp) {
       if (camp !== "all" && !Object.hasOwn(CAMPS, camp)) return fail(404, "Unknown camp.");
       const list = (await allAlerts()).filter(active).filter((a) => a.camp === "all" || a.camp === camp);
-      return reply(200, { alerts: list.sort((a, b) => b.created.localeCompare(a.created)).map(({ id, camp: c, level, message, created, expires }) => ({ id, camp: c, level, message, created, expires })) });
+      return reply(200, { alerts: list.sort((a, b) => b.created.localeCompare(a.created)).map((a) => ({ id: a.id, camp: a.camp, level: a.level, message: a.message, created: a.created, expires: a.expires, ...(kindOf(a) ? { kind: kindOf(a) } : {}) })) });
     },
 
     list: (who) => view(who),
@@ -71,6 +74,9 @@ function createAlerts({ alerts, subs, send, now = () => new Date(), onDuty = nul
       if (list.filter(active).length >= MAX_ACTIVE) return fail(400, "Too many alerts are showing. Remove one first.");
       const created = now();
       const alert = { id: randomUUID(), camp, level, message, created: created.toISOString(), expires: new Date(created.getTime() + hours * 3600000).toISOString(), createdBy: who.user, push: null };
+      // kind: what an automatic notice is about ("forecast" storms, "lightning"), so the site can fold the forecast one into
+      // its own thunderstorm banner instead of showing the same storm twice. Staff notices have none.
+      if (KINDS.includes(v.kind)) alert.kind = v.kind;
       if (v.push === true) alert.push = send ? await this.push(alert) : { sent: 0, failed: 0, skipped: "Push notifications are not set up yet." };
       await alerts.put(alert.id, alert);
       return view(who);
