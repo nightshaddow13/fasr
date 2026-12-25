@@ -13,8 +13,13 @@
   const recall = () => { try { return JSON.parse(localStorage.getItem(SAVED) || "null"); } catch (e) { return null; } };
   const say = (id, msg, ok) => { const m = $(id); m.textContent = msg; m.classList.toggle("ok", !!ok); };
 
-  function links(target) {
-    $(target).replaceChildren(...hunt.links.map((l) => Object.assign(el("a", "btn ghost", l.label), { href: l.url, target: "_blank", rel: "noopener" })));
+  // A stop's list of helpful links (maps, the council pages), under a "Resources" heading.
+  function resources(list) {
+    const box = el("div", "resources");
+    const row = el("p", "actions");
+    row.append(...list.map((l) => Object.assign(el("a", "btn ghost", l.label), { href: l.url, target: "_blank", rel: "noopener" })));
+    box.append(el("h3", "", "Resources"), row);
+    return box;
   }
 
   const has = (v) => v !== undefined && v !== null && v !== "" && !(Array.isArray(v) && !v.length);
@@ -101,7 +106,6 @@
     $("play").hidden = false;
     $("pName").textContent = me.name + (me.unit ? " (" + me.unit + ")" : "");
     $("pKey").textContent = me.key;
-    links("links2");
     let n = 0;
     const saved = recall();
     $("stops").replaceChildren(...hunt.stops.map((s, i) => {
@@ -119,6 +123,7 @@
         if (s.note.url) note.append(Object.assign(el("a", "", s.note.label), { href: s.note.url, target: "_blank", rel: "noopener" }));
         card.append(note);
       }
+      if (s.resources && s.resources.length) card.append(resources(s.resources));
       s.questions.forEach((q) => card.append(question(q, ++n)));
       d.append(card);
       // When the last unanswered question in a stop is answered, move on to the next stop that still has questions.
@@ -186,7 +191,6 @@
   fetch(API, { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject())).then(async (h) => {
     hunt = h;
     $("intro").textContent = h.intro;
-    links("links");
     const who = recall();
     if (who && who.key) {
       try { return begin(await post("resume", { name: who.name, key: who.key })); }

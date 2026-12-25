@@ -57,31 +57,74 @@ test("answers save, are checked against the question, and the public hunt has no
   assert.ok(cleared.body.finished);
 });
 
-test("hunt managers score with the key, accepted written answers and their own marks", async () => {
+test("hunt managers score choice questions with the key and their own marks; written answers aren't scored", async () => {
   const { play, staff } = setup();
   assert.strictEqual((await staff(["campmaster_fasr"], "")).status, 403);
   assert.strictEqual((await staff(["huntmaster_shsr"], "key", { camp: "fasr", answers: {} })).status, 403);
   const a = (await play("start", { name: "Ana" })).body.key;
   const b = (await play("start", { name: "Ben" })).body.key;
-  await play("save", { name: "Ana", key: a, answers: { q2: 2, q34: [5], q15: "I think it was japan!", q16: "someone" } });
+  await play("save", { name: "Ana", key: a, answers: { q2: 2, q34: [5], q36: 1, q15: "I think it was japan!", q16: "someone" } });
   await play("save", { name: "Ben", key: b, answers: { q2: 0, q73: "Hopi" } });
-  const k = await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q2: 2, q34: [5], q15: "Japan, Japanese scouts", q6: 99 } });
+  const k = await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q2: 2, q34: [5], q6: 99 } });
   assert.strictEqual(k.status, 400);
-  await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q2: 2, q34: [5], q15: "Japan, Japanese scouts" } });
+  await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q2: 2, q34: [5] } });
   let card = (await staff(["huntmaster"], "")).body.camps[0];
+  // every written question is marked not scored, and only choice questions count toward the total
+  const all = card.hunt.stops.flatMap((s) => s.questions);
+  assert.ok(all.filter((q) => q.type === "text" || q.type === "long").every((q) => q.unscored));
+  assert.ok(all.some((q) => q.id === "q15") && all.some((q) => q.id === "q16"));
   const ana = card.players.find((p) => p.name === "Ana");
-  assert.deepStrictEqual([ana.score.right, ana.score.wrong, ana.score.unmarked, ana.score.answered], [3, 0, 1, 4]);
+  assert.strictEqual(ana.score.total, all.filter((q) => (q.type === "choice" || q.type === "multi") && !q.unscored).length);
+  assert.deepStrictEqual([ana.score.right, ana.score.wrong, ana.score.unmarked, ana.score.answered], [2, 0, 1, 5]); // q36 has no key yet
+  assert.ok(!("q15" in ana.score.marks) && !("q16" in ana.score.marks));
   const ben = card.players.find((p) => p.name === "Ben");
-  assert.deepStrictEqual([ben.score.right, ben.score.wrong, ben.score.answered], [0, 1, 2]); // the campsite question isn't scored
+  assert.deepStrictEqual([ben.score.right, ben.score.wrong, ben.score.answered], [0, 1, 2]);
   assert.strictEqual(card.players[0].name, "Ana");
-  await staff(["huntmaster_fasr"], "grade", { camp: "fasr", key: a, id: "q16", ok: true });
-  await staff(["huntmaster_fasr"], "grade", { camp: "fasr", key: a, id: "q15", ok: false });
+  assert.strictEqual((await staff(["huntmaster_fasr"], "grade", { camp: "fasr", key: a, id: "q16", ok: true })).status, 400); // written: not scored
+  await staff(["huntmaster_fasr"], "grade", { camp: "fasr", key: a, id: "q36", ok: false });
   card = (await staff(["campadmin_fasr"], "")).body.camps[0];
-  assert.deepStrictEqual([card.players[0].score.right, card.players[0].score.wrong], [3, 1]);
+  assert.deepStrictEqual([card.players[0].score.right, card.players[0].score.wrong, card.players[0].score.unmarked], [2, 1, 0]);
   // changing an answer clears the manager's mark on it
-  await play("save", { name: "Ana", key: a, answers: { q16: "someone else" } });
+  await play("save", { name: "Ana", key: a, answers: { q36: 2 } });
   card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
   assert.strictEqual(card.players[0].score.unmarked, 1);
   await staff(["huntmaster_fasr"], "delete", { camp: "fasr", key: b });
   assert.strictEqual((await staff(["huntmaster_fasr"], "")).body.camps[0].players.length, 1);
+});
+
+test("the helicopter question became pick-any, and earlier single picks and key entries still count", async () => {
+  const { stores, play, staff } = setup();
+  const heli = HUNTS.fasr.stops.flatMap((s) => s.questions).find((q) => q.id === "q69b");
+  assert.strictEqual(heli.type, "multi");
+  const a = (await play("start", { name: "Ana" })).body.key;
+  const b = (await play("start", { name: "Ben" })).body.key;
+  // saved before the change: a single pick, and a single-answer key
+  for (const [k, pick] of [[a, 0], [b, 2]]) {
+    const row = "fasr-" + k, p = stores.players.map.get(row);
+    stores.players.map.set(row, { ...p, answers: { q69b: pick } });
+  }
+  stores.keys.map.set("fasr", { answers: { q69b: 0 } });
+  const back = await play("resume", { name: "Ana", key: a });
+  assert.deepStrictEqual(back.body.answers.q69b, [0]); // shows as one ticked box
+  let card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.deepStrictEqual(card.key.q69b, [0]);
+  assert.deepStrictEqual(card.players.find((p) => p.name === "Ana").score.marks.q69b, true);
+  assert.deepStrictEqual(card.players.find((p) => p.name === "Ben").score.marks.q69b, false);
+  // the manager ticks the second right answer; players can now pick both
+  await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q69b: [0, 1] } });
+  const saved = await play("save", { name: "Ben", key: b, answers: { q69b: [1, 0] } });
+  assert.deepStrictEqual(saved.body.answers.q69b, [0, 1]);
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.strictEqual(card.players.find((p) => p.name === "Ben").score.marks.q69b, true);
+  assert.strictEqual(card.players.find((p) => p.name === "Ana").score.marks.q69b, false);
+});
+
+test("the maps and council links are resources under Before you go", async () => {
+  const { play } = setup();
+  const pub = (await play("")).body;
+  assert.ok(!("links" in pub));
+  const start = pub.stops[0];
+  assert.strictEqual(start.title, "Before you go");
+  assert.deepStrictEqual(start.resources.map((l) => l.label), ["Digital camp map", "Printable camp map", "Council camp page", "Council calendar"]);
+  assert.ok(start.resources.every((l) => l.url.startsWith("https://")));
 });
