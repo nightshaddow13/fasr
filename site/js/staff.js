@@ -60,7 +60,7 @@ const TILES = {
   signup: ["Campmaster sign-up", "Sign up for a weekend", "/campmaster.html"],
   hours: ["Trading post hours", "Hours shown on the camp page", "/tradingpost.html"],
   alert: ["Send an alert", "Camp page notice and phone alerts", "/sendalert.html"],
-  hunt: ["Scavenger hunt", "Scorecard and answer key", "/huntmaster.html"],
+  hunt: ["Scavenger hunt", "Scorecard, answer key and questions", "/huntmaster.html"],
 };
 const ROLE_NAMES = { campadmin: "Camp admin", campmaster: "Campmaster", tradingpost: "Trading post", coordinator: "Coordinator", huntmaster: "Hunt manager", developer: "Developer" };
 

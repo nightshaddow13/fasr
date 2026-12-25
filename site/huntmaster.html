@@ -53,6 +53,17 @@
       <p class="actions sticky-save"><button class="btn" type="button" id="keySave">Save answer key</button></p>
       <p class="msg" id="keyMsg" role="status"></p>
     </section>
+
+    <section class="pane" id="qTab" data-label="Questions">
+      <p class="small">Change a question's wording, answer options, link or scoring, or add new questions to any stop. Players see changes the next time the hunt loads. Answers already given stay with their question.</p>
+      <p class="msg" id="qMsg" role="status"></p>
+      <div id="qList"></div>
+      <section id="qRemoved" hidden>
+        <h2><span>Taken out of the hunt</span></h2>
+        <p class="small">Players don't see these. Their saved answers and answer key entries are kept, so bringing one back picks up where it was.</p>
+        <div id="qRemovedList"></div>
+      </section>
+    </section>
   </div>
 </main>
 <footer><div class="wrap"><a href="/">All camps</a></div></footer>

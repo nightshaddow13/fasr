@@ -11,7 +11,7 @@ function service() {
   const conn = process.env.STORAGE_CONNECTION_STRING;
   if (!conn) return null;
   const table = TableClient.fromConnectionString(conn, "fasr");
-  return createHunt({ players: tableStore(table, "huntplayers"), keys: tableStore(table, "huntkeys") });
+  return createHunt({ players: tableStore(table, "huntplayers"), keys: tableStore(table, "huntkeys"), edits: tableStore(table, "huntedits") });
 }
 const body = (request) => (request.method === "POST" ? request.json().catch(() => null) : null);
 const run = (fn) => async (request, context) => {
@@ -33,7 +33,7 @@ app.http("hunt", {
   handler: run(async (s, request) => huntRequest(s, { method: request.method, camp: request.params.camp, action: request.params.action || "", contentType: request.headers.get("content-type"), body: await body(request) })),
 });
 
-// GET /api/staff/hunt, POST /api/staff/hunt/{key|grade|delete}: hunt managers
+// GET /api/staff/hunt, POST /api/staff/hunt/{key|grade|delete|question}: hunt managers
 app.http("staffHunt", {
   methods: ["GET", "POST"],
   authLevel: "anonymous",

@@ -11,7 +11,7 @@ const header = (user, roles) => Buffer.from(JSON.stringify({ identityProvider: "
 function setup() {
   let n = 0;
   const rand = () => ((n++ * 0.37) % 1);
-  const stores = { players: memory(), keys: memory() };
+  const stores = { players: memory(), keys: memory(), edits: memory() };
   const s = createHunt(stores, () => new Date("2027-03-06T14:00:00Z"), rand);
   const play = (action, body) => huntRequest(s, { method: body ? "POST" : "GET", camp: "fasr", action, contentType: "application/json", body });
   const staff = (roles, action, body) => huntStaffRequest(s, { method: body ? "POST" : "GET", action, principal: header("hm", roles), contentType: "application/json", body });
@@ -127,4 +127,116 @@ test("the maps and council links are resources under Before you go", async () =>
   assert.strictEqual(start.title, "Before you go");
   assert.deepStrictEqual(start.resources.map((l) => l.label), ["Digital camp map", "Printable camp map", "Council camp page", "Council calendar"]);
   assert.ok(start.resources.every((l) => l.url.startsWith("https://")));
+});
+
+const flat = (hunt) => hunt.stops.flatMap((s) => s.questions.map((q) => ({ ...q, stop: s.id })));
+
+test("hunt managers edit questions in place, and players and the answer key see the change", async () => {
+  const { play, staff } = setup();
+  const edit = (body) => staff(["huntmaster_fasr"], "question", { camp: "fasr", op: "save", ...body });
+  assert.strictEqual((await staff(["huntmaster_shsr"], "question", { camp: "fasr", op: "save", id: "q2", question: {} })).status, 403);
+  const a = (await play("start", { name: "Ana" })).body.key;
+  await play("save", { name: "Ana", key: a, answers: { q2: 2, q14: 1 } });
+  await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q2: 2 } });
+  // checks what's sent
+  assert.strictEqual((await edit({ id: "q2", question: { type: "choice", q: "Acres?", options: ["Only one"] } })).status, 400);
+  assert.strictEqual((await edit({ id: "q2", question: { type: "poll", q: "Acres?", options: ["a", "b"] } })).status, 400);
+  assert.strictEqual((await edit({ id: "q2", question: { type: "choice", q: "Acres?", options: ["a", "b"], link: { label: "x", url: "javascript:alert(1)" } } })).status, 400);
+  // new wording, a fixed option and one more option keep the id, the saved answer and the key
+  const q2 = flat((await play("")).body).find((q) => q.id === "q2");
+  const r = await edit({ id: "q2", question: { type: "choice", q: "How many acres is camp today?", options: [...q2.options.slice(0, 3), "366 acres!", "1,500 acres"], link: { label: "Council camp page", url: "https://tampabayscouting.org/camps/flaming-arrow-scout-reservation" } } });
+  assert.deepStrictEqual(r.body, { id: "q2" });
+  const now = flat((await play("")).body).find((q) => q.id === "q2");
+  assert.strictEqual(now.q, "How many acres is camp today?");
+  assert.strictEqual(now.options.length, 5);
+  assert.strictEqual(now.link.label, "Council camp page");
+  assert.strictEqual((await play("save", { name: "Ana", key: a, answers: { q2: 4 } })).status, 200); // the new option can be picked
+  await play("save", { name: "Ana", key: a, answers: { q2: 2 } });
+  let card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.strictEqual(card.key.q2, 2);
+  assert.strictEqual(card.players[0].score.marks.q2, true);
+  // a choice question can be set to not scored, and back
+  await edit({ id: "q2", question: { ...now, unscored: true } });
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.ok(!("q2" in card.players[0].score.marks));
+  await edit({ id: "q2", question: { ...now, unscored: false } });
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.strictEqual(card.players[0].score.marks.q2, true);
+  // taking the link off clears it
+  await edit({ id: "q2", question: { type: "choice", q: q2.q, options: now.options } });
+  const back = flat((await play("")).body).find((q) => q.id === "q2");
+  assert.ok(!("link" in back) && back.q === q2.q);
+  // putting a question back as written in code clears the edit
+  const q6 = flat((await play("")).body).find((q) => q.id === "q6");
+  await edit({ id: "q6", question: { ...q6, q: "Lightning alarm: how close?" } });
+  assert.ok(flat((await play("")).body).find((q) => q.id === "q6").edited);
+  await edit({ id: "q6", question: q6 });
+  assert.deepStrictEqual(flat((await play("")).body).find((q) => q.id === "q6"), q6);
+});
+
+test("a change that would misread old answers gives the question a new id, and the old one can come back", async () => {
+  const { play, staff } = setup();
+  const edit = (body) => staff(["huntmaster_fasr"], "question", { camp: "fasr", op: "save", ...body });
+  const a = (await play("start", { name: "Ana" })).body.key;
+  await play("save", { name: "Ana", key: a, answers: { q14: 1 } });
+  // nobody answered q18 yet: fewer options keep the id
+  assert.deepStrictEqual((await edit({ id: "q18", question: { type: "choice", q: "Dock type?", options: ["Floating dock", "Crib dock"] } })).body, { id: "q18" });
+  // q14 was answered: fewer options start it fresh, in the same place
+  const r = await edit({ id: "q14", question: { type: "choice", q: "How tall is the rappelling tower (in feet)?", options: ["35", "40"] } });
+  assert.strictEqual(r.body.replaced, "q14");
+  const nid = r.body.id;
+  const climbing = (await play("")).body.stops.find((s) => s.id === "climbing").questions.map((q) => q.id);
+  assert.deepStrictEqual(climbing, ["q13b", nid, "q15b", "q16"]);
+  let card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.deepStrictEqual(card.removed.map((x) => [x.id, x.replacedBy]), [["q14", nid]]);
+  assert.strictEqual(card.players[0].score.answered, 0); // the old answer is set aside
+  // bringing the old version back shows its answer again
+  await staff(["huntmaster_fasr"], "question", { camp: "fasr", op: "restore", id: "q14" });
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.strictEqual(card.players[0].score.answered, 1);
+  assert.deepStrictEqual(card.removed, []);
+  // written to pick-one is a new type, so it gets a new id too once answered; short to paragraph doesn't
+  await play("save", { name: "Ana", key: a, answers: { q76: "owl" } });
+  assert.deepStrictEqual((await edit({ id: "q76", question: { type: "long", q: "Ask about Wood Badge." } })).body, { id: "q76" });
+  assert.ok((await edit({ id: "q76", question: { type: "choice", q: "Critter?", options: ["Owl", "Bear"] } })).body.replaced);
+});
+
+test("hunt managers add questions where they want them, edit them, and take questions out", async () => {
+  const { play, staff } = setup();
+  const q = (body) => staff(["huntmaster_fasr"], "question", { camp: "fasr", ...body });
+  assert.strictEqual((await q({ op: "save", stop: "nowhere", question: { type: "text", q: "Hello?" } })).status, 400);
+  assert.strictEqual((await q({ op: "save", stop: "chapel", after: "q2", question: { type: "text", q: "Hello?" } })).status, 400); // q2 isn't in the Chapel stop
+  const first = (await q({ op: "save", stop: "chapel", question: { type: "multi", q: "What do you see in the Chapel?", options: ["Benches", "A cross", "A bell"] } })).body.id;
+  const last = (await q({ op: "save", stop: "chapel", after: "q51b", question: { type: "text", q: "Write a short prayer or thought." } })).body.id;
+  const mid = (await q({ op: "save", stop: "chapel", after: "q50b", question: { type: "choice", q: "Is the Chapel open-air?", options: ["Yes", "No"] } })).body.id;
+  assert.strictEqual(new Set([first, last, mid]).size, 3);
+  const chapel = () => play("").then((r) => r.body.stops.find((s) => s.id === "chapel").questions);
+  assert.deepStrictEqual((await chapel()).map((x) => x.id), [first, "q50b", mid, "q51b", last]);
+  assert.ok((await chapel()).find((x) => x.id === last).unscored); // written: not scored
+  // players answer new questions, and the key scores them
+  const a = (await play("start", { name: "Ana" })).body.key;
+  assert.strictEqual((await play("save", { name: "Ana", key: a, answers: { [mid]: 0, [first]: [0, 2], [last]: "Thanks" } })).status, 200);
+  await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { [mid]: 0, [first]: [0, 2] } });
+  let card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  const total = flat(HUNTS.fasr).filter((x) => !x.unscored).length;
+  assert.strictEqual(card.players[0].score.total, total + 2);
+  assert.strictEqual(card.players[0].score.right, 2);
+  // edit a new question in place; pick-one to pick-any keeps the id and the answer
+  assert.deepStrictEqual((await q({ op: "save", id: mid, question: { type: "multi", q: "Is the Chapel open-air?", options: ["Yes", "No"] } })).body, { id: mid });
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.deepStrictEqual(card.players[0].answers[mid], [0]);
+  assert.strictEqual(card.players[0].score.marks[mid], true);
+  // take one from code and one new one out; both can come back
+  await q({ op: "remove", id: "q50b" });
+  await q({ op: "remove", id: first });
+  assert.deepStrictEqual((await chapel()).map((x) => x.id), [mid, "q51b", last]);
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.deepStrictEqual(card.removed.map((x) => x.id), ["q50b", first]);
+  assert.strictEqual(card.players[0].score.total, total);
+  assert.strictEqual((await play("save", { name: "Ana", key: a, answers: { q50b: 1 } })).body.answers.q50b, undefined); // can't answer a removed question
+  await q({ op: "restore", id: "q50b" });
+  assert.deepStrictEqual((await chapel()).map((x) => x.id), ["q50b", mid, "q51b", last]);
+  assert.strictEqual((await q({ op: "save", id: first, question: { type: "text", q: "Gone?" } })).status, 404); // removed: bring it back first
+  assert.strictEqual((await q({ op: "save", id: "nope", question: { type: "text", q: "Gone?" } })).status, 404);
+  assert.strictEqual((await q({ op: "shuffle" })).status, 400);
 });
