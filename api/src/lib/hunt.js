@@ -3,10 +3,12 @@
 // and their answers save as they go. Name + key brings the progress back on any device.
 // Hunt managers (role huntmaster or huntmaster_<camp>; camp admins too) see a scorecard, set the answer key,
 // and mark written answers right or wrong.
-//   Choice questions score automatically against the key. Written answers score automatically when they
-//   contain one of the accepted answers in the key; the manager's mark always wins.
+//   Only pick-one and pick-any questions are scored, automatically against the key; the manager's mark always wins.
+//   Written answers are collected for the manager to read but never count toward points.
 const { principal, camps, fail, reply, text } = require("./roles");
-const HUNTS = { fasr: require("./hunts/fasr") };
+// Written questions are never scored, so mark them that way for the players' page and the scorecard too.
+const prepare = (hunt) => ({ ...hunt, stops: hunt.stops.map((s) => ({ ...s, questions: s.questions.map((q) => (q.type === "text" || q.type === "long" ? { ...q, unscored: true } : q)) })) });
+const HUNTS = { fasr: prepare(require("./hunts/fasr")) };
 
 const WORDS = ["acorn", "anchor", "antler", "arrow", "badger", "beacon", "beaver", "bison", "bobcat", "bugle", "cabin", "campfire", "canoe", "canyon", "cardinal", "cedar", "comet", "compass", "cougar", "coyote", "cricket", "cypress", "dolphin", "eagle", "ember", "falcon", "fern", "firefly", "flint", "fox", "gator", "geyser", "glacier", "heron", "hickory", "hiker", "island", "kayak", "lantern", "lizard", "magnolia", "manatee", "maple", "meadow", "moose", "otter", "owl", "paddle", "panther", "pelican", "pine", "pinecone", "prairie", "puma", "quail", "raccoon", "raven", "ridge", "river", "robin", "rocket", "sailboat", "sparrow", "spruce", "summit", "sunrise", "tadpole", "tent", "thunder", "tortoise", "trail", "trout", "turtle", "walrus", "willow", "wolf"];
 const pick = (rand) => WORDS[Math.floor(rand() * WORDS.length)];
@@ -17,13 +19,23 @@ const questions = (hunt) => hunt.stops.flatMap((s) => s.questions.map((q) => ({ 
 const scored = (q) => !q.unscored;
 
 // The hunt as players see it: no answer key.
-const publicHunt = (hunt) => ({ id: hunt.id, title: hunt.title, intro: hunt.intro, links: hunt.links, stops: hunt.stops });
+const publicHunt = (hunt) => ({ id: hunt.id, title: hunt.title, intro: hunt.intro, stops: hunt.stops });
+
+// A pick-one question that became pick-any keeps its id, so a saved pick (or key entry) may still be a single number.
+// Treat it as a one-item pick so it still shows and counts.
+const asPicks = (q, v) => (q.type === "multi" && Number.isInteger(v) ? [v] : v);
+function upgrade(hunt, answers) {
+  const out = { ...(answers || {}) };
+  for (const q of questions(hunt)) if (out[q.id] !== undefined) out[q.id] = asPicks(q, out[q.id]);
+  return out;
+}
 
 // Checks one answer against its question. Returns undefined to clear it, null if it's not valid.
 function answerFor(q, v) {
   if (v === null || v === undefined || v === "") return undefined;
   if (q.type === "choice") return Number.isInteger(v) && v >= 0 && v < q.options.length ? v : null;
   if (q.type === "multi") {
+    v = asPicks(q, v);
     if (!Array.isArray(v)) return null;
     if (!v.length) return undefined;
     const set = [...new Set(v)].sort((a, b) => a - b);
@@ -39,7 +51,11 @@ function mark(q, given, key, grade) {
   if (grade === true || grade === false) return grade;
   if (key === undefined || key === null) return null;
   if (q.type === "choice") return given === key;
-  if (q.type === "multi") return Array.isArray(key) && key.length === given.length && key.every((k, i) => k === given[i]);
+  if (q.type === "multi") {
+    given = asPicks(q, given);
+    key = asPicks(q, key);
+    return Array.isArray(key) && Array.isArray(given) && key.length === given.length && key.every((k, i) => k === given[i]);
+  }
   const said = " " + clean(given) + " ";
   return Array.isArray(key) && key.some((k) => clean(k) && said.includes(" " + clean(k) + " ")) ? true : null;
 }
@@ -69,11 +85,12 @@ function createHunt({ players, keys }, now = () => new Date(), rand = Math.rando
     const k = keyOf(key);
     if (!k) return null;
     const row = (await players.list()).find((r) => r.rowKey === rowKey(camp, k));
-    return row && clean(row.data.name) === clean(name) ? row.data : null;
+    if (!row || clean(row.data.name) !== clean(name)) return null;
+    return HUNTS[camp] ? { ...row.data, answers: upgrade(HUNTS[camp], row.data.answers) } : row.data;
   };
   const answerKey = async (camp) => {
     const row = (await keys.list()).find((r) => r.rowKey === camp);
-    return row ? row.data.answers || {} : {};
+    return upgrade(HUNTS[camp], row ? row.data.answers : {});
   };
 
   return {
@@ -132,7 +149,7 @@ function createHunt({ players, keys }, now = () => new Date(), rand = Math.rando
         const hunt = HUNTS[camp];
         const key = await answerKey(camp);
         const list = rows.filter((r) => r.data.camp === camp).map((r) => {
-          const p = r.data;
+          const p = { ...r.data, answers: upgrade(hunt, r.data.answers) };
           return { key: p.key, name: p.name, unit: p.unit, started: p.started, updated: p.updated, finished: p.finished, answers: p.answers, grades: p.grades || {}, score: scorecard(hunt, p, key) };
         });
         list.sort((a, b) => b.score.right - a.score.right || b.score.answered - a.score.answered || a.updated.localeCompare(b.updated));
@@ -169,7 +186,9 @@ function createHunt({ players, keys }, now = () => new Date(), rand = Math.rando
       if (!camps(who, "huntmaster").includes(camp) || !HUNTS[camp]) return fail(403, "You can't manage this camp's hunt.");
       const row = (await players.list()).find((r) => r.rowKey === rowKey(camp, keyOf(body.key)));
       if (!row) return fail(404, "That player is gone.");
-      if (!questions(HUNTS[camp]).some((q) => q.id === body.id)) return fail(400, "Unknown question.");
+      const q = questions(HUNTS[camp]).find((x) => x.id === body.id);
+      if (!q) return fail(400, "Unknown question.");
+      if (q.unscored) return fail(400, "That question isn't scored.");
       const p = row.data;
       p.grades = p.grades || {};
       if (body.ok === true || body.ok === false) p.grades[body.id] = body.ok;

@@ -217,6 +217,9 @@ fieldset.q .opt:hover{background:rgba(0,0,0,.04)}
 fieldset.q .opt input{width:20px;height:20px;margin:1px 0 0;flex:none}
 fieldset.q input:not([type]),fieldset.q textarea{width:100%;box-sizing:border-box}
 .note{background:#fff6d6;border-radius:8px;padding:8px 10px}
+.resources{margin:12px 0 4px}
+.resources h3{margin:0 0 2px}
+.resources .actions{margin-top:6px}
 .finish{margin-top:24px}
 /* Scavenger hunt scorecard (huntmaster.html) */
 .hm .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:8px 0 14px}
