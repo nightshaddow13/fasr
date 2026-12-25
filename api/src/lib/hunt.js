@@ -7,7 +7,8 @@
 //   Written answers are collected for the manager to read but never count toward points.
 // Managers can also edit questions and add new ones from the hunt manager. The questions in hunts/<camp>.js are the
 // starting point; the edits are saved per camp in the "edits" store and laid over them every time the hunt is read:
-//   { changed: { id: question }, added: [question + { stop, after }], removed: [id], replaced: { oldId: newId }, next }
+//   { changed: { id: question }, added: [question + { stop, after }], removed: [id], replaced: { oldId: newId }, next,
+//     stopsChanged: { id: { title, text } }, stopsAdded: [{ id, title, text, after }], stopsRemoved: [id], nextStop }
 // Wording, links, extra options and scoring change in place. A change that would score old answers against the
 // wrong options (fewer options, or a new type other than pick-one to pick-any) gives the question a new id once
 // anyone has answered it or the key has it, as the ids in hunts/fasr.js do; the old version is set aside, not lost.
@@ -21,20 +22,40 @@ const picks = (t) => t === "choice" || t === "multi";
 
 // A saved change can clear a field (null), such as a link taken off or options when a question becomes written.
 const drop = (q) => Object.fromEntries(Object.entries(q).filter(([, v]) => v !== null && v !== false));
-// The hunt with a camp's saved edits laid over the questions in code.
-function build(base, ed) {
+// The hunt with a camp's saved edits laid over the questions in code. keep: also keep questions and stops that were
+// taken out (marked removed), for the editor's own checks and its list of things to bring back.
+function build(base, ed, keep) {
   ed = ed || {};
   const changed = ed.changed || {}, removed = new Set(ed.removed || []);
-  const stops = base.stops.map((s) => {
+  const stopChanged = ed.stopsChanged || {}, stopRemoved = new Set(ed.stopsRemoved || []);
+  // Stops: the ones in code (with any new title or directions), then new ones, each after the stop it follows.
+  const order = base.stops.map((s) => (stopChanged[s.id] ? drop({ ...s, ...stopChanged[s.id], edited: true }) : s));
+  for (const a of ed.stopsAdded || []) {
+    const { after, ...st } = a;
+    const i = after ? order.findIndex((x) => x.id === after) : -1;
+    order.splice(after && i < 0 ? order.length : i + 1, 0, { ...st, questions: [], added: true });
+  }
+  const stops = order.map((s) => {
     const list = s.questions.map((q) => (changed[q.id] ? drop({ ...q, ...changed[q.id], id: q.id, edited: true }) : q));
     for (const a of (ed.added || []).filter((x) => x.stop === s.id)) {
       const { stop, after, ...q } = a;
       const i = after ? list.findIndex((x) => x.id === after) : -1;
       list.splice(after && i < 0 ? list.length : i + 1, 0, { ...q, added: true });
     }
-    return { ...s, questions: list.filter((q) => !removed.has(q.id)) };
+    return keep
+      ? { ...s, questions: list.map((q) => (removed.has(q.id) ? { ...q, removed: true } : q)), ...(stopRemoved.has(s.id) ? { removed: true } : {}) }
+      : { ...s, questions: list.filter((q) => !removed.has(q.id)) };
   });
-  return prepare({ ...base, stops });
+  return prepare({ ...base, stops: keep ? stops : stops.filter((s) => !stopRemoved.has(s.id)) });
+}
+
+// Checks a stop (section) sent from the editor. Returns { stop } or { error }.
+function stopDef(raw) {
+  raw = raw && typeof raw === "object" ? raw : {};
+  const title = text(raw.title, 80);
+  if (title.length < 2) return { error: "Give the section a name." };
+  const out = { title, text: text(raw.text, 1000) };
+  return { stop: out };
 }
 
 // Checks a question sent from the editor. Returns { q } or { error }.
@@ -82,10 +103,15 @@ const keyOf = (s) => text(s, 60).toLowerCase().replace(/[^a-z0-9]+/g, "-").repla
 const questions = (hunt) => hunt.stops.flatMap((s) => s.questions.map((q) => ({ ...q, stop: s.id })));
 const scored = (q) => !q.unscored;
 
-// Questions taken out of the hunt, so the manager can bring them back. replacedBy: the edit that took its place.
+// Questions and stops taken out of the hunt, so the manager can bring them back. replacedBy: the edit that took its
+// place. A question inside a stop that was taken out comes back with its stop, so it isn't listed on its own.
 function removedList(base, ed) {
-  const all = build(base, { ...ed, removed: [] }).stops.flatMap((s) => s.questions.map((q) => ({ ...q, stop: s.id, stopTitle: s.title })));
+  const stops = build(base, ed, true).stops;
+  const all = stops.filter((s) => !s.removed).flatMap((s) => s.questions.map((q) => ({ ...q, stop: s.id, stopTitle: s.title })));
   return (ed.removed || []).map((id) => all.find((q) => q.id === id)).filter(Boolean).map((q) => ({ id: q.id, q: q.q, stop: q.stop, stopTitle: q.stopTitle, replacedBy: (ed.replaced || {})[q.id] || null }));
+}
+function removedStops(base, ed) {
+  return build(base, ed, true).stops.filter((s) => s.removed).map((s) => ({ id: s.id, title: s.title, questions: s.questions.filter((q) => !q.removed).length }));
 }
 
 // An in-memory store, for when no edits store is given (tests).
@@ -237,7 +263,7 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
           return { key: p.key, name: p.name, unit: p.unit, started: p.started, updated: p.updated, finished: p.finished, answers: p.answers, grades: p.grades || {}, score: scorecard(hunt, p, key) };
         });
         list.sort((a, b) => b.score.right - a.score.right || b.score.answered - a.score.answered || a.updated.localeCompare(b.updated));
-        out.push({ camp, hunt: publicHunt(hunt), key, players: list, removed: removedList(BASE[camp], ed) });
+        out.push({ camp, hunt: publicHunt(hunt), key, players: list, removed: removedList(BASE[camp], ed), removedStops: removedStops(BASE[camp], ed) });
       }
       return reply(200, { camps: out });
     },
@@ -319,16 +345,17 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
         answer = setsAnswer ? answerFor(q, body.answer) : undefined;
         if (answer === null) return fail(400, "The right answer has to be one of the question's options.");
         if (!id) {
-          const stop = base.stops.find((s) => s.id === body.stop);
+          const stop = build(base, ed, true).stops.find((s) => s.id === body.stop);
           if (!stop) return fail(400, "Pick the stop the question goes in.");
+          if (stop.removed) return fail(400, "That section is taken out of the hunt. Bring it back first.");
           const after = typeof body.after === "string" && body.after ? body.after : null;
-          if (after && !build(base, { ...ed, removed: [] }).stops.find((s) => s.id === stop.id).questions.some((x) => x.id === after)) return fail(400, "That place in the stop is gone. Refresh and try again.");
+          if (after && !stop.questions.some((x) => x.id === after)) return fail(400, "That place in the stop is gone. Refresh and try again.");
           const nid = newId();
           ed.added.push({ id: nid, stop: stop.id, after, ...q });
           result = { id: nid };
         } else {
           if (!exists(id) || ed.removed.includes(id)) return fail(404, "That question is gone. Refresh and try again.");
-          const old = build(base, { ...ed, removed: [] }).stops.flatMap((s) => s.questions).find((x) => x.id === id);
+          const old = build(base, ed, true).stops.flatMap((s) => s.questions).find((x) => x.id === id);
           let fresh = breaks(old, q);
           if (fresh) {
             const key = (await keys.list()).find((r) => r.rowKey === camp);
@@ -373,6 +400,55 @@ function createHunt({ players, keys, edits = memoryStore() }, now = () => new Da
       }
       return reply(200, result);
     },
+    // Edits the stops (sections): { camp, op: "save", id?, after?, stop: { title, text } } adds a stop (no id) after
+    // stop `after` (none: at the start) or changes stop `id`'s title and directions. op "remove" takes stop `id` out
+    // of the hunt with its questions, and "restore" brings it back; answers and right answers are kept either way.
+    async stop(who, body) {
+      const camp = body && body.camp;
+      if (!camps(who, "huntmaster").includes(camp) || !BASE[camp]) return fail(403, "You can't manage this camp's hunt.");
+      const base = BASE[camp];
+      const ed = await editsOf(camp);
+      ed.stopsChanged = ed.stopsChanged || {}; ed.stopsAdded = ed.stopsAdded || []; ed.stopsRemoved = ed.stopsRemoved || [];
+      const all = build(base, ed, true).stops;
+      const id = typeof body.id === "string" ? body.id : "";
+      const inCode = base.stops.find((s) => s.id === id);
+      const addedAt = ed.stopsAdded.findIndex((s) => s.id === id);
+      let result;
+      if (body.op === "remove" || body.op === "restore") {
+        if (!all.some((s) => s.id === id)) return fail(404, "That section is gone.");
+        ed.stopsRemoved = ed.stopsRemoved.filter((x) => x !== id);
+        if (body.op === "remove") ed.stopsRemoved.push(id);
+        result = { id };
+      } else if (body.op === "save") {
+        const def = stopDef(body.stop);
+        if (def.error) return fail(400, def.error);
+        if (!id) {
+          const after = typeof body.after === "string" && body.after ? body.after : null;
+          if (after && !all.some((s) => s.id === after)) return fail(400, "That place in the hunt is gone. Refresh and try again.");
+          let n = ed.nextStop || 1, nid;
+          do nid = "s" + n++; while (all.some((s) => s.id === nid));
+          ed.nextStop = n;
+          ed.stopsAdded.push({ id: nid, after, ...def.stop });
+          result = { id: nid };
+        } else if (inCode) {
+          if (ed.stopsRemoved.includes(id)) return fail(404, "That section is taken out of the hunt. Bring it back first.");
+          const c = {};
+          if (def.stop.title !== inCode.title) c.title = def.stop.title;
+          if (def.stop.text !== (inCode.text || "")) c.text = def.stop.text || null;
+          if (Object.keys(c).length) ed.stopsChanged[id] = c;
+          else delete ed.stopsChanged[id];
+          result = { id };
+        } else if (addedAt >= 0) {
+          if (ed.stopsRemoved.includes(id)) return fail(404, "That section is taken out of the hunt. Bring it back first.");
+          ed.stopsAdded[addedAt] = { ...ed.stopsAdded[addedAt], ...def.stop };
+          result = { id };
+        } else return fail(404, "That section is gone. Refresh and try again.");
+      } else return fail(400, "Unknown change.");
+      ed.updated = now().toISOString();
+      ed.by = who.user;
+      await edits.put(camp, ed);
+      return reply(200, result);
+    },
     async remove(who, body) {
       const camp = body && body.camp;
       if (!camps(who, "huntmaster").includes(camp)) return fail(403, "You can't manage this camp's hunt.");
@@ -392,7 +468,7 @@ async function huntRequest(s, { method, camp, action, contentType, body }) {
   return fail(404, "Not found.");
 }
 
-// Staff: GET /api/staff/hunt; POST /api/staff/hunt/{key|grade|delete|question}.
+// Staff: GET /api/staff/hunt; POST /api/staff/hunt/{key|grade|delete|question|stop}.
 async function huntStaffRequest(s, { method, action, principal: header, contentType, body }) {
   const who = principal(header);
   if (!camps(who, "huntmaster").length) return fail(403, "Your account does not have access to this page.");
@@ -402,6 +478,7 @@ async function huntStaffRequest(s, { method, action, principal: header, contentT
   if (action === "grade") return s.grade(who, body);
   if (action === "delete") return s.remove(who, body);
   if (action === "question") return s.question(who, body);
+  if (action === "stop") return s.stop(who, body);
   return fail(404, "Not found.");
 }
 

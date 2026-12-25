@@ -259,6 +259,11 @@ table.scores{width:100%;border-collapse:collapse;background:var(--card);border-r
 .qrow .btn,.qadd .btn,.qedit .btn{padding:6px 12px;font-size:.85rem;min-height:0}
 .qrow .tag{margin:0 6px 0 0;font-size:.68rem}
 .qmeta{margin-top:3px}
+.shead{display:flex;gap:10px;align-items:flex-start;margin-bottom:4px}
+.shead h3{margin:0}
+.shead h3 .tag{vertical-align:middle;font-size:.68rem}
+.shead .sdir{margin:4px 0 0}
+.shead .btn{padding:6px 12px;font-size:.85rem;min-height:0}
 .qrow .qopts li.right{color:#2d6a31;font-weight:700}
 .qrow .tag.need{background:#fff0c2;color:#7a4a00}
 .qedit .optline input.right{width:22px;height:22px;flex:none;margin:0;accent-color:#2d6a31}

@@ -270,3 +270,55 @@ test("the right answer saves with the question, for new and edited questions", a
   // not scored: the answer is ignored
   assert.deepStrictEqual((await q({ id: "q6", question: { type: "choice", q: "Lightning?", options: ["1", "3"], unscored: true }, answer: 0 })).body, { id: "q6" });
 });
+
+test("hunt managers add sections, rename them, put questions in them, and take them out", async () => {
+  const { play, staff } = setup();
+  const stop = (body) => staff(["huntmaster_fasr"], "stop", { camp: "fasr", ...body });
+  const q = (body) => staff(["huntmaster_fasr"], "question", { camp: "fasr", op: "save", ...body });
+  assert.strictEqual((await staff(["huntmaster_shsr"], "stop", { camp: "fasr", op: "save", stop: { title: "Pool" } })).status, 403);
+  assert.strictEqual((await stop({ op: "save", stop: { title: "" } })).status, 400);
+  assert.strictEqual((await stop({ op: "save", after: "nowhere", stop: { title: "Pool" } })).status, 400);
+  // a new section after the Chapel, and one at the very end
+  const pool = (await stop({ op: "save", after: "chapel", stop: { title: "Trading Post", text: "Walk to the Trading Post by Wood Hall." } })).body.id;
+  const ids = async () => (await play("")).body.stops.map((s) => s.id);
+  const order = await ids();
+  assert.strictEqual(order[order.indexOf("chapel") + 1], pool);
+  const last = (await stop({ op: "save", after: order[order.length - 1], stop: { title: "Wrap-up" } })).body.id;
+  assert.notStrictEqual(pool, last);
+  assert.strictEqual((await ids()).at(-1), last);
+  // questions go in the new section, with right answers, and players answer them
+  const nq = (await q({ stop: pool, question: { type: "choice", q: "What does the Trading Post sell?", options: ["Snacks", "Canoes"] }, answer: 0 })).body.id;
+  const tp = (await play("")).body.stops.find((s) => s.id === pool);
+  assert.deepStrictEqual([tp.title, tp.text, tp.questions.map((x) => x.id)], ["Trading Post", "Walk to the Trading Post by Wood Hall.", [nq]]);
+  const a = (await play("start", { name: "Ana" })).body.key;
+  await play("save", { name: "Ana", key: a, answers: { [nq]: 0 } });
+  let card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.strictEqual(card.players[0].score.right, 1);
+  assert.ok(card.players[0].score.stops.some((s) => s.id === pool && s.done === 1));
+  // rename a section from code and a new one; back to the code's wording clears the edit
+  await stop({ op: "save", id: "chapel", stop: { title: "Chapel in the pines", text: "Follow the sidewalk." } });
+  await stop({ op: "save", id: pool, stop: { title: "Trading Post (open Saturdays)", text: "" } });
+  let pub = (await play("")).body.stops;
+  assert.strictEqual(pub.find((s) => s.id === "chapel").title, "Chapel in the pines");
+  assert.strictEqual(pub.find((s) => s.id === pool).title, "Trading Post (open Saturdays)");
+  const chapel = HUNTS.fasr.stops.find((s) => s.id === "chapel");
+  await stop({ op: "save", id: "chapel", stop: { title: chapel.title, text: chapel.text } });
+  assert.ok(!(await play("")).body.stops.find((s) => s.id === "chapel").edited);
+  // taking a section out takes its questions out of the hunt and the score; bringing it back restores both
+  await stop({ op: "remove", id: pool });
+  assert.ok(!(await ids()).includes(pool));
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.deepStrictEqual(card.removedStops, [{ id: pool, title: "Trading Post (open Saturdays)", questions: 1 }]);
+  assert.deepStrictEqual(card.removed, []);
+  assert.strictEqual(card.players[0].score.right, 0);
+  assert.strictEqual((await q({ stop: pool, question: { type: "text", q: "Hello?" } })).status, 400);
+  assert.strictEqual((await stop({ op: "save", id: pool, stop: { title: "x y" } })).status, 404);
+  await stop({ op: "restore", id: pool });
+  card = (await staff(["huntmaster_fasr"], "")).body.camps[0];
+  assert.strictEqual(card.players[0].score.right, 1);
+  assert.deepStrictEqual(card.removedStops, []);
+  // a section from code can be taken out too
+  await stop({ op: "remove", id: "staffcity" });
+  assert.ok(!(await ids()).includes("staffcity"));
+  assert.strictEqual((await stop({ op: "rename", id: pool })).status, 400);
+});

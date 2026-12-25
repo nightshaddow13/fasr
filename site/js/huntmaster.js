@@ -130,7 +130,18 @@
     $("qList").replaceChildren(...c.hunt.stops.map((s) => {
       const box = el("div", "torn kstop");
       box.dataset.stop = s.id;
-      box.append(el("h3", "", s.title));
+      const head = el("div", "shead");
+      const ht = el("div", "qtext");
+      const h = el("h3", "", s.title);
+      if (s.added) h.append(el("span", "tag", "Added"));
+      else if (s.edited) h.append(el("span", "tag", "Edited"));
+      ht.append(h);
+      if (s.text) ht.append(el("p", "small sdir", s.text));
+      const eb = el("button", "btn ghost", "Edit section");
+      eb.type = "button";
+      eb.onclick = () => stopEditor({ id: s.id }, head);
+      head.append(ht, eb);
+      box.append(head);
       for (const q of s.questions) {
         n++;
         const row = el("div", "qrow");
@@ -169,10 +180,25 @@
       box.append(add);
       return box;
     }));
+    const addStop = el("p", "qadd");
+    const asb = el("button", "btn", "Add a section");
+    asb.type = "button";
+    asb.onclick = () => stopEditor({}, addStop);
+    addStop.append(asb);
+    $("qList").append(addStop);
     if (window.paneCount) paneCount("qTab", missing); // scored questions with no right answer yet
-    const gone = c.removed || [];
-    $("qRemoved").hidden = !gone.length;
-    $("qRemovedList").replaceChildren(...gone.map((r) => {
+    const gone = c.removed || [], goneStops = c.removedStops || [];
+    $("qRemoved").hidden = !gone.length && !goneStops.length;
+    $("qRemovedList").replaceChildren(...goneStops.map((r) => {
+      const row = el("div", "qrow");
+      const t = el("div", "qtext");
+      t.append(el("div", "aq", "Section: " + r.title), el("div", "small", r.questions + (r.questions === 1 ? " question comes" : " questions come") + " back with it"));
+      const b = el("button", "btn ghost", "Bring back");
+      b.type = "button";
+      b.onclick = () => change({ op: "restore", id: r.id }, "Section brought back with its questions.", "stop");
+      row.append(t, b);
+      return row;
+    }), ...gone.map((r) => {
       const row = el("div", "qrow");
       const t = el("div", "qtext");
       t.append(el("div", "aq", r.q), el("div", "small", r.stopTitle + (r.replacedBy ? " · Earlier version, replaced by your edit" : "") + " · " + answeredBy(r.id) + " answered"));
@@ -185,9 +211,73 @@
     editing = null;
   }
 
-  function openEditor(what, where) {
+  // Closes any open editor and shows what it was covering.
+  function closeEditors() {
     document.querySelectorAll(".qedit").forEach((x) => x.remove());
-    document.querySelectorAll(".qrow, .qadd").forEach((x) => (x.hidden = false));
+    document.querySelectorAll(".qrow, .qadd, .shead").forEach((x) => (x.hidden = false));
+  }
+
+  // Section (stop) editor: its name and directions; where a new one goes; take it out with its questions.
+  function stopEditor(what, where) {
+    closeEditors();
+    editing = what;
+    const c = cur();
+    const old = what.id ? c.hunt.stops.find((s) => s.id === what.id) : null;
+    const f = el("div", "qedit");
+    f.append(el("h3", "", old ? "Edit section" : "New section"));
+    const title = Object.assign(document.createElement("input"), { id: "sTitle", maxLength: 80, value: old ? old.title : "", placeholder: "Like: Trading Post" });
+    const dir = Object.assign(document.createElement("textarea"), { id: "sText", maxLength: 1000, value: old ? old.text || "" : "", placeholder: "How to get there and what to look for" });
+    const lab = (t, input) => Object.assign(el("label", "", t), { htmlFor: input.id });
+    f.append(lab("Section name", title), title, lab("Directions (optional)", dir), dir);
+    let after = null;
+    if (!old) {
+      after = Object.assign(document.createElement("select"), { id: "sAfter" });
+      after.append(Object.assign(el("option", "", "At the start of the hunt"), { value: "" }), ...c.hunt.stops.map((s, i) => Object.assign(el("option", "", "After " + (i ? i + ". " : "") + s.title), { value: s.id })));
+      after.value = c.hunt.stops.length ? c.hunt.stops[c.hunt.stops.length - 1].id : "";
+      f.append(lab("Where in the hunt", after), after);
+      f.append(el("p", "small", "After you add the section, use its Add a question button to fill it."));
+    }
+    const msg = el("p", "msg");
+    msg.setAttribute("role", "status");
+    const row = el("p", "actions");
+    const save = el("button", "btn", old ? "Save section" : "Add section");
+    save.type = "button";
+    const cancel = el("button", "btn ghost", "Cancel");
+    cancel.type = "button";
+    cancel.onclick = () => { f.remove(); where.hidden = false; editing = null; };
+    row.append(save, cancel);
+    if (old) {
+      const del = el("button", "btn danger", "Take section out");
+      del.type = "button";
+      const n = old.questions.length;
+      del.onclick = () => {
+        if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = n ? "Tap again: its " + n + (n === 1 ? " question goes" : " questions go") + " too" : "Tap again to take it out"; return; }
+        change({ op: "remove", id: old.id }, "Section taken out. You can bring it back at the bottom of this tab.", "stop");
+      };
+      row.append(del);
+    }
+    f.append(row, msg);
+    save.onclick = async () => {
+      const body = { op: "save", stop: { title: title.value.trim(), text: dir.value.trim() } };
+      if (old) body.id = old.id; else body.after = after.value || null;
+      msg.textContent = "Saving…";
+      save.disabled = true;
+      try {
+        const d = await send("stop", body);
+        await load(true);
+        $("qMsg").textContent = (old ? "Section saved." : "Section added. Add its questions with its Add a question button.") + " Players see it the next time the hunt loads.";
+        $("qMsg").classList.add("ok");
+        const box = document.querySelector('.kstop[data-stop="' + d.id + '"]');
+        if (box) box.scrollIntoView({ block: "start" });
+      } catch (e) { msg.textContent = e.message; save.disabled = false; }
+    };
+    where.hidden = true;
+    where.after(f);
+    title.focus();
+  }
+
+  function openEditor(what, where) {
+    closeEditors();
     editing = what;
     const c = cur();
     const all = c.hunt.stops.flatMap((s) => s.questions.map((q) => ({ ...q, stop: s.id })));
@@ -347,8 +437,8 @@
     if (needKey) m.append(" It has no right answer yet, so answers to it wait for you to mark them by hand.");
     m.classList.add("ok");
   }
-  async function change(body, done) {
-    try { await send("question", body); await load(true); $("qMsg").textContent = done; $("qMsg").classList.add("ok"); }
+  async function change(body, done, action) {
+    try { await send(action || "question", body); await load(true); $("qMsg").textContent = done; $("qMsg").classList.add("ok"); }
     catch (e) { $("qMsg").textContent = e.message; $("qMsg").classList.remove("ok"); }
   }
 
