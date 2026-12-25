@@ -290,6 +290,14 @@
       if ($("stormWhen").textContent !== text) $("stormWhen").textContent = text; // do not make screen readers repeat it
     }
     reveal($("storm"), !!storm); // after the text is in, so its height is known
+    // Tell alerts.js what the forecast says, so the storm monitor's forecast notice isn't shown as a second banner.
+    // Only when the forecast loaded: if it didn't, that notice stays up (a missing banner never means safe).
+    const said = ok ? (storm ? "on" : "off") : "";
+    if (document.body.dataset.stormBanner !== said) {
+      if (said) document.body.dataset.stormBanner = said;
+      else delete document.body.dataset.stormBanner;
+      document.dispatchEvent(new Event("stormbanner"));
+    }
 
     const key = ok ? data.current.kind + data.current.night : "";
     if (key !== layerKey) {
