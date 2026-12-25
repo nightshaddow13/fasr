@@ -7,7 +7,8 @@
 // Exception: a pick-one question that becomes pick-any keeps its id when its options stay the same. Old single picks
 // then count as a one-item pick (hunt.js converts them), so nobody loses an answer. q69b did this on Dec 25, 2026.
 // Only pick-one and pick-any questions are scored. Written answers are collected for the hunt manager but never scored.
-// Updated Dec 25, 2026 to match the form as it stood that day, with Amee's changes.
+// Updated Dec 25, 2026 to match the form as it stood that day, with Amee's changes; later that day the training
+// questions at the climbing tower, boating area and archery range became multiple choice (q15b, q24b, q63b).
 module.exports = {
   id: "fasr",
   title: "Flaming Arrow Scavenger Hunt",
@@ -51,7 +52,7 @@ module.exports = {
       questions: [
         { id: "q13b", type: "choice", q: "The climbing area was originally constructed in 2001 and designed to instill what characteristic?", options: ["Courage", "Confidence", "Bravery", "Trust", "Resilience"] },
         { id: "q14", type: "choice", q: "How tall is the rappelling tower (in feet)?", options: ["30", "35", "40", "45"] },
-        { id: "q15", type: "text", q: "What does it take to become level 1 climbing trained?" },
+        { id: "q15b", type: "choice", q: "If you want to help with climbing activities, what is the first training you need to attend?", options: ["Belay On", "Climb On Safely", "COPE and Climbing Foundation", "Climbing Level I"] },
         { id: "q16", type: "text", q: "When and where is the next training? Check the council calendar.", link: { label: "Council calendar", url: "https://tampabayscouting.org/calendar" } },
       ],
     },
@@ -70,7 +71,7 @@ module.exports = {
       questions: [
         { id: "q22", type: "choice", q: "What types of craft do you see?", options: ["Canoes", "Row Boats", "Kayaks", "Sailboats", "Paddleboard", "Motorboat", "All of the above"] },
         { id: "q23", type: "choice", q: "Are you allowed to fish on Swim Lake?", options: ["Yes", "No", "Maybe?"] },
-        { id: "q24", type: "text", q: "What training is required to open the boating area for your unit?" },
+        { id: "q24b", type: "choice", q: "To open the boating area for your unit, several trainings are required, and one or more adults can cover them. Which training is NOT required?", options: ["Safety Afloat", "Lifeguard Certification", "Paddle Craft Safety", "CPR/First Aid"] },
       ],
     },
     {
@@ -154,7 +155,7 @@ module.exports = {
         { id: "q60b", type: "choice", q: "High COPE is on the left with a pavilion on the right. What does CHECK stand for?", options: ["Comprehensive Health Education Center for Kids", "Clothing, Harnesses/Helmets, Environment, Connections, Knots", "Carabiners, Harness, End of rope, Communication, Knots", "Commands, Helmet, Equipment, Clear, Knots"] },
         { id: "q61b", type: "choice", q: "Continue down the road past the Shotgun Range and turn left toward the Rifle Range. At the fence to the Rifle Range you'll see a red building on the right. Who is the rifle range dedicated to and courtesy of?", options: ["George W. Jenkins", "Richard \"Dick\" Cassano", "Maurice P. Paige", "John G. Wood"] },
         { id: "q62b", type: "choice", q: "Who is in charge on the range \"AT ALL TIMES\"?", options: ["Rangemaster", "Range Officer", "Anyone in a yellow staff shirt", "My Scoutmaster"] },
-        { id: "q63", type: "text", q: "Follow the path to the right to the archery range. What training is required for an archery instructor?" },
+        { id: "q63b", type: "choice", q: "Follow the path to the right to the archery range. How many years is a USA Archery Level 1 Instructor certification good for before it needs renewing?", options: ["1 year", "2 years", "3 years", "4 years"] },
         { id: "q64", type: "choice", q: "Turning away from the archery range, head back down the long road toward High COPE. At the first intersection, how many port-a-potties do you see?", options: ["1", "2", "3", "5"] },
       ],
     },

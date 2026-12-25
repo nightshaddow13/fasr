@@ -49,10 +49,10 @@ test("answers save, are checked against the question, and the public hunt has no
   const { key } = (await play("start", { name: "Sam" })).body;
   assert.strictEqual((await play("save", { name: "Sam", key, answers: { q2: 9 } })).status, 400);
   assert.strictEqual((await play("save", { name: "Sam", key: "wrong-key-11", answers: { q2: 1 } })).status, 404);
-  const r = await play("save", { name: "Sam", key, answers: { q2: 2, q34: [5, 0, 5], q15: "  Japan ", bogus: "x" } });
+  const r = await play("save", { name: "Sam", key, answers: { q2: 2, q34: [5, 0, 5], q76: "  Japan ", bogus: "x" } });
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.body.answers, { q2: 2, q34: [0, 5], q15: "Japan" });
-  const cleared = await play("save", { name: "Sam", key, answers: { q15: "" }, finish: true });
+  assert.deepStrictEqual(r.body.answers, { q2: 2, q34: [0, 5], q76: "Japan" });
+  const cleared = await play("save", { name: "Sam", key, answers: { q76: "" }, finish: true });
   assert.deepStrictEqual(cleared.body.answers, { q2: 2, q34: [0, 5] });
   assert.ok(cleared.body.finished);
 });
@@ -63,7 +63,7 @@ test("hunt managers score choice questions with the key and their own marks; wri
   assert.strictEqual((await staff(["huntmaster_shsr"], "key", { camp: "fasr", answers: {} })).status, 403);
   const a = (await play("start", { name: "Ana" })).body.key;
   const b = (await play("start", { name: "Ben" })).body.key;
-  await play("save", { name: "Ana", key: a, answers: { q2: 2, q34: [5], q36: 1, q15: "I think it was japan!", q16: "someone" } });
+  await play("save", { name: "Ana", key: a, answers: { q2: 2, q34: [5], q36: 1, q76: "I think it was japan!", q16: "someone" } });
   await play("save", { name: "Ben", key: b, answers: { q2: 0, q73: "Hopi" } });
   const k = await staff(["huntmaster_fasr"], "key", { camp: "fasr", answers: { q2: 2, q34: [5], q6: 99 } });
   assert.strictEqual(k.status, 400);
@@ -72,11 +72,11 @@ test("hunt managers score choice questions with the key and their own marks; wri
   // every written question is marked not scored, and only choice questions count toward the total
   const all = card.hunt.stops.flatMap((s) => s.questions);
   assert.ok(all.filter((q) => q.type === "text" || q.type === "long").every((q) => q.unscored));
-  assert.ok(all.some((q) => q.id === "q15") && all.some((q) => q.id === "q16"));
+  assert.ok(all.some((q) => q.id === "q76") && all.some((q) => q.id === "q16"));
   const ana = card.players.find((p) => p.name === "Ana");
   assert.strictEqual(ana.score.total, all.filter((q) => (q.type === "choice" || q.type === "multi") && !q.unscored).length);
   assert.deepStrictEqual([ana.score.right, ana.score.wrong, ana.score.unmarked, ana.score.answered], [2, 0, 1, 5]); // q36 has no key yet
-  assert.ok(!("q15" in ana.score.marks) && !("q16" in ana.score.marks));
+  assert.ok(!("q76" in ana.score.marks) && !("q16" in ana.score.marks));
   const ben = card.players.find((p) => p.name === "Ben");
   assert.deepStrictEqual([ben.score.right, ben.score.wrong, ben.score.answered], [0, 1, 2]);
   assert.strictEqual(card.players[0].name, "Ana");
