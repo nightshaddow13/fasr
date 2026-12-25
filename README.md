@@ -89,6 +89,12 @@ Each camp has its own list. These are **not** stored in the repo. Campmasters si
 
 Trading post hours and alerts are also stored in the API, not the repo. Roles are per camp (`campadmin_cs`, `campmaster_fasr`, `tradingpost_shsr`, and so on; see `docs/SETUP.md`). Visitors can get alerts as phone notifications from the **Phone alerts** link; see `docs/SETUP.md` for the keys it needs.
 
+## Camp TV slideshow
+
+`/tv.html?camp=fasr` (or `shsr`, `cs`, `cojb`) plays a camp's pictures full screen, one after another, for a TV showing news and announcements. Open it in the TV's browser and click or press **F** for full screen; arrow keys step through the pictures and space pauses. It checks for changes every minute, so the TV never needs touching after setup.
+
+People with the `slideshow` or `slideshow_<camp>` role (and camp admins) manage it at `/slideshow`: add pictures (shrunk to TV size in the browser before upload), put them in order, add a caption and show-from and show-until dates, and set the seconds per picture (3 to 600, 10 to start) and whether pictures fill the screen. The pictures are stored in the API (Table Storage), not the repo.
+
 ## Seasons, weather and the intro
 
 **Holiday decorations** (`site/js/season.js`) switch on by date: garland and lights from the day after Thanksgiving to January 7, and icicles until the end of February. Icicles slowly melt, shatter and regrow. At Flaming Arrow only, they also drip water down to the snow while the fire is burning or it is sunny (not in rain, storms or fog, and never on the camp chooser). Visitors can turn the decorations off with the button at the bottom of the page. Reduced-motion settings get a static version.

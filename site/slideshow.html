@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TV slideshow | Council Camps</title>
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/themes.css">
+</head>
+<body>
+<svg width="0" height="0" class="filters" aria-hidden="true"><defs>
+<filter id="torn" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="torn2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.06" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+</defs></svg>
+<header class="hero compact">
+  <div class="wrap">
+    <img class="logo" id="campLogo" src="/assets/camps/council.png" alt="">
+    <h1>TV slideshow</h1>
+  </div>
+</header>
+<main class="wrap ss">
+  <p id="who" class="small">Loading…</p>
+  <label for="fCamp" id="campLabel" hidden>Camp</label>
+  <select id="fCamp" hidden></select>
+  <p class="msg" id="loadMsg" role="alert"></p>
+
+  <div id="desk" hidden>
+    <section class="torn ss-tv">
+      <h3>On the TV</h3>
+      <p class="small">Open this address on the TV's browser and press F (or click) for full screen. It picks up changes from this page by itself within a minute or two.</p>
+      <p class="ss-link"><a id="tvLink" target="_blank" rel="noopener" href="/tv.html"></a></p>
+      <p class="actions"><a class="btn" id="tvOpen" target="_blank" rel="noopener" href="/tv.html">Open the TV page</a><button class="btn ghost" type="button" id="tvCopy">Copy the address</button></p>
+    </section>
+
+    <section class="torn ss-settings">
+      <h3>Timing</h3>
+      <div class="ss-grid">
+        <div><label for="fCycle">Seconds per picture</label><input id="fCycle" type="number" inputmode="numeric" min="3" max="600" step="1"></div>
+        <div><label for="fFit">Picture size</label><select id="fFit"><option value="contain">Whole picture (black bars if needed)</option><option value="cover">Fill the screen (crops the edges)</option></select></div>
+      </div>
+      <p class="small" id="loopNote"></p>
+    </section>
+
+    <section class="ss-add">
+      <h2><span>Pictures</span></h2>
+      <p class="small">They play in this order and loop. Add a caption to show a line of text along the bottom, and dates to show a picture only for a while (blank means always). Pictures are shrunk to TV size before they upload.</p>
+      <p class="actions"><label class="btn" for="fFiles" id="addBtn">Add pictures</label><input id="fFiles" type="file" accept="image/*" multiple class="sr-only"></p>
+      <p class="msg" id="addMsg" role="status"></p>
+      <ol class="ss-list" id="list"></ol>
+      <p class="small" id="empty" hidden>No pictures yet. Add some and they'll start playing on the TV.</p>
+    </section>
+
+    <p class="actions sticky-save"><button class="btn" type="button" id="save">Save changes</button><a class="btn ghost" href="/staff.html">Staff home</a></p>
+    <p class="msg" id="saveMsg" role="status"></p>
+  </div>
+</main>
+<footer><div class="wrap"><a href="/">All camps</a></div></footer>
+<script src="/js/common.js"></script>
+<script src="/js/slideshow.js"></script>
+<script src="/js/appbar.js"></script>
+</body>
+</html>

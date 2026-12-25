@@ -1,0 +1,15 @@
+/* Camp TV slideshow (tv.html): nothing on screen but the pictures. */
+html,body.tv{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:"Trebuchet MS",Arial,sans-serif}
+body.tv.idle{cursor:none}
+.stage{position:fixed;inset:0}
+.slide{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}
+.slide.cover{object-fit:cover}
+.slide.on{opacity:1}
+.caption{position:fixed;left:0;right:0;bottom:0;margin:0;padding:6vh 5vw 4vh;font-size:clamp(20px,3.4vw,64px);font-weight:700;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.8);background:linear-gradient(to top,rgba(0,0,0,.75),rgba(0,0,0,0));transition:opacity .6s ease}
+.caption.fade{opacity:0}
+.empty{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;background:#0b2433}
+.empty[hidden],.caption[hidden],.hint[hidden],.paused[hidden]{display:none}
+.empty img{width:min(30vw,40vh)}
+.empty p{margin:0;font-size:clamp(18px,2.6vw,48px);color:#fff4e0}
+.hint,.paused{position:fixed;top:3vh;right:3vw;margin:0;padding:.5em 1em;border-radius:999px;background:rgba(0,0,0,.6);font-size:clamp(14px,1.4vw,26px)}
+@media (prefers-reduced-motion:reduce){.slide,.caption{transition:none}}

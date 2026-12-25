@@ -12,6 +12,7 @@ const ICONS = {
   hours: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm1 3h-2v6l5 3 1-1.7-4-2.3Z",
   alert: "M3 10v4h3l5 4V6L6 10Zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6Z",
   hunt: "M5 3h14v3a5 5 0 0 1-4 4.9V13h2v2H7v-2h2v-2.1A5 5 0 0 1 5 6Zm2 2v1a3 3 0 0 0 6 0V5Zm1 13h8v3H8Z",
+  slides: "M3 4h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm1 2v10h16V6Zm2 8 3-4 2 2.5 2-3 4 4.5Z",
 };
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
 const short = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
@@ -52,6 +53,11 @@ function status(key, d) {
     if (mark) return { text: plural(mark, "answer") + " to mark · " + plural(ps.length, "player"), badge: mark };
     return { text: ps.length ? plural(ps.length, "player") + " · all marked" : "No players yet" };
   }
+  if (key === "slides") {
+    const t = today();
+    const on = d.slides.camps.reduce((n, c) => n + c.slides.filter((x) => (!x.start || x.start <= t) && (!x.end || x.end >= t)).length, 0);
+    return { text: on ? plural(on, "picture") + " showing on the TV" : "No pictures showing on the TV" };
+  }
   return { text: "" };
 }
 
@@ -61,8 +67,9 @@ const TILES = {
   hours: ["Trading post hours", "Hours shown on the camp page", "/tradingpost.html"],
   alert: ["Send an alert", "Camp page notice and phone alerts", "/sendalert.html"],
   hunt: ["Scavenger hunt", "Scorecard and answer key", "/huntmaster.html"],
+  slides: ["TV slideshow", "Pictures and timing for the camp TV", "/slideshow.html"],
 };
-const ROLE_NAMES = { campadmin: "Camp admin", campmaster: "Campmaster", tradingpost: "Trading post", coordinator: "Coordinator", huntmaster: "Hunt manager", developer: "Developer" };
+const ROLE_NAMES = { campadmin: "Camp admin", campmaster: "Campmaster", tradingpost: "Trading post", coordinator: "Coordinator", huntmaster: "Hunt manager", slideshow: "Slideshow", developer: "Developer" };
 
 window.staffTools().then((d) => {
   const name = d.user || "";
