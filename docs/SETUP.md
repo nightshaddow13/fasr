@@ -59,7 +59,7 @@ New features go out in beta first. Open any page with `?beta=true` (for example 
 
 The phone tab bar on every other page comes from `js/appbar.js`: staff pages get Staff home plus the tools the account has; camp pages and pages that belong to a camp get that camp's tabs.
 
-Currently in beta: the Flaming Arrow scavenger hunt (the hunt page, and its cards on the camp and activities pages). The camp page layout (`js/simplify.js`) and the activities page are live for everyone.
+Currently in beta: nothing. The Flaming Arrow scavenger hunt (its page, its cards on the camp and activities pages, and its phone tab) went live for everyone in December 2026, after the camp page layout (`js/simplify.js`) and the activities page.
 
 If you set up a custom domain (step 5), do it first so invitations use that domain.
 

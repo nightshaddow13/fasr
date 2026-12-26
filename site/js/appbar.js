@@ -100,14 +100,12 @@
 
   /* ---------- Public pages ---------- */
   const camp = PAGES[document.body.dataset.camp] ? document.body.dataset.camp : PAGES[query.get("camp")] ? query.get("camp") : "";
-  let betaOn = false;
-  try { betaOn = localStorage.getItem("beta") === "on"; } catch (e) { betaOn = /beta=(true|1)/.test(location.search); }
   if (camp) {
     const page = "/" + PAGES[camp] + "/";
     const tabs = [{ label: "Camp", icon: "camp", href: page, on: path === page }];
     if (camp === "fasr") {
       tabs.push({ label: "Do", icon: "todo", href: "/flamingarrow/activities.html", on: path === "/flamingarrow/activities.html" });
-      if (betaOn) tabs.push({ label: "Hunt", icon: "hunt", href: "/flamingarrow/hunt.html", on: path === "/flamingarrow/hunt.html" });
+      tabs.push({ label: "Hunt", icon: "hunt", href: "/flamingarrow/hunt.html", on: path === "/flamingarrow/hunt.html" });
     }
     tabs.push({ label: "Alerts", icon: "bell", href: "/settings.html?camp=" + camp, on: path === "/settings.html" });
     tabs.push({ label: "Help", icon: "help", href: page + "#emergency", cls: "tab-help" });
