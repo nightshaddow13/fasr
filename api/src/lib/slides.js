@@ -12,7 +12,7 @@ const { principal, camps, fail, reply, text, CAMP_IDS } = require("./roles");
 
 const CYCLE = { min: 3, max: 600, start: 10 }; // seconds each picture shows
 const FITS = ["contain", "cover"]; // whole picture (bars if needed) or fill the screen (edges cropped)
-const MAX_SLIDES = 40;
+const MAX_SLIDES = 100;
 const MAX_BYTES = 4 * 1024 * 1024; // after decoding
 const PIECE = 30000; // base64 characters per stored piece
 
