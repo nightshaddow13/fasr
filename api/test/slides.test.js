@@ -55,7 +55,7 @@ test("a picture uploads in pieces and the TV gets it back byte for byte", async 
   assert.strictEqual(show.status, 200);
   assert.strictEqual(show.body.cycle, 10);
   assert.strictEqual(show.body.fit, "contain");
-  assert.deepStrictEqual(show.body.slides, [{ id: slide.id, caption: "Pancake breakfast Saturday 8 AM", src: slide.src }]);
+  assert.deepStrictEqual(show.body.slides, [{ id: slide.id, kind: "image", caption: "Pancake breakfast Saturday 8 AM", src: slide.src }]);
   const pic = await tv("fasr", "image", slide.id);
   assert.strictEqual(pic.type, "image/jpeg");
   assert.ok(pic.bytes.equals(big));
@@ -125,4 +125,42 @@ test("the TV only reads", async () => {
   const s = createSlides(stores);
   assert.strictEqual((await slidesRequest(s, { method: "POST", camp: "fasr", action: "" })).status, 405);
   assert.strictEqual((await slidesRequest(s, { method: "GET", camp: "fasr", action: "other" })).status, 404);
+});
+
+test("HTML slides: added, served sandboxed, edited, and kept apart from pictures", async () => {
+  const { staff, tv } = setup();
+  const { MAX_HTML, HTML_POLICY } = require("../src/lib/slides");
+  const page = '<style>h1{animation:pop 2s infinite}@keyframes pop{50%{transform:scale(1.1)}}</style><h1>Cracker Barrel Night — 6 PM</h1>';
+  assert.strictEqual((await staff(["slideshow_fasr"], "upload", { camp: "fasr", html: "   " })).status, 400);
+  assert.strictEqual((await staff(["slideshow_fasr"], "upload", { camp: "fasr", html: "x".repeat(MAX_HTML + 1) })).status, 400);
+  assert.strictEqual((await staff(["slideshow_shsr"], "upload", { camp: "fasr", html: page })).status, 403);
+  const added = await staff(["slideshow_fasr"], "upload", { camp: "fasr", html: page, caption: "Tonight" });
+  assert.strictEqual(added.status, 200);
+  const slide = added.body.slides[0];
+  assert.deepStrictEqual([slide.kind, slide.caption, slide.src], ["html", "Tonight", "/api/slides/fasr/html/" + slide.id + "?v=1"]);
+  // The TV gets it, marked as HTML.
+  const show = await tv("fasr", "", "");
+  assert.deepStrictEqual(show.body.slides.map((x) => [x.kind, x.src]), [["html", slide.src]]);
+  // Served with the sandbox policy, as the exact page; never from the picture address, and pictures never from here.
+  const served = await tv("fasr", "html", slide.id);
+  assert.deepStrictEqual([served.status, served.type, served.policy, served.bytes.toString("utf8")], [200, "text/html", HTML_POLICY, page]);
+  assert.match(HTML_POLICY, /^sandbox;/);
+  assert.doesNotMatch(HTML_POLICY, /script-src|allow-scripts/);
+  assert.strictEqual((await tv("fasr", "image", slide.id)).status, 404);
+  const pic = (await staff(["slideshow_fasr"], "upload", { camp: "fasr", data: jpeg().toString("base64") })).body.slides[1];
+  assert.strictEqual(pic.kind, "image");
+  assert.strictEqual((await tv("fasr", "html", pic.id)).status, 404);
+  // Editing replaces the page and changes its address so the TV doesn't keep an old copy.
+  const long = "<p>" + "Welcome to camp! ".repeat(3000) + "</p>"; // several stored pieces
+  const edited = await staff(["slideshow_fasr"], "html", { camp: "fasr", id: slide.id, html: long });
+  assert.strictEqual(edited.status, 200);
+  assert.strictEqual(edited.body.slides[0].src, "/api/slides/fasr/html/" + slide.id + "?v=2");
+  assert.strictEqual((await tv("fasr", "html", slide.id)).bytes.toString("utf8"), long);
+  assert.strictEqual((await staff(["slideshow_fasr"], "html", { camp: "fasr", id: pic.id, html: page })).status, 404); // pictures aren't HTML
+  // Captions, dates and order work like pictures; removing deletes its stored page.
+  const moved = await staff(["slideshow_fasr"], "settings", { camp: "fasr", slides: [{ id: pic.id }, { id: slide.id, caption: "Tonight!", start: "2027-03-07" }] });
+  assert.deepStrictEqual(moved.body.slides.map((x) => x.kind), ["image", "html"]);
+  assert.deepStrictEqual((await tv("fasr", "", "")).body.slides.map((x) => x.kind), ["image"]); // starts tomorrow
+  assert.strictEqual((await staff(["slideshow_fasr"], "delete", { camp: "fasr", id: slide.id })).status, 200);
+  assert.strictEqual((await tv("fasr", "html", slide.id)).status, 404);
 });

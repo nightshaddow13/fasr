@@ -45,9 +45,23 @@
 
     <section class="ss-add">
       <h2><span>Pictures</span></h2>
-      <p class="small">They play in this order and loop. Add a caption to show a line of text along the bottom, and dates to show a picture only for a while (blank means always). Pictures are shrunk to TV size before they upload.</p>
-      <p class="actions"><label class="btn" for="fFiles" id="addBtn">Add pictures</label><input id="fFiles" type="file" accept="image/*" multiple class="sr-only"></p>
+      <p class="small">They play in this order and loop. Add a caption to show a line of text along the bottom, and dates to show a picture only for a while (blank means always). Pictures are shrunk to TV size before they upload. An HTML slide can show animated text or a layout you design.</p>
+      <p class="actions"><label class="btn" for="fFiles" id="addBtn">Add pictures</label><input id="fFiles" type="file" accept="image/*" multiple class="sr-only"><button class="btn ghost" type="button" id="htmlNew">Add an HTML slide</button></p>
       <p class="msg" id="addMsg" role="status"></p>
+      <section class="torn ss-html" id="htmlBox" hidden>
+        <h3 id="htmlTitle">New HTML slide</h3>
+        <p class="small">Paste or write a web page for one slide. It's laid out at 1920 × 1080 and scaled to fit the TV. Styles and CSS animations work, and so do pictures and fonts from https:// addresses. Scripts, forms and links don't run, for safety.</p>
+        <div class="ss-grid">
+          <div><label for="fTemplate">Start from</label><select id="fTemplate"><option value="">Keep what's below</option><option value="welcome">Welcome banner (sliding text)</option><option value="event">Tonight's event (pulsing time)</option><option value="ticker">Announcements (scrolling ticker)</option></select></div>
+          <div><label for="fHtmlCaption">Caption (optional)</label><input id="fHtmlCaption" type="text" maxlength="140" placeholder="No caption"></div>
+        </div>
+        <label for="fHtml">HTML</label>
+        <textarea id="fHtml" class="ss-code" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <p class="small" id="htmlSize"></p>
+        <div class="ss-preview" id="htmlPreviewBox" hidden><p class="small">On the TV now (the saved version):</p><div class="ss-screen" id="htmlPreview"></div></div>
+        <p class="actions"><button class="btn" type="button" id="htmlSave">Add to the slideshow</button><button class="btn ghost" type="button" id="htmlCancel">Cancel</button></p>
+        <p class="msg" id="htmlMsg" role="status"></p>
+      </section>
       <ol class="ss-list" id="list"></ol>
       <p class="small" id="empty" hidden>No pictures yet. Add some and they'll start playing on the TV.</p>
     </section>

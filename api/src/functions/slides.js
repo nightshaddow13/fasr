@@ -31,12 +31,14 @@ app.http("slides", {
   route: "slides/{camp}/{action?}/{id?}",
   handler: run(async (s, request) => {
     const r = await slidesRequest(s, { method: request.method, camp: request.params.camp, action: request.params.action || "", id: request.params.id || "" });
+    // An HTML slide is sandboxed by its policy; its address changes (?v=) when it's edited.
+    if (r.bytes && r.policy) return { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": r.policy, "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" }, body: r.bytes };
     if (r.bytes) return { status: 200, headers: { "Content-Type": r.type, "Cache-Control": "public, max-age=31536000, immutable" }, body: r.bytes };
     return send(r, r.status === 200 ? "public, max-age=20" : "no-store");
   }),
 });
 
-// GET /api/staff/slides, POST /api/staff/slides/{settings|upload|delete}: slideshow managers
+// GET /api/staff/slides, POST /api/staff/slides/{settings|upload|html|delete}: slideshow managers
 app.http("staffSlides", {
   methods: ["GET", "POST"],
   authLevel: "anonymous",
