@@ -473,10 +473,17 @@ a.tab{text-decoration:none}
 .chip.ss-later{background:rgba(252,184,28,.25);color:#6b4a00}
 .chip.ss-ended{background:rgba(0,0,0,.08);color:var(--muted)}
 .chip.ss-now{background:rgba(45,106,49,.14);color:#2d6a31}
+.ss-html{margin:14px 0}
+.ss-editing .sticky-save{position:static;box-shadow:none}
+.ss-code{width:100%;box-sizing:border-box;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:8px;tab-size:2;white-space:pre;overflow:auto}
+.ss-screen{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+.ss-screen iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.ss-thumb.ss-screen{width:200px}
+.chip.ss-kind{background:rgba(0,94,140,.12);color:var(--lake)}
 @media (max-width:640px){
   .ss-grid{grid-template-columns:1fr}
   .ss-item{grid-template-columns:1fr}
-  .ss-thumb{width:100%}
+  .ss-thumb,.ss-thumb.ss-screen{width:100%}
   .ss-tools{flex-direction:row}
   .ss-tools .btn{flex:1}
 }
